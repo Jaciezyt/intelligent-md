@@ -1,0 +1,14 @@
+{
+  "name": "@intelligent-md/vue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@intelligent-md/core": "0.0.0",
+    "@intelligent-md/runtime": "0.0.0"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  }
+}

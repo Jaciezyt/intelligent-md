@@ -1,0 +1,11 @@
+{
+  "name": "@intelligent-md/runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@intelligent-md/core": "0.0.0",
+    "@intelligent-md/parser": "0.0.0"
+  }
+}

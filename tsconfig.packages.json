@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "types": [] },
-  "include": ["packages/**/*.ts"]
+  "compilerOptions": { "types": [], "lib": ["ES2023"] },
+  "include": ["packages/core/**/*.ts", "packages/parser/**/*.ts", "packages/runtime/**/*.ts"]
 }

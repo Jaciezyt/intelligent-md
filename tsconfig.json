@@ -16,7 +16,7 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": [
-    "packages/**/*.ts",
-    "tests/**/*.ts"
+    "packages/core/**/*.ts", "packages/parser/**/*.ts", "packages/runtime/**/*.ts",
+    "tests/*.ts"
   ]
 }

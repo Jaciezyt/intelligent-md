@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node",
+      "vite/client"
+    ],
+    "skipLibCheck": true
+  },
+  "include": [
+    "packages/vue/**/*.ts",
+    "packages/components/**/*.ts",
+    "tests/web/**/*.ts",
+    "playground/**/*.ts"
+  ]
+}

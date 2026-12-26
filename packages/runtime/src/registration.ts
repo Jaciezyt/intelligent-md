@@ -1,0 +1,116 @@
+import { ContractError, createCatalog, isJson, isObject, type ComponentContract } from '@intelligent-md/core'
+
+type Logical = Omit<ComponentContract, 'name' | 'actions' | 'services' | 'requires'>
+// Host adapters may accept a narrower input, e.g. a single number.
+type Converter = { convert(value: unknown): unknown }['convert']
+type Mappings = {
+  props: Record<string, string>
+  events: Record<string, string>
+  encode: Record<string, Converter>
+  decode: Record<string, Converter>
+}
+export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions' | 'services' | 'requires'> & {
+  component: unknown
+  contract?: Logical
+}
+export type ComponentRegistry = Record<string, Registration | object | string | null>
+export type Binding = Readonly<Mappings & { contract: ComponentContract; component: unknown; version: number }>
+
+const standard = new Map<string, Logical>([
+  ['Card', { content: 'blocks', props: { title: { type: 'string' } } }],
+  ['Button', { content: 'inline', props: {}, events: { press: { type: 'object', fields: {} } } }],
+  ['Slider', {
+    content: 'none', model: { prop: 'value', event: 'change' }, events: { change: { type: 'number' } },
+    props: {
+      value: { type: 'number', default: 0 }, label: { type: 'string' },
+      min: { type: 'number', default: 0 }, max: { type: 'number', default: 100 },
+      step: { type: 'number', default: 1 }
+    }
+  }]
+])
+
+export function freeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) freeze(child)
+    Object.freeze(value)
+  }
+  return value
+}
+
+// Compare JSON independent of object key order; adapter functions compare by identity.
+export function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => equal(v, b[i]))
+  return isObject(a) && isObject(b) && Object.keys(a).length === Object.keys(b).length
+    && Object.keys(a).every(k => Object.hasOwn(b, k) && equal(a[k], b[k]))
+}
+
+function logical(name: string, item: Registration): ComponentContract {
+  const base = item.contract === undefined ? standard.get(name) : item.contract
+  const path = `components.${name}.contract`
+  if (!isObject(base)) throw new ContractError(path, 'expected logical contract')
+  for (const field of Object.keys(base)) {
+    if (!['content', 'props', 'events', 'model', 'aliases', 'description', 'examples'].includes(field)) {
+      throw new ContractError(`${path}.${field}`, 'unexpected contract field')
+    }
+  }
+  const contract = { ...base, name }
+  for (const field of ['actions', 'services', 'requires'] as const) {
+    if (item[field] !== undefined) Object.assign(contract, { [field]: item[field] })
+  }
+  if (!isJson(contract)) throw new ContractError(path, 'expected pure JSON')
+  return freeze(JSON.parse(JSON.stringify(contract)))
+}
+
+const groups = ['props', 'events', 'encode', 'decode'] as const
+function mappings(item: Registration, contract: ComponentContract): Mappings {
+  const result: Mappings = { props: {}, events: {}, encode: {}, decode: {} }
+  for (const group of groups) {
+    const fields = group === 'props' || group === 'encode' ? contract.props : contract.events ?? {}
+    const path = `components.${contract.name}.${group}`
+    const map = item[group] === undefined ? {} : item[group]
+    if (!isObject(map)) throw new ContractError(path, 'expected mapping')
+    for (const [key, target] of Object.entries(map)) {
+      if (!Object.hasOwn(fields, key)) throw new ContractError(`${path}.${key}`, 'unknown logical field')
+      const valid = group === 'props' || group === 'events'
+        ? typeof target === 'string' && /^[A-Za-z_][\w:.-]*$/.test(target) && target !== '__proto__'
+        : typeof target === 'function'
+      if (!valid) throw new ContractError(`${path}.${key}`, 'invalid mapping')
+    }
+    if (group === 'props' || group === 'events') {
+      const used = new Set<string>()
+      for (const key of Object.keys(fields)) {
+        const target = Object.hasOwn(map, key) ? map[key] as string : key
+        if (used.has(target)) throw new ContractError(`${path}.${key}`, 'duplicate target')
+        used.add(target)
+      }
+    }
+    Object.assign(result[group], map)
+  }
+  return freeze(result)
+}
+
+export function register(components: ComponentRegistry, previous?: ReadonlyMap<string, Binding>) {
+  if (!isObject(components)) throw new ContractError('components', 'expected component table')
+  const next = new Map<string, Binding>()
+  const entries = Object.entries(components).map(([name, raw]) => {
+    const item: Registration = isObject(raw) && Object.hasOwn(raw, 'component') ? raw as Registration : { component: raw }
+    if (item.component === undefined) throw new ContractError(`components.${name}.component`, 'expected view or null')
+    return { item, contract: logical(name, item) }
+  })
+  createCatalog(entries.map(entry => entry.contract))
+  for (const { item, contract } of entries) {
+    const { name } = contract
+    const old = previous?.get(name)
+    if (previous && (!old || !equal(contract, old.contract))) {
+      throw new ContractError(`components.${name}.contract`, 'new runtime required')
+    }
+    const maps = mappings(item, contract)
+    const unchanged = old && old.component === item.component && groups.every(k => equal(old[k], maps[k]))
+    next.set(name, unchanged ? old : Object.freeze({
+      ...maps, component: item.component, contract: old?.contract ?? contract, version: (old?.version ?? 0) + 1
+    }))
+  }
+  if (previous && next.size !== previous.size) throw new ContractError('components', 'new runtime required')
+  return next
+}

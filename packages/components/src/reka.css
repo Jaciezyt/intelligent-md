@@ -1,0 +1,23 @@
+.imd-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  touch-action: none;
+  user-select: none;
+  --track-color: var(--imd-accent, #087568);
+}
+.imd-track { position: relative; flex: 1; height: 6px; background: #dce4e4; border-radius: 6px; }
+.imd-range { position: absolute; height: 100%; background: var(--track-color); border-radius: inherit; }
+.imd-thumb {
+  display: block;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--track-color);
+  border-radius: 50%;
+  background: white;
+  cursor: grab;
+}
+.imd-thumb:focus-visible { outline: 2px solid var(--track-color); outline-offset: 4px; }
+.imd-slider[data-disabled] { opacity: .65; }

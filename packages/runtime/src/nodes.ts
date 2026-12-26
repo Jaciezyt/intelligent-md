@@ -1,0 +1,95 @@
+import { matches, type ComponentContract, type ComponentNode, type Diagnostic, type DocNode, type Json, type RangeInSource } from '@intelligent-md/core'
+import type { ParseResult } from '@intelligent-md/parser'
+import type { Binding } from './registration.ts'
+
+export type NodeInfo = {
+  key: string
+  version: number
+  available: boolean
+  props: Record<string, Json>
+  disabled: boolean
+}
+export type Control = {
+  node: ComponentNode
+  key: string
+  path: string
+  range: RangeInSource
+  props: Record<string, Json>
+  disabled: boolean
+  accepts(value: Json): boolean
+}
+
+function inline(child: DocNode): boolean {
+  switch (child.type) {
+    case 'text': case 'inlineCode': case 'break': return true
+    case 'strong': case 'emphasis': return child.children.every(inline)
+    default: return false
+  }
+}
+
+function accepts(contract: ComponentContract, props: Record<string, Json>, value: Json) {
+  if (!contract.model || !matches(contract.props[contract.model.prop], value)) return false
+  if (contract.name !== 'Slider') return true
+  const { min, max, step } = props
+  if (typeof value !== 'number' || typeof min !== 'number' || typeof max !== 'number' || typeof step !== 'number'
+    || min >= max || step <= 0 || value < min || value > max) return false
+  // Allow decimal roundoff, not the library rounding a logical value onto the step grid.
+  const ticks = (value - min) / step
+  return Number.isSafeInteger(Math.round(ticks)) && Math.abs(ticks - Math.round(ticks)) <= 1e-9
+}
+
+// Index once at finish. Never descend into an inline slot, even for a well-formed nested tag.
+export function indexControls(result: ParseResult, prefix: string, binding: (name: string) => Binding) {
+  const controls = new Map<string, Control>()
+  function walk(children: DocNode[], parent: string) {
+    children.forEach((node, i) => {
+      const path = `${parent}.children[${i}]`
+      if (node.type !== 'component') {
+        if ('children' in node) walk(node.children, path)
+        return
+      }
+      const { contract } = binding(node.name)
+      const range = result.ranges.get(path)!
+      const key = node.id ? `${prefix}:id:${node.id}` : `${prefix}:${range.start}:${node.name}`
+      const props = { ...node.props }
+      for (const [name, field] of Object.entries(contract.props)) {
+        if (!Object.hasOwn(props, name) && field.default !== undefined) props[name] = field.default
+      }
+      // The parser drops invalid actions but retains the attribute ranges.
+      const disabled = result.ranges.has(`${path}.action`) || result.ranges.has(`${path}.args`)
+      controls.set(key, { node, key, path, range, props, disabled, accepts: value => accepts(contract, props, value) })
+      if (contract.content === 'blocks') walk(node.children, path)
+      if (contract.content === 'inline' && node.children.length) {
+        const [first] = node.children
+        if (node.children.length !== 1 || first.type !== 'paragraph' || !first.children.every(inline)) {
+          result.diagnostics.push({ code: 'INVALID_CONTENT', nodeKey: key, stage: 'validate', severity: 'error',
+            range, recovery: 'text', message: '仅支持单段非交互行内内容' })
+        }
+      }
+    })
+  }
+  walk(result.tree.children, 'root')
+  return controls
+}
+
+export function project(control: Control, binding: Binding, state: Record<string, Json>, issues: Map<string, Diagnostic>): NodeInfo {
+  const { node, key, disabled, accepts } = control
+  const { version, component, contract: { model } } = binding
+  const props = { ...control.props }
+  const bind = node.bind
+  let available = component !== null
+  if (!available) {
+    issues.set(key, { nodeKey: key, range: control.range, code: 'UNAVAILABLE_COMPONENT', stage: 'validate', severity: 'warning',
+      recovery: 'text', message: `${node.name} 没有视图实现` })
+  }
+  if (model && bind && Object.hasOwn(state, bind)) props[model.prop] = state[bind]
+  if (available && (bind || model)) {
+    const value = model && props[model.prop]
+    if (value === undefined || !accepts(value)) {
+      available = false
+      issues.set(key, { nodeKey: key, range: control.range, code: 'INVALID_BINDING', stage: 'state', severity: 'error',
+        recovery: 'disable', message: `${node.name} 无法表示当前值` })
+    } else if (bind) state[bind] = value
+  }
+  return { key, version, available, props, disabled: disabled || !available }
+}
