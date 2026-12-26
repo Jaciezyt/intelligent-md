@@ -2,7 +2,9 @@
   "name": "intelligent-md",
   "version": "0.0.0",
   "private": true,
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -13,22 +15,24 @@
     "preview": "vite preview playground --outDir ../node_modules/.m1-preview",
     "typecheck": "tsc -p tsconfig.packages.json && tsc --noEmit && tsc -p tsconfig.web.json",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/web/*.test.ts",
-    "test:browser": "node --experimental-strip-types --test tests/web/keyboard.browser.ts",
+    "test:browser": "node --experimental-strip-types --test tests/web/*.browser.ts",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
     "mdast-util-from-markdown": "2.1.0"
   },
   "devDependencies": {
+    "@types/jsdom": "21.1.7",
+    "@types/leaflet": "1.9.21",
     "@types/mdast": "4.0.4",
     "@types/node": "22.18.12",
+    "element-plus": "2.14.10",
+    "jsdom": "26.1.0",
+    "leaflet": "1.9.4",
+    "playwright": "1.57.0",
+    "reka-ui": "2.13.1",
     "typescript": "5.9.3",
     "vite": "7.3.8",
-    "jsdom": "26.1.0",
-    "@types/jsdom": "21.1.7",
-    "vue": "3.5.48",
-    "element-plus": "2.14.10",
-    "reka-ui": "2.13.1",
-    "playwright": "1.57.0"
+    "vue": "3.5.48"
   }
 }

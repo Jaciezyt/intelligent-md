@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./map": "./src/map.ts",
+    "./map-contract": "./src/map-contract.ts",
     "./element": "./src/element.ts",
     "./reka": "./src/reka.ts",
     "./reka.css": "./src/reka.css"
   },
   "dependencies": {
-    "@intelligent-md/runtime": "0.0.0"
+    "@intelligent-md/core": "0.0.0",
+    "@intelligent-md/runtime": "0.0.0",
+    "@intelligent-md/vue": "0.0.0"
   },
   "peerDependencies": {
     "vue": "^3.5.22",

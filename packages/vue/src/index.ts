@@ -43,7 +43,7 @@ function blocks(session: Session, frame: Snapshot, nodes: DocNode[], parent: str
           const prop = binding.contract.model?.prop
           const value = prop && info?.props[prop]
           const summary = info?.props.place ?? text(node.children)
-          const label = summary || (value != null ? String(value) : node.name + ' 暂不可用')
+          const label = summary || (node.name === 'Map' ? '地图不可用' : value != null ? String(value) : node.name + ' 暂不可用')
           return h('span', { 'aria-disabled': 'true' }, String(label))
         }
         if (binding.builtinLayout) return renderLayout(binding.builtinLayout, info, children())

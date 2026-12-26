@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import test, { after, type TestContext } from 'node:test'
+import { JSDOM } from 'jsdom'
+import { createIntelligentMD, type Services } from '@intelligent-md/runtime'
+import type { MapAdapter } from '@intelligent-md/components/map'
+import { mapContract } from '@intelligent-md/components/map-contract'
+
+const { window } = new JSDOM('<!doctype html><body></body>')
+const { document, Element, HTMLElement, SVGElement, Node, Event } = window
+let width = 320, observers = 0, resize: () => void
+Object.defineProperties(HTMLElement.prototype, { clientWidth: { get: () => width }, clientHeight: { value: 260 } })
+class Observer {
+  constructor(fn: () => void) { resize = fn }
+  observe() { observers++ }
+  disconnect() { observers-- }
+}
+Object.assign(globalThis, { window, document, Element, HTMLElement, SVGElement, Node, Event, ResizeObserver: Observer })
+after(() => window.close())
+const { createApp, h, nextTick } = await import('vue')
+const { IntelligentMarkdown } = await import('@intelligent-md/vue')
+const { createMapView } = await import('@intelligent-md/components/map')
+const tick = () => new Promise<void>(resolve => setImmediate(resolve))
+
+function adapter() {
+  return {
+    zoom: 8, destroyed: 0, pans: 0, bounds: 0, listeners: 0, changed() {},
+    getZoom() { return this.zoom },
+    setZoom(z: number) { this.zoom = z; this.changed() },
+    panTo() { this.pans++ },
+    fitBounds() { this.bounds++; this.zoom = 6 },
+    onZoomEnd(fn: () => void) { this.listeners++; this.changed = fn; return () => { this.listeners-- } },
+    resize() {},
+    destroy() { this.destroyed++ }
+  }
+}
+
+function mount(t: TestContext, create: (() => MapAdapter | Promise<MapAdapter>) | null, services: Services = {}, extra = '', place = '杭州') {
+  let authorized = true
+  const runtime = createIntelligentMD({ components: {
+    Map: { ...mapContract, component: create && createMapView(create) },
+    Slider: 'input', Button: { component: 'button', events: { press: 'click' } }
+  }, services, authorize: () => authorized })
+  const session = runtime.open({ documentId: 'map', format: 'mdx', initialState: { zoom: 8 } })
+  session.append('<Map id="map" bind="zoom"' + (place ? ' place="' + place + '"' : '') + ' />\n\n' + extra)
+  session.finish()
+  const root = document.createElement('div')
+  const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
+  app.mount(root)
+  t.after(() => { session.dispose(); app.unmount(); width = 320; assert.equal(observers, 0) })
+  return { session, root, runtime, allow(value: boolean) { authorized = value; runtime.refreshPermissions() } }
+}
+
+test('wait for dimensions, clean up a late SDK and ignore repeated disposal', async t => {
+  width = 0
+  const instance = adapter()
+  let resolve!: (value: MapAdapter) => void, started = 0
+  const { session } = mount(t, () => new Promise<MapAdapter>(done => { started++; resolve = done }))
+  assert.equal(started, 0)
+  width = 250
+  resize(); resize()
+  assert.equal(started, 1)
+  session.dispose(); session.dispose()
+  resolve(instance)
+  await tick()
+  assert.equal(instance.destroyed, 1)
+  assert.equal(instance.listeners, 0)
+})
+
+test('invalid zoom snaps back, fitBounds reads the final value even without a zoom event', async t => {
+  const instance = adapter()
+  const bounds = (lat: number) => '<Button action="map.fitBounds" args={{"southWest":{"lat":' + lat +
+    ',"lng":120},"northEast":{"lat":31,"lng":121}}}>\n范围\n</Button>'
+  const { session, root } = mount(t, () => instance, {}, ['<Slider bind="zoom" max={12} />', bounds(32), bounds(30)].join('\n\n'))
+  await tick()
+  for (const zoom of [NaN, 13, 3.5]) {
+    instance.setZoom(zoom)
+    assert.equal(instance.zoom, 8)
+    assert.equal(session.getSnapshot().state.zoom, 8)
+  }
+  const buttons = root.querySelectorAll('button')
+  buttons[0].click()
+  assert.equal(instance.bounds, 0)
+  buttons[1].click()
+  assert.equal(instance.bounds, 1)
+  assert.equal(session.getSnapshot().state.zoom, 6)
+  await nextTick()
+  instance.resize = () => { throw new Error() }
+  resize()
+  await tick()
+  assert.equal(instance.destroyed, 1)
+  assert.equal(instance.listeners, 0)
+  assert.ok(root.textContent?.includes('重试地图'))
+})
+
+test('shorthand results, revocation and recovery do not move the map until an explicit retry', async t => {
+  const instance = adapter()
+  let queries = 0
+  const { root, session, allow } = mount(t, () => instance, {
+    geocode: () => ++queries === 1 ? { lat: 95, lng: 0 } : { lat: 30, lng: 120 }
+  })
+  await tick()
+  assert.ok(session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_RESULT'))
+  allow(false); await tick()
+  allow(true); await tick()
+  assert.equal(queries, 1)
+  assert.equal(instance.pans, 0)
+  root.querySelector('button')!.click()
+  await tick()
+  assert.equal(queries, 2)
+  assert.equal(instance.pans, 1)
+  assert.deepEqual(session.getSnapshot().diagnostics, [])
+})
+
+test('no view without a place uses a readable placeholder', t => {
+  const { root } = mount(t, null, {}, '', '')
+  assert.equal(root.textContent, '地图不可用')
+})
