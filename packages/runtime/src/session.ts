@@ -1,3 +1,4 @@
+import type { Scheduler, ServiceCode } from './services.ts'
 import { isJson, isKey, matches, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json, type RangeInSource } from '@intelligent-md/core'
 import { parse } from '@intelligent-md/parser'
 import { equal, freeze, type Binding } from './registration.ts'
@@ -16,7 +17,9 @@ export type Snapshot = Readonly<{
   diagnostics: readonly Diagnostic[]
 }>
 type RenderCode = 'INVALID_CONVERSION' | 'RENDER_FAILED'
-export type InstanceContext = {
+type Handler = (input: Json) => void | Promise<void>
+export type InstanceContext = Pick<ReturnType<Scheduler['scope']>, 'call' | 'canCall'> & {
+  handle(name: string, run: Handler): () => void
   emit(logicalEvent: string, payload: unknown): boolean
   report(code: RenderCode, field?: string): void
   resolve(code: RenderCode, field?: string): void
@@ -41,7 +44,7 @@ function copy(value: Json): Json {
 }
 
 export function openSession({ documentId, format, initialState = {} }: OpenOptions,
-  contracts: readonly ComponentContract[], binding: Session['binding'], remove: () => void,
+  services: Scheduler, contracts: readonly ComponentContract[], binding: Session['binding'], remove: () => void,
   onDiagnostic?: (event: DiagnosticEvent) => void) {
   const prefix = String(++serial)
   const state: Record<string, Json> = {}
@@ -54,6 +57,23 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
   let controls = new Map<string, Control>()
   const listeners = new Set<(next: Snapshot) => void>()
   const live = new Map<string, InstanceContext>()
+  const handlers = new Map<InstanceContext, Map<string, Handler>>()
+  const targets = new Map<string, Control>()
+  function route(source: Control, nodes = snapshot.nodes) {
+    const [id, name] = source.node.action!.split('.')
+    const target = targets.get(id)
+    if (!target || phase === 'disposed') return
+    const ctx = live.get(target.key)
+    const { contract, version } = binding(target.node.name)
+    const run = ctx && handlers.get(ctx)?.get(name)
+    const info = nodes[target.path]
+    if (!run || info?.key !== target.key || info.version !== version || !info.available) return
+    const input = source.node.args ?? {}
+    if (!contract.actions || !Object.hasOwn(contract.actions, name) || !matches(contract.actions[name], input)) return
+    const dependencies = contract.requires?.actions
+    if (dependencies && Object.hasOwn(dependencies, name) && dependencies[name].some(service => !ctx.canCall(service))) return
+    return { run, input, ctx }
+  }
   const reports = new Map<string, Diagnostic>()
   let active = new Map<string, Diagnostic>()
   let inputVersion = 0, queued = false, committedLength = 0
@@ -79,7 +99,29 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
     const prior = new Map(Object.values(snapshot.nodes).map(info => [info.key, info]))
     for (const control of controls.values()) {
       const { path, node, key } = control
-      const info = project(control, binding(node.name), state, issues)
+      const view = binding(node.name)
+      const info = nodes[path] = project(control, view, state, issues)
+      if (!info.available) continue
+      for (const [field, deps] of Object.entries(view.contract.requires?.props ?? {})) {
+        if (Object.hasOwn(info.props, field) && deps.some(name => !services.allows(view.contract, documentId, name))) {
+          delete info.props[field]
+          issues.set('dependency:' + key + ':' + field, { code: 'SERVICE_DENIED', stage: 'service', severity: 'warning',
+            nodeKey: key, range: control.range, recovery: 'disable', message: `${node.name}.${field} 暂不可用` })
+          if (view.contract.props[field].required || view.contract.model?.prop === field) info.available = false
+        }
+      }
+    }
+    // A button may precede its target. Route against this entire projection.
+    for (const control of controls.values()) {
+      const { path, node, key } = control
+      const info = nodes[path]
+      if (node.action) {
+        info.disabled = !info.available || !route(control, nodes)
+        if (phase === 'finished' && !targets.has(node.action.split('.')[0])) {
+          issues.set('target:' + key, { code: 'UNKNOWN_TARGET', stage: 'action', severity: 'warning', nodeKey: key,
+            range: control.range, recovery: 'disable', message: '动作目标不存在' })
+        }
+      }
       const old = prior.get(key)
       nodes[path] = old && equal(old, info) ? old : info
       if (old && info.version === old.version && info.available) prior.delete(key)
@@ -88,7 +130,7 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
       const ctx = live.get(key)
       if (ctx) stale.push(ctx)
       for (const [id, d] of reports) {
-        if (d.nodeKey === key && (d.stage === 'render' || d.code === 'INVALID_EVENT')) { reports.delete(id); issues.delete(id) }
+        if (d.nodeKey === key && (d.stage === 'render' || d.stage === 'service' || d.stage === 'action' || d.code === 'INVALID_EVENT')) { reports.delete(id); issues.delete(id) }
       }
     }
     const previous = active
@@ -146,7 +188,33 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
         message: field ? `${code}: ${field}` : code })
       commit()
     }
+    const contract = control ? binding(control.node.name).contract : { name: '', content: 'none' as const, props: {} }
+    const actions = new Map<string, Handler>()
+    let actionSequence = 0
+    function issue(code: ServiceCode | 'ACTION_FAILED', field: string, resolve = false) {
+      if (!current()) return
+      const stage = code === 'ACTION_FAILED' ? 'action' : 'service'
+      const id = JSON.stringify([key, stage, field])
+      if (resolve) reports.delete(id)
+      else reports.set(id, { code, nodeKey: key, range: control?.range, stage, severity: 'error', recovery: 'keep', message: code })
+      commit()
+    }
+    const scope = services.scope(contract, documentId, () => !!current(), issue)
     const ctx: InstanceContext = {
+      call: scope.call, canCall: scope.canCall,
+      handle(name, run) {
+        if (!current()) return () => {}
+        if (!Object.hasOwn(contract.actions ?? {}, name) || actions.has(name)) throw new RangeError('Invalid action registration')
+        actions.set(name, run)
+        handlers.set(ctx, actions)
+        commit()
+        let stopped = false
+        return () => {
+          if (stopped) return
+          stopped = true
+          if (actions.delete(name) && current()) commit()
+        }
+      },
       emit(event, payload) {
         if (!control || !current() || snapshot.nodes[control.path].disabled) return false
         const { node, accepts, props } = control
@@ -165,6 +233,18 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
           return false
         }
         const resolved = reports.delete(id)
+        if (event === 'press' && node.action) {
+          const action = route(control)
+          if (!action) { commit(); return false }
+          const sequence = ++actionSequence
+          const complete = (ok: boolean) => {
+            if (sequence === actionSequence && current() && route(control)?.ctx === action.ctx) issue('ACTION_FAILED', event, ok)
+          }
+          try {
+            void Promise.resolve(action.run(action.input)).then(() => complete(true), () => complete(false))
+            return true
+          } catch { complete(false); return false }
+        }
         if (update) {
           if (node.bind) state[node.bind] = copy(payload)
           else props[model.prop] = copy(payload)
@@ -178,7 +258,11 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
         if (disposed) return
         disposed = true
         if (live.get(key) === ctx) live.delete(key)
-        for (const fn of cleanup) safe(fn)
+        const changed = handlers.delete(ctx)
+        actions.clear()
+        scope.close()
+        for (const fn of [...cleanup].reverse()) safe(fn)
+        if (changed && phase !== 'disposed') commit()
         cleanup.clear()
       },
       onDispose(fn) { if (disposed) safe(fn); else cleanup.add(fn) }
@@ -210,6 +294,8 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
         next.set(key, Object.assign(old, control))
       }
       controls = next
+      targets.clear()
+      for (const c of next.values()) if (c.node.id) targets.set(c.node.id, c)
       for (const [id, d] of reports) {
         if (d.stage === 'parse' || d.stage === 'validate') reports.delete(id)
       }
@@ -264,6 +350,7 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
       queued = false
       ranges = []
       controls.clear()
+      targets.clear()
       tree = { type: 'root', children: [] }
       for (const key of Object.keys(state)) delete state[key]
       reports.clear()

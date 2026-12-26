@@ -11,6 +11,8 @@ export type { Binding, ComponentRegistry, Registration } from './registration.ts
 export type { InstanceContext, NodeInfo, OpenOptions, Session, Snapshot } from './session.ts'
 
 export type Runtime = {
+  activeRequests(): number
+  refreshPermissions(): void
   readonly contracts: readonly ComponentContract[]
   generatePrompt(options: PromptOptions): string
   open(options: OpenOptions): Session
@@ -34,8 +36,13 @@ export function createIntelligentMD({ components = {}, layouts = true, onDiagnos
   return Object.freeze({
     contracts,
     generatePrompt(options: PromptOptions) { return generatePrompt(table, services, options) },
+    activeRequests: services.active,
+    refreshPermissions() {
+      services.refresh()
+      for (const refresh of [...sessions]) refresh()
+    },
     open(options: OpenOptions) {
-      const { session, refresh } = openSession(options, contracts, binding, () => sessions.delete(refresh), onDiagnostic)
+      const { session, refresh } = openSession(options, services, contracts, binding, () => sessions.delete(refresh), onDiagnostic)
       sessions.add(refresh)
       return session
     },

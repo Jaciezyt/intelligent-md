@@ -73,6 +73,10 @@ function check(ok: unknown, path: string, message = 'invalid declaration'): asse
   if (!ok) throw new ContractError(path, message)
 }
 
+export function assertShape(shape: Shape, path = 'shape') {
+  validateShape(shape, path, new Set())
+}
+
 function validateShape(s: Shape, path: string, stack: Set<Shape>) {
   check(isObject(s) && Object.hasOwn(s, 'type'), path, 'expected shape')
   check(!stack.has(s), path, 'cyclic shape')
