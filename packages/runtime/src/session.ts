@@ -1,4 +1,4 @@
-import { isJson, isKey, matches, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json } from '@intelligent-md/core'
+import { isJson, isKey, matches, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json, type RangeInSource } from '@intelligent-md/core'
 import { parse } from '@intelligent-md/parser'
 import { equal, freeze, type Binding } from './registration.ts'
 import { indexControls, project, type Control, type NodeInfo } from './nodes.ts'
@@ -7,6 +7,8 @@ export type { NodeInfo } from './nodes.ts'
 export type OpenOptions = { documentId: string; format: 'mdx' | 'mdc'; initialState?: Record<string, Json> }
 export type Snapshot = Readonly<{
   revision: number
+  inputVersion: number
+  pending: readonly RangeInSource[]
   phase: 'open' | 'finished' | 'disposed'
   tree: DocumentTree
   state: Record<string, Json>
@@ -22,7 +24,8 @@ export type InstanceContext = {
   onDispose(fn: () => void): void
 }
 export type Session = {
-  append(chunk: string): void
+  append(chunk: string): void | 'SESSION_FINISHED' | 'SESSION_DISPOSED'
+  flush(): void
   finish(): void
   getSnapshot(): Snapshot
   subscribe(listener: (next: Snapshot) => void): () => void
@@ -53,7 +56,9 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
   const live = new Map<string, InstanceContext>()
   const reports = new Map<string, Diagnostic>()
   let active = new Map<string, Diagnostic>()
-  let snapshot: Snapshot = freeze({ revision: 0, phase, tree, nodes: {}, state: { ...state }, diagnostics: [] })
+  let inputVersion = 0, queued = false, committedLength = 0
+  let ranges: RangeInSource[] = []
+  let snapshot: Snapshot = freeze({ inputVersion, pending: [], revision: 0, phase, tree, nodes: {}, state: { ...state }, diagnostics: [] })
 
   // A callback may report a render failure synchronously. Deliver revisions in order, never recursively.
   const pending: Array<() => void> = []
@@ -71,17 +76,19 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
     const nodes: Record<string, NodeInfo> = {}
     const issues = new Map(reports)
     const stale: InstanceContext[] = []
+    const prior = new Map(Object.values(snapshot.nodes).map(info => [info.key, info]))
     for (const control of controls.values()) {
       const { path, node, key } = control
       const info = project(control, binding(node.name), state, issues)
-      nodes[path] = info
-      const old = snapshot.nodes[path]
-      if (old && (info.version !== old.version || !info.available)) {
-        const ctx = live.get(key)
-        if (ctx) stale.push(ctx)
-        for (const [id, d] of reports) {
-          if (d.nodeKey === key && (d.stage === 'render' || d.code === 'INVALID_EVENT')) { reports.delete(id); issues.delete(id) }
-        }
+      const old = prior.get(key)
+      nodes[path] = old && equal(old, info) ? old : info
+      if (old && info.version === old.version && info.available) prior.delete(key)
+    }
+    for (const key of prior.keys()) {
+      const ctx = live.get(key)
+      if (ctx) stale.push(ctx)
+      for (const [id, d] of reports) {
+        if (d.nodeKey === key && (d.stage === 'render' || d.code === 'INVALID_EVENT')) { reports.delete(id); issues.delete(id) }
       }
     }
     const previous = active
@@ -93,9 +100,9 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
     for (const [id, diagnostic] of issues) {
       if (previous.get(id)?.code !== diagnostic.code) changes.push({ documentId, revision, kind: 'added', diagnostic })
     }
-    if (!changes.length && phase === snapshot.phase && equal(state, snapshot.state) && equal(nodes, snapshot.nodes)) return
+    if (snapshot.inputVersion === inputVersion && !changes.length && phase === snapshot.phase && equal(state, snapshot.state) && equal(nodes, snapshot.nodes)) return
     active = issues
-    const next: Snapshot = freeze({ revision, phase, tree, nodes, state: { ...state }, diagnostics: [...issues.values()] })
+    const next: Snapshot = freeze({ revision, inputVersion, pending: ranges, phase, tree, nodes, state: { ...state }, diagnostics: [...issues.values()] })
     snapshot = next
     const recipients = [...listeners]
     notify(() => {
@@ -128,7 +135,7 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
     const cleanup = new Set<() => void>()
     let disposed = false
     function current() {
-      return !disposed && control && live.get(key) === ctx && phase === 'finished'
+      return !disposed && control && controls.get(key) === control && live.get(key) === ctx && phase !== 'disposed'
         && snapshot.nodes[control.path]?.available && binding(control.node.name).version === version
     }
     function report(code: RenderCode, field?: string, resolve = false) {
@@ -185,21 +192,60 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
     return ctx
   }
 
-  const session: Session = {
-    binding, connect,
-    append(chunk) { if (phase === 'open') source += chunk },
-    finish() {
-      if (phase !== 'open') return
-      const result = parse({ source, format, catalog: contracts, final: true })
-      controls = indexControls(result, prefix, binding)
+  // A manual flush and finish share the same ordered, DOM-independent commit path.
+  function publish(final: boolean) {
+    queued = false
+    if (phase !== 'open' || (!final && committedLength === source.length)) return
+    if (final) phase = 'finished'
+    inputVersion++
+    try {
+      const result = parse({ source, format, catalog: contracts, final })
+      const next = indexControls(result, prefix, binding)
+      for (const [key, control] of next) {
+        const old = controls.get(key)
+        if (!old) continue
+        const model = binding(control.node.name).contract.model
+        if (model && !control.node.bind) control.props[model.prop] = old.props[model.prop]
+        // Connected listeners hold the original control, not its old tree path.
+        next.set(key, Object.assign(old, control))
+      }
+      controls = next
+      for (const [id, d] of reports) {
+        if (d.stage === 'parse' || d.stage === 'validate') reports.delete(id)
+      }
       for (const diagnostic of result.diagnostics) {
         reports.set(JSON.stringify([diagnostic.range?.start, diagnostic.code, diagnostic.message]), diagnostic)
       }
       tree = result.tree
-      phase = 'finished'
-      source = ''
-      commit()
+      ranges = result.pending
+      committedLength = source.length
+    } catch {
+      const range = { start: committedLength, end: source.length }
+      reports.set('parse-failure', { code: 'PARSE_FAILED', stage: 'parse', range, severity: 'error',
+        recovery: 'text', message: '新增片段解析失败' })
+      ranges = final ? [] : [range]
+      if (final && range.start < range.end) tree = { type: 'root', children: [
+        ...tree.children, { type: 'text', value: source.slice(range.start) }
+      ] }
+    }
+    if (final) source = ''
+    commit()
+  }
+
+  const session: Session = {
+    binding, connect,
+    append(chunk) {
+      if (phase !== 'open') return phase === 'finished' ? 'SESSION_FINISHED' : 'SESSION_DISPOSED'
+      if (typeof chunk !== 'string') throw new TypeError('Expected a decoded string')
+      if (!chunk) return
+      source += chunk
+      if (queued) return
+      queued = true
+      const scheduledAt = inputVersion
+      void Promise.resolve().then(() => { if (queued && scheduledAt === inputVersion) publish(false) })
     },
+    flush() { publish(false) },
+    finish() { publish(true) },
     getSnapshot: () => snapshot,
     subscribe(listener) {
       if (phase !== 'disposed') listeners.add(listener)
@@ -215,6 +261,8 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
       phase = 'disposed'
       remove()
       source = ''
+      queued = false
+      ranges = []
       controls.clear()
       tree = { type: 'root', children: [] }
       for (const key of Object.keys(state)) delete state[key]
@@ -224,5 +272,5 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
       listeners.clear()
     }
   }
-  return { session, refresh() { if (phase === 'finished') commit() } }
+  return { session, refresh() { if (phase !== 'disposed') commit() } }
 }

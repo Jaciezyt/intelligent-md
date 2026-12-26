@@ -9,7 +9,7 @@ export type Marker = RangeInSource & {
 // Only unindented lines can introduce a component. Keep offsets in the original
 // string, including both code units of CRLF. Pair markers before recovery so a
 // heading inside a complete container never ends that container early.
-export function scan(source: string, format: 'mdx' | 'mdc'): Marker[] {
+export function scan(source: string, format: 'mdx' | 'mdc', final = true): Marker[] {
   const markers: Marker[] = [], stack: Marker[] = []
   let fence = '', fenceStart = 0, previousBlank = true, protectedUntil = 0
   for (const line of source.matchAll(/[^\r\n]*(?:\r\n?|\n|$)/g)) {
@@ -79,7 +79,8 @@ export function scan(source: string, format: 'mdx' | 'mdc'): Marker[] {
       m.level = head[1].length
       m.name = head[2] ?? ''
       const rest = text.slice(head[0].length).trimEnd()
-      if (!rest) m.kind = m.name ? 'open' : 'close'
+      if (!final && end === source.length && !rest && !m.name) m.kind = 'broken'
+      else if (!rest) m.kind = m.name ? 'open' : 'close'
       else if (m.name && rest.startsWith('{')) {
         m.base = start + head[0].length + 1
         const stop = endOfValue(source, m.base - 1)
@@ -106,10 +107,17 @@ export function scan(source: string, format: 'mdx' | 'mdc'): Marker[] {
             if (!next[0].startsWith('`')) break
             if (next[0].length === width) { protectedUntil = spans.lastIndex; break }
           }
+          // Until a blank line or EOF, a later backtick may turn the next
+          // line into inline code. Do not expose provisional tags to views.
+          if (!final && !next) {
+            markers.push(m)
+            break
+          }
         }
       }
       continue
     }
+    if (!final && m.kind === 'unsupported' && m.name && m.end === source.length) m.kind = 'broken'
     if (m.kind === 'open') stack.push(m)
     if (m.kind === 'close') {
       const top = stack.at(-1)

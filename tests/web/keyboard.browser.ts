@@ -25,7 +25,7 @@ async function checkValue(page: Page, value: number, count = 1, focus = 0) {
 
 for (const format of ['mdx', 'mdc']) {
   for (const first of ['element', 'reka']) {
-    test(format + ' ' + first + ' U01/U02: 8 → 9 → swap → 9 → 10; local failure and retry', async t => {
+    test(format + ' ' + first + ' U01/U02/S02: focus, swap, retry, stream and recovery', async t => {
       const page = await browser.newPage()
       t.after(() => page.close())
       page.setDefaultTimeout(8000)
@@ -44,6 +44,15 @@ for (const format of ['mdx', 'mdc']) {
       const implementation = (reka: boolean) => reka ? '.imd-thumb' : '.el-slider__button-wrapper'
       await checkValue(page, 8, 1, -1)
       await reader.locator(implementation(first === 'reka')).waitFor()
+      // A library swap must not move focus from a host control to the document.
+      const host = page.locator('#library')
+      await host.focus()
+      for (const reka of [first !== 'reka', first === 'reka']) {
+        await page.keyboard.press('Alt+l')
+        await reader.locator(implementation(reka)).waitFor()
+        await checkValue(page, 8, 1, -1)
+        assert.ok(await host.evaluate(el => document.activeElement === el))
+      }
       await sliders.focus()
       await page.keyboard.press('ArrowRight')
       await checkValue(page, 9)
@@ -90,6 +99,38 @@ for (const format of ['mdx', 'mdc']) {
       assert.deepEqual(await issues(), ['UNKNOWN_COMPONENT', 'INVALID_PROP'])
       await sliders.last().press('ArrowRight')
       await checkValue(page, 12, 2, 1)
+      await page.locator('#stream').click()
+      await checkValue(page, 8, 1, -1)
+      assert.equal(await page.locator('#counts').textContent(), '地图挂载 0 · 模拟查询 0')
+      const thumb = await sliders.elementHandle()
+      await sliders.focus()
+      await page.keyboard.press('ArrowRight')
+      await checkValue(page, 9)
+      assert.equal(await page.locator('#issues li').count(), 0)
+      await page.keyboard.press('Alt+n')
+      const map = reader.locator('#stream-map')
+      await map.waitFor()
+      assert.equal(await map.textContent(), '模拟地图：杭州 · 首次缩放 9 · 当前 9')
+      const instance = await map.elementHandle()
+      await checkValue(page, 9)
+      await page.keyboard.press('ArrowRight')
+      await checkValue(page, 10)
+      await page.keyboard.press('Alt+n')
+      await button.waitFor()
+      await page.keyboard.press('Alt+n')
+      await page.waitForFunction(() => document.querySelector('article')?.textContent?.includes('缺失的结束标记'))
+      assert.equal(await reader.locator('h2').count(), 1)
+      await page.keyboard.press('Alt+n')
+      await reader.getByRole('heading', { name: '下午行程' }).waitFor()
+      assert.match(await reader.innerText(), /缺失的结束标记[\s\S]*下午行程[\s\S]*游湖。/)
+      assert.deepEqual(await issues(), ['UNCLOSED_COMPONENT'])
+      assert.equal(await page.locator('#counts').textContent(), '地图挂载 1 · 模拟查询 1')
+      assert.ok(await instance!.evaluate(el => el === document.querySelector('#stream-map')))
+      assert.equal(await map.textContent(), '模拟地图：杭州 · 首次缩放 9 · 当前 10')
+      await checkValue(page, 10)
+      assert.ok(await thumb!.evaluate(el => document.activeElement === el))
+      await page.keyboard.press('ArrowRight')
+      await checkValue(page, 11)
       assert.deepEqual(errors, [])
     })
   }

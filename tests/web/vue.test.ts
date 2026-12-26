@@ -181,35 +181,236 @@ for (const code of ['INVALID_CONVERSION', 'RENDER_FAILED']) {
   })
 }
 
-type Recovery = { id: string; mdx: string; mdc: string; expect: {
-  textInOrder: string[]; topLevelHeading: string; diagnostic: string | null
+const read = (file: string) => readFileSync(new URL('../../docs/plan/examples/' + file, import.meta.url), 'utf8')
+type Recovery = { id: string; mdx: string | string[]; mdc: string | string[]; expect: {
+  textInOrder?: string[]; topLevelHeading?: string; diagnostic: string | null; serviceCalls: number
   mounts: { Card?: number; Map?: number }; zoom?: number; disabledLabel?: string; codeContains?: string
 } }
-const cases: Recovery[] = JSON.parse(readFileSync(new URL('../../docs/plan/examples/recovery.json', import.meta.url), 'utf8'))
-for (const row of cases.filter(c => c.id !== 'split-place')) {
-  for (const format of ['mdx', 'mdc'] as const) {
-    test(`${format} recovery: ${row.id}`, async t => {
-      const cardMounted = t.mock.fn(), mapMounted = t.mock.fn()
-      const Map: Registration = {
-        contract: { content: 'none', props: { place: { type: 'string' }, zoom: { type: 'number', default: 8 } },
-          events: { change: { type: 'number' } }, model: { prop: 'zoom', event: 'change' } },
-        actions: { flyTo: { type: 'object', fields: { place: { type: 'string', required: true } } } },
-        component: defineComponent({ emits: ['change'], setup(_, { attrs, emit }) {
-          onMounted(mapMounted)
-          return () => h('button', { class: 'map', onClick: () => emit('change', 13) }, String(attrs.zoom))
-        } })
+const cases: Recovery[] = JSON.parse(read('recovery.json'))
+
+function stream(t: TestContext, format: 'mdx' | 'mdc') {
+  const cardMounted = t.mock.fn(), mapMounted = t.mock.fn(), lookup = t.mock.fn()
+  const Map: Registration = {
+    contract: { content: 'none', props: { place: { type: 'string' }, zoom: { type: 'number', default: 8 } },
+      events: { change: { type: 'number' } }, model: { prop: 'zoom', event: 'change' } },
+    actions: { flyTo: { type: 'object', fields: { place: { type: 'string', required: true } } } },
+    component: defineComponent({ emits: ['change'], setup(_, { attrs, emit }) {
+      onMounted(() => {
+        mapMounted(attrs.zoom)
+        if (attrs.place) lookup(attrs.place)
+      })
+      return () => h('button', { class: 'map', onClick: () => emit('change', 13) }, String(attrs.zoom))
+    } })
+  }
+  const runtime = createIntelligentMD({ components: { Map, Button, Slider: wrapper('output'), Card: wrapper('section', cardMounted) } })
+  const session = runtime.open({ documentId: 'stream', format, initialState: { zoom: 8 } })
+  const view = mount(t, session)
+  async function push(chunk: string) {
+    session.append(chunk)
+    session.flush()
+    await nextTick()
+  }
+  return { ...view, session, push, cardMounted, mapMounted, lookup }
+}
+
+test('microtask batching, manual flush, local model, terminal calls and cancellation', async () => {
+  const runtime = createIntelligentMD({ components: { Slider: {} } })
+  const open = () => runtime.open({ documentId: 'same', format: 'mdx' })
+  const s = open()
+  const versions: number[] = []
+  s.subscribe(frame => versions.push(frame.inputVersion))
+  s.append('<Sli')
+  s.append('der />\n')
+  assert.deepEqual(versions, [])
+  await Promise.resolve()
+  assert.deepEqual(versions, [1])
+  const info = () => s.getSnapshot().nodes['root.children[0]']
+  const ctx = s.connect(info().key, info().version)
+  assert.ok(ctx.emit('change', 7))
+  s.append('新正文')
+  s.flush()
+  assert.equal(info().props.value, 7)
+  assert.ok(ctx.emit('change', 12))
+  s.append('。')
+  s.finish()
+  assert.equal(s.append('late'), 'SESSION_FINISHED')
+  assert.equal(info().props.value, 12)
+  await Promise.resolve()
+  assert.deepEqual(versions, [1, 1, 2, 2, 3])
+  s.dispose()
+  const other = open()
+  other.append('<Slider />')
+  other.dispose()
+  await Promise.resolve()
+  assert.equal(other.append('late'), 'SESSION_DISPOSED')
+  assert.equal(other.getSnapshot().inputVersion, 0)
+  assert.equal(ctx.emit('change', 1), false)
+})
+
+function* partitions(source: string) {
+  yield [source]
+  for (let i = 0; i <= source.length; i++) yield [source.slice(0, i), source.slice(i)]
+  yield source.split('')
+  let seed = 42
+  const chunks = []
+  for (let i = 0; i < source.length;) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const size = 1 + seed % 11
+    chunks.push(source.slice(i, i + size))
+    i += size
+  }
+  yield chunks
+  const decoder = new TextDecoder()
+  yield [...new TextEncoder().encode(source)].map(b => decoder.decode(Uint8Array.of(b), { stream: true })).concat(decoder.decode())
+}
+
+for (const format of ['mdx', 'mdc'] as const) {
+  const mdx = format === 'mdx'
+  test(format + ' S01: all boundaries, characters, seeded and decoded bytes', async t => {
+    const source = read('hangzhou.' + format)
+    const expected = JSON.parse(read('hangzhou.tree.json'))
+    const end = source.indexOf(mdx ? '/>' : '\n::\n', source.indexOf('杭州"')) + (mdx ? 2 : 4)
+    let batches = 0, reused = 0, runs = 0, elapsed = 0
+    for (const chunks of partitions(source)) {
+      const { session, push, root, unmount, mapMounted, lookup } = stream(t, format)
+      let size = 0
+      const check = async (chunk?: string) => {
+        const before = session.getSnapshot()
+        const start = performance.now()
+        if (chunk === undefined) { session.finish(); await nextTick() }
+        else { size += chunk.length; await push(chunk) }
+        elapsed += performance.now() - start
+        const frame = session.getSnapshot()
+        batches += frame.inputVersion - before.inputVersion
+        for (const [path, info] of Object.entries(before.nodes)) {
+          assert.equal(frame.nodes[path], info)
+          reused++
+        }
+        assert.deepEqual(frame.diagnostics, [])
+        assert.equal(frame.state.zoom, 8)
+        assert.equal(mapMounted.mock.callCount(), Number(size >= end))
+        assert.equal(lookup.mock.callCount(), Number(size >= end))
       }
-      const runtime = createIntelligentMD({ components: { Map, Button, Card: wrapper('section', cardMounted) } })
-      const session = open(runtime, row[format], format)
-      const { root } = mount(t, session)
+      for (const chunk of chunks) await check(chunk)
+      await check()
+      await check()
+      assert.deepEqual(session.getSnapshot().tree, expected)
+      assert.deepEqual(lookup.mock.calls[0].arguments, ['杭州'])
+      assert.equal(root.querySelector('h2')?.textContent, '杭州一日游')
+      assert.equal(root.querySelector('output')?.textContent, '8')
+      assert.equal(root.querySelector('.map')?.textContent, '8')
+      assert.equal(root.querySelector('button:disabled')?.textContent, '查看西湖')
+      unmount()
+      session.dispose()
+      runs++
+    }
+    t.diagnostic(JSON.stringify({ runs, batches, reused, parseAndRenderMs: Math.round(elapsed) }))
+  })
+
+  const map = mdx ? '<Map place="杭州" />' : '::map{place="杭州"}\n::'
+  const json = mdx ? '<Map place={"杭州"} />' : `::map{:place='"杭州"'}\n::`
+  test(format + ' tag, quote, JSON: resume once or finish as text', async t => {
+    for (const [full, cut] of [[map, 3], [map, map.indexOf('州')], [json, json.indexOf('州')]] as const) {
+      for (const resume of [false, true]) {
+        const { session, push, root, mapMounted, lookup } = stream(t, format)
+        await push(full.slice(0, cut))
+        assert.equal(session.getSnapshot().pending.length, 1)
+        assert.deepEqual(session.getSnapshot().diagnostics, [])
+        assert.equal(mapMounted.mock.callCount(), 0)
+        assert.equal(lookup.mock.callCount(), 0)
+        if (resume) {
+          await push(full.slice(cut))
+          assert.equal(mapMounted.mock.callCount(), Number(mdx))
+          await push('\r\n')
+          assert.equal(mapMounted.mock.callCount(), 1)
+        }
+        session.finish()
+        session.finish()
+        await nextTick()
+        if (!resume) assert.equal(root.textContent, full.slice(0, cut))
+        assert.equal(mapMounted.mock.callCount(), Number(resume))
+        assert.equal(lookup.mock.callCount(), Number(resume))
+      }
+    }
+  })
+  test(format + ' interrupted action object and trailing escape remain inert', async t => {
+    const source = read('hangzhou.' + format)
+    const cut = source.indexOf('西湖') + 1
+    for (const suffix of ['', '\\', source.slice(cut)]) {
+      const { session, root, push, lookup, mapMounted } = stream(t, format)
+      await push(source.slice(0, cut))
+      assert.equal(session.getSnapshot().pending.length, 1)
+      assert.equal(root.querySelector('button:disabled'), null)
+      await push(suffix)
+      session.finish()
+      await nextTick()
+      if (suffix.length > 1) assert.deepEqual(session.getSnapshot().tree, JSON.parse(read('hangzhou.tree.json')))
+      else {
+        assert.equal(root.querySelector('button:disabled'), null)
+        assert.ok(root.textContent.endsWith('西' + suffix))
+        assert.deepEqual(session.getSnapshot().diagnostics.map(d => d.code), ['UNCLOSED_COMPONENT'])
+      }
+      assert.equal(mapMounted.mock.callCount(), 1)
+      assert.equal(lookup.mock.callCount(), 1)
+    }
+  })
+  test(format + ' pending parent, ID conflict and repeated finish preserve first map', async t => {
+    const { session, push, root, mapMounted, lookup } = stream(t, format)
+    const nested = mdx ? '<Card>\n<Map id="first" place="杭州" bind="zoom" />' :
+      '::card\n:::map{id="first" place="杭州" bind="zoom"}\n:::'
+    await push(nested + '\n')
+    assert.equal(mapMounted.mock.callCount(), 0)
+    assert.equal(lookup.mock.callCount(), 0)
+    session.setState('zoom', 12)
+    await push(mdx ? '</Card>\n' : '::\n')
+    const button = root.querySelector<HTMLButtonElement>('.map')!
+    assert.deepEqual(mapMounted.mock.calls[0].arguments, [12])
+    button.focus()
+    button.click()
+    await push(mdx ? '<Map id="first" place="重复" />' : '::map{id="first" place="重复"}\n::\n')
+    session.finish()
+    session.finish()
+    await nextTick()
+    assert.equal(document.activeElement, button)
+    assert.equal(button.textContent, '13')
+    assert.deepEqual(session.getSnapshot().diagnostics.map(d => d.code), ['DUPLICATE_ID'])
+    assert.equal(mapMounted.mock.callCount(), 1)
+    assert.equal(lookup.mock.callCount(), 1)
+  })
+  test(format + ' protected or misclosed fragments never query', async t => {
+    for (const source of ['~~~\n' + map, '\\' + map, '`code\n' + map + '\n`',
+      (mdx ? '<Card>\n</Other>' : '::card\n:::') + '\n' + map + '\n\n## 后文']) {
+      const { session, push, mapMounted, lookup, root } = stream(t, format)
+      for (const ch of source) await push(ch)
+      session.finish()
+      await nextTick()
+      assert.equal(mapMounted.mock.callCount(), 0)
+      assert.equal(lookup.mock.callCount(), 0)
+      assert.ok(root.textContent.includes('杭州'))
+    }
+  })
+  for (const row of cases) {
+    test(format + ' recovery: ' + row.id, async t => {
+      const { session, push, root, cardMounted, mapMounted, lookup } = stream(t, format)
+      const input = row[format]
+      if (Array.isArray(input)) {
+        await push(input[0])
+        assert.deepEqual(session.getSnapshot().diagnostics, [])
+        assert.equal(mapMounted.mock.callCount(), 0)
+        assert.equal(lookup.mock.callCount(), 0)
+        await push(input[1])
+      } else for (const ch of input) await push(ch)
+      session.finish()
+      await nextTick()
       const expected = row.expect
+      assert.equal(lookup.mock.callCount(), expected.serviceCalls)
       let offset = 0
-      for (const text of expected.textInOrder) {
+      for (const text of expected.textInOrder ?? []) {
         const index = root.textContent.indexOf(text, offset)
         assert.ok(index >= offset, text)
         offset = index + text.length
       }
-      assert.deepEqual([...root.querySelectorAll('article > h2')].map(h => h.textContent), [expected.topLevelHeading])
+      assert.deepEqual([...root.querySelectorAll('article > h2')].map(h => h.textContent), expected.topLevelHeading ? [expected.topLevelHeading] : [])
       assert.deepEqual(session.getSnapshot().diagnostics.map(d => d.code), expected.diagnostic ? [expected.diagnostic] : [])
       if (expected.codeContains) assert.ok(root.querySelector('pre code')?.textContent?.includes(expected.codeContains))
       if (expected.disabledLabel) assert.equal(root.querySelector('button:disabled')?.textContent, expected.disabledLabel)

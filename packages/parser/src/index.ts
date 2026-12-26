@@ -14,7 +14,7 @@ export type ParseResult = {
 export function parse({ source, format, final, catalog }: ParseInput): ParseResult {
   if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
   const contracts = createCatalog(catalog)
-  const markers = scan(source, format)
+  const markers = scan(source, format, final)
   const locations = new Map<DocNode, RangeInSource>()
   const attributesByNode = new Map<ComponentNode, Map<string, RangeInSource>>()
   const diagnostics: Diagnostic[] = [], pending: RangeInSource[] = []
@@ -60,7 +60,10 @@ export function parse({ source, format, final, catalog }: ParseInput): ParseResu
         while (j < until) {
           const candidate = markers[j]
           if (candidate.kind === 'heading') { boundary = candidate.start; break }
-          if (candidate.kind === 'close') { boundary = candidate.end; j++; break }
+          // A mismatched closer does not establish a safe execution boundary.
+          if (candidate.kind === 'close' && (format === 'mdx' ? candidate.name === m.name : candidate.level === m.level)) {
+            boundary = candidate.end; j++; break
+          }
           j = (candidate.pair ?? j) + 1
         }
         fallback(boundary)

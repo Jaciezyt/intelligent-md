@@ -38,19 +38,19 @@ function accepts(contract: ComponentContract, props: Record<string, Json>, value
   return Number.isSafeInteger(Math.round(ticks)) && Math.abs(ticks - Math.round(ticks)) <= 1e-9
 }
 
-// Index once at finish. Never descend into an inline slot, even for a well-formed nested tag.
+// Never descend into an inline slot, even for a well-formed nested tag.
 export function indexControls(result: ParseResult, prefix: string, binding: (name: string) => Binding) {
   const controls = new Map<string, Control>()
-  function walk(children: DocNode[], parent: string) {
+  function walk(children: DocNode[], parent: string, owner = prefix) {
     children.forEach((node, i) => {
       const path = `${parent}.children[${i}]`
       if (node.type !== 'component') {
-        if ('children' in node) walk(node.children, path)
+        if ('children' in node) walk(node.children, path, owner)
         return
       }
       const { contract } = binding(node.name)
       const range = result.ranges.get(path)!
-      const key = node.id ? `${prefix}:id:${node.id}` : `${prefix}:${range.start}:${node.name}`
+      const key = node.id ? `${prefix}:id:${node.id}:${node.name}` : `${owner}:${range.start}:${node.name}`
       const props = { ...node.props }
       for (const [name, field] of Object.entries(contract.props)) {
         if (!Object.hasOwn(props, name) && field.default !== undefined) props[name] = field.default
@@ -58,7 +58,7 @@ export function indexControls(result: ParseResult, prefix: string, binding: (nam
       // The parser drops invalid actions but retains the attribute ranges.
       const disabled = result.ranges.has(`${path}.action`) || result.ranges.has(`${path}.args`)
       controls.set(key, { node, key, path, range, props, disabled, accepts: value => accepts(contract, props, value) })
-      if (contract.content === 'blocks') walk(node.children, path)
+      if (contract.content === 'blocks') walk(node.children, path, key)
       if (contract.content === 'inline' && node.children.length) {
         const [first] = node.children
         if (node.children.length !== 1 || first.type !== 'paragraph' || !first.children.every(inline)) {

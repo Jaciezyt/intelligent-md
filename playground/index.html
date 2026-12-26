@@ -7,14 +7,14 @@
   </head>
   <body>
     <main>
-      <header><strong>intelligent-md</strong><span>静态交互 · M1</span></header>
+      <header><strong>intelligent-md</strong><span>流式交互 · M2</span></header>
       <h1>文档预览</h1>
       <nav aria-label="文档选项">
         <div role="group" aria-label="文档格式">
           <button id="mdx">MDX</button><button id="mdc">MDC</button>
         </div>
         <div role="group" aria-label="示例">
-          <button id="tour">杭州行程</button><button id="recovery">局部容错</button>
+          <button id="tour">杭州行程</button><button id="stream">流式行程</button><button id="recovery">局部容错</button>
         </div>
       </nav>
       <section aria-label="交互预览">
@@ -22,6 +22,7 @@
           <div><span>缩放值</span> <output id="zoom" aria-live="polite"></output></div>
           <button id="library" aria-keyshortcuts="Alt+L" title="切换滑块库 (Alt + L)"></button>
         </div>
+        <button id="step" aria-keyshortcuts="Alt+N" hidden>追加下一段 (Alt + N)</button>
         <div id="reader"></div>
         <aside id="faults" hidden>
           <button id="fault" aria-keyshortcuts="Alt+E">触发渲染异常</button>
