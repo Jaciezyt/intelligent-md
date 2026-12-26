@@ -1,0 +1,38 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "heading",
+      "depth": 2,
+      "children": [{ "type": "text", "value": "杭州一日游" }]
+    },
+    {
+      "type": "component",
+      "name": "Slider",
+      "bind": "zoom",
+      "props": { "min": 0, "max": 18 },
+      "children": []
+    },
+    {
+      "type": "component",
+      "name": "Map",
+      "id": "travel-map",
+      "bind": "zoom",
+      "props": { "place": "杭州" },
+      "children": []
+    },
+    {
+      "type": "component",
+      "name": "Button",
+      "action": "travel-map.flyTo",
+      "args": { "place": "西湖" },
+      "props": {},
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [{ "type": "text", "value": "查看西湖" }]
+        }
+      ]
+    }
+  ]
+}

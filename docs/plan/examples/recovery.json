@@ -1,0 +1,124 @@
+[
+  {
+    "id": "missing-end",
+    "mdx": "上午散步。\n\n<Card>\n\n缺失的结束标记\n\n## 下午行程\n\n游湖。",
+    "mdc": "上午散步。\n\n::card\n\n缺失的结束标记\n\n## 下午行程\n\n游湖。",
+    "expect": {
+      "textInOrder": [
+        "上午散步。",
+        "缺失的结束标记",
+        "下午行程",
+        "游湖。"
+      ],
+      "topLevelHeading": "下午行程",
+      "serviceCalls": 0,
+      "diagnostic": "UNCLOSED_COMPONENT",
+      "mounts": {
+        "Card": 0
+      }
+    }
+  },
+  {
+    "id": "unknown-wrapper",
+    "mdx": "上午散步。\n\n<MissingBox>\n\n看得见的说明\n\n<Map place=\"杭州\" />\n\n</MissingBox>\n\n## 下午行程\n\n游湖。",
+    "mdc": "上午散步。\n\n::missing-box\n\n看得见的说明\n\n:::map{place=\"杭州\"}\n:::\n\n::\n\n## 下午行程\n\n游湖。",
+    "expect": {
+      "textInOrder": [
+        "上午散步。",
+        "看得见的说明",
+        "下午行程",
+        "游湖。"
+      ],
+      "topLevelHeading": "下午行程",
+      "serviceCalls": 0,
+      "diagnostic": "UNKNOWN_COMPONENT",
+      "mounts": {
+        "Map": 0
+      }
+    }
+  },
+  {
+    "id": "bad-action",
+    "mdx": "上午散步。\n\n<Map id=\"travel-map\" bind=\"zoom\" />\n\n<Button action=\"travel-map.flyTo\" args={{\"place\":12}}>\n查看西湖\n</Button>\n\n## 下午行程\n\n游湖。",
+    "mdc": "上午散步。\n\n::map{id=\"travel-map\" bind=\"zoom\"}\n::\n\n::button{action=\"travel-map.flyTo\" :args='{\"place\":12}'}\n查看西湖\n::\n\n## 下午行程\n\n游湖。",
+    "expect": {
+      "textInOrder": [
+        "上午散步。",
+        "下午行程",
+        "游湖。"
+      ],
+      "topLevelHeading": "下午行程",
+      "serviceCalls": 0,
+      "diagnostic": "INVALID_ACTION",
+      "disabledLabel": "查看西湖",
+      "mounts": {
+        "Map": 1
+      },
+      "zoom": 13
+    }
+  },
+  {
+    "id": "code-only",
+    "mdx": "上午散步。\n\n```mdx\n<Map place=\"杭州\" />\n\n## 围栏中的标题\n```\n\n## 下午行程\n\n游湖。",
+    "mdc": "上午散步。\n\n```mdc\n::map{place=\"杭州\"}\n::\n\n## 围栏中的标题\n```\n\n## 下午行程\n\n游湖。",
+    "expect": {
+      "textInOrder": [
+        "上午散步。",
+        "下午行程",
+        "游湖。"
+      ],
+      "topLevelHeading": "下午行程",
+      "serviceCalls": 0,
+      "diagnostic": null,
+      "mounts": {
+        "Map": 0
+      },
+      "codeContains": "## 围栏中的标题"
+    }
+  },
+  {
+    "id": "split-place",
+    "mdx": [
+      "<Map id=\"travel-map\" bind=\"zoom\" place=\"杭",
+      "州\" />\n\n"
+    ],
+    "mdc": [
+      "::map{id=\"travel-map\" bind=\"zoom\" place=\"杭",
+      "州\"}\n::\n\n"
+    ],
+    "afterFirst": {
+      "diagnostic": null,
+      "serviceCalls": 0,
+      "mounts": {
+        "Map": 0
+      }
+    },
+    "expect": {
+      "diagnostic": null,
+      "mounts": {
+        "Map": 1
+      },
+      "serviceCalls": 1,
+      "zoom": 13
+    }
+  },
+  {
+    "id": "duplicate-id",
+    "mdx": "上午散步。\n\n<Map id=\"travel-map\" bind=\"zoom\" />\n\n<Map id=\"travel-map\" place=\"杭州\" />\n\n## 下午行程\n\n游湖。",
+    "mdc": "上午散步。\n\n::map{id=\"travel-map\" bind=\"zoom\"}\n::\n\n::map{id=\"travel-map\" place=\"杭州\"}\n::\n\n## 下午行程\n\n游湖。",
+    "expect": {
+      "textInOrder": [
+        "上午散步。",
+        "下午行程",
+        "游湖。"
+      ],
+      "topLevelHeading": "下午行程",
+      "serviceCalls": 0,
+      "diagnostic": "DUPLICATE_ID",
+      "mounts": {
+        "Map": 1
+      },
+      "zoom": 13
+    }
+  }
+]

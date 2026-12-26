@@ -1,0 +1,9 @@
+## 杭州一日游
+
+<Slider bind="zoom" min={0} max={18} />
+
+<Map id="travel-map" bind="zoom" place="杭州" />
+
+<Button action="travel-map.flyTo" args={{"place":"西湖"}}>
+查看西湖
+</Button>

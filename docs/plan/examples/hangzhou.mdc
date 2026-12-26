@@ -1,0 +1,11 @@
+## 杭州一日游
+
+::slider{bind="zoom" :min="0" :max="18"}
+::
+
+::map{id="travel-map" bind="zoom" place="杭州"}
+::
+
+::button{action="travel-map.flyTo" :args='{"place":"西湖"}'}
+查看西湖
+::
