@@ -43,6 +43,9 @@ export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', con
         } else if (shape && !shape.required && shape.default !== undefined && code !== 'DUPLICATE_PROP') {
           node.props[field] = JSON.parse(JSON.stringify(shape.default))
           recovery = 'default'
+        } else if (contract.layout && !reserved.includes(field) && (!shape || code === 'DUPLICATE_PROP')) {
+          // A typo in a presentation field must not turn a complete subtree into text.
+          recovery = 'keep'
         }
       }
       diagnostics.push({ code, message, stage: 'parse', severity: 'error', recovery, range: { start: base + start, end: base + end } })

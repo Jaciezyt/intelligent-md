@@ -61,7 +61,7 @@ const Attempt = defineComponent({
         if (ctx.emit(name, value)) ctx.resolve('INVALID_CONVERSION', field)
       }
     }
-    const fallback = () => h('div', { class: 'imd-fallback' }, [
+    const fallback = () => binding.contract.layout ? slots.default?.() ?? [] : h('div', { class: 'imd-fallback' }, [
       h('span', { role: 'status' }, '该控件暂时不可用。'),
       h('button', { type: 'button', onClick: () => emit('retry') }, '重试')
     ])

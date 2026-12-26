@@ -24,6 +24,41 @@ async function checkValue(page: Page, value: number, count = 1, focus = 0) {
 }
 
 for (const format of ['mdx', 'mdc']) {
+  test(format + ' layout: responsive columns, spacer, focus, swap and contract JSON', async t => {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 820 } })
+    t.after(() => page.close())
+    await page.goto(server.resolvedUrls!.local[0])
+    await page.locator('#zoom[data-type="number"]').waitFor()
+    await page.locator('#' + format).click()
+    await page.locator('#layout').click()
+    const layout = (name: string) => page.locator('[data-imd-component="' + name + '"]')
+    await layout('Grid').waitFor()
+    const positions = () => layout('Box').evaluateAll(boxes => boxes.map(b => {
+      const { x, y } = b.getBoundingClientRect()
+      return [x, y]
+    }))
+    const [left, right] = await positions()
+    assert.ok(left[0] < right[0] && left[1] === right[1])
+    assert.ok(await layout('Spacer').evaluate(el => el.clientWidth > 0))
+    assert.equal(await page.locator('article hr').count(), 1)
+    const raw = JSON.parse((await page.locator('#prompt').textContent())!)
+    assert.equal(raw.format, format)
+    assert.equal(raw.components[format === 'mdx' ? 'Grid' : 'grid'].props.columns.type, 'integer')
+    assert.equal(await page.locator('#issues li').count(), 0)
+    const thumb = page.getByRole('slider')
+    await thumb.focus()
+    await page.keyboard.press('ArrowRight')
+    await checkValue(page, 9)
+    const original = await thumb.elementHandle()
+    await page.setViewportSize({ width: 360, height: 760 })
+    const [first, second] = await positions()
+    assert.ok(first[0] === second[0] && first[1] < second[1])
+    assert.ok(await original!.evaluate(el => document.activeElement === el))
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    await page.keyboard.press('Alt+l')
+    await layout('Slider').locator('.imd-thumb').waitFor()
+    await checkValue(page, 9)
+  })
   for (const first of ['element', 'reka']) {
     test(format + ' ' + first + ' U01/U02/S02: focus, swap, retry, stream and recovery', async t => {
       const page = await browser.newPage()
@@ -32,6 +67,7 @@ for (const format of ['mdx', 'mdc']) {
       const errors: string[] = []
       page.on('pageerror', error => errors.push(error.message))
       await page.goto(server.resolvedUrls!.local[0])
+      await page.locator('#zoom[data-type="number"]').waitFor()
       await page.locator('#' + format).click()
       if (first === 'reka') await page.locator('#library').click()
       const reader = page.locator('article')

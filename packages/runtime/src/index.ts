@@ -1,3 +1,8 @@
+import { scheduler, type Policy } from './services.ts'
+import { generatePrompt, type PromptOptions } from './prompt.ts'
+export type { PromptOptions } from './prompt.ts'
+export type { LayoutName } from './layouts.ts'
+export type { Services, Policy } from './services.ts'
 import type { ComponentContract, DiagnosticEvent } from '@intelligent-md/core'
 import { register, type Binding, type ComponentRegistry } from './registration.ts'
 import { openSession, type OpenOptions, type Session } from './session.ts'
@@ -7,15 +12,18 @@ export type { InstanceContext, NodeInfo, OpenOptions, Session, Snapshot } from '
 
 export type Runtime = {
   readonly contracts: readonly ComponentContract[]
+  generatePrompt(options: PromptOptions): string
   open(options: OpenOptions): Session
   replaceComponents(next: ComponentRegistry): void
 }
 
-export function createIntelligentMD({ components, onDiagnostic }: {
-  components: ComponentRegistry
+export function createIntelligentMD({ components = {}, layouts = true, onDiagnostic, ...policy }: Policy & {
+  components?: ComponentRegistry
+  layouts?: boolean
   onDiagnostic?: (event: DiagnosticEvent) => void
-}): Runtime {
-  let table = register(components)
+} = {}): Runtime {
+  const services = scheduler(policy)
+  let table = register(components, undefined, layouts)
   const contracts = Object.freeze(Array.from(table.values(), b => b.contract))
   const sessions = new Set<() => void>()
   function binding(name: string): Binding {
@@ -25,13 +33,14 @@ export function createIntelligentMD({ components, onDiagnostic }: {
   }
   return Object.freeze({
     contracts,
+    generatePrompt(options: PromptOptions) { return generatePrompt(table, services, options) },
     open(options: OpenOptions) {
       const { session, refresh } = openSession(options, contracts, binding, () => sessions.delete(refresh), onDiagnostic)
       sessions.add(refresh)
       return session
     },
     replaceComponents(next: ComponentRegistry) {
-      const candidate = register(next, table)
+      const candidate = register(next, table, layouts)
       if (Array.from(candidate).every(([name, entry]) => entry === table.get(name))) return
       table = candidate
       for (const refresh of [...sessions]) refresh()

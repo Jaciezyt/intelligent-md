@@ -54,6 +54,8 @@ export type Shape = { required?: boolean; nullable?: boolean; default?: Json } &
 export type ComponentContract = {
   name: string
   content: 'none' | 'inline' | 'blocks'
+  /** Reserved for the standard, presentation-only layout contracts. */
+  layout?: true
   props: Record<string, Shape>
   aliases?: readonly string[]
   description?: string

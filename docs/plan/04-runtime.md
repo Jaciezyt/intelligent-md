@@ -25,17 +25,19 @@ type Session = {
 type Runtime = {
   open(options: OpenOptions): Session
   replaceComponents(next: ComponentRegistry): void
-  generatePrompt(options: { format: 'mdx' | 'mdc' }): string
+  generatePrompt(options: { format: 'mdx' | 'mdc'; documentId?: string }): string
 }
 ```
 
-`createIntelligentMD({ components, services, onDiagnostic })` 接收一张组件表和可选的服务表。`onDiagnostic` 是可选的诊断回调。只显示 Markdown 时传 `components: {}`。`ComponentRegistry` 指从逻辑名称到视图或完整注册项的映射，详见 [组件注册](05-components.md)。
+`createIntelligentMD()` 默认注册六个[内置布局](15-layout.md)。只显示 Markdown 时调用 `createIntelligentMD({ layouts: false })`。`components` 可添加组件或覆盖内置布局。`ComponentRegistry` 是逻辑名称到视图或完整注册项的映射，详见 [组件注册](05-components.md)。`services` 与诊断回调 `onDiagnostic` 均可省略。
+
+`generatePrompt` 从当前注册表导出[组件契约 JSON](10-prompt.md)。若授权策略依赖文档，传入与 `open` 相同的 `documentId`。
 
 ### 注册时如何分离数据与实现
 
 1. 按组件名展开简写，使用标准契约或显式的 `contract`。将名称、动作、服务名及依赖合并到 `ComponentContract`。保留逻辑字段名，禁止把 `modelValue` 等库字段映射合入契约。
 2. 通过 `createCatalog` 检查名称、别名、字段类型、模型和动作依赖。解析器接收纯契约数组，视图实现和转换器单独按规范名查找。仅注册契约的 `component: null` 不创建实例。
-3. 按顶层 `services` 的键检查服务实现。按当前授权计算组件可用能力。服务缺失只停用依赖它的功能。模型说明和动作路由共用这份结果，发起调用时重新检查权限。
+3. 按顶层 `services` 的键检查服务实现。按当前授权计算组件可用能力。服务缺失只停用依赖它的功能。模型输入和动作路由使用相同的授权策略，发起调用时重新检查权限。
 4. 候选表通过校验后一起提交。配置错误指向具体字段，已有会话继续用上一次有效配置。文档中单个节点的输入错误按 [局部容错](11-recovery.md) 处理。
 
 ### 更换组件实现

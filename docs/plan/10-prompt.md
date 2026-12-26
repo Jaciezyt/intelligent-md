@@ -1,62 +1,53 @@
-# 10 根据可用组件生成模型说明
+# 10 从组件契约导出模型输入
 
-[模块索引](README.md) · [核心协议](01-core.md) · [局部容错](11-recovery.md)
+[模块索引](README.md) · [核心协议](01-core.md) · [内置布局](15-layout.md)
 
-**目标**　让模型知道当前宿主支持哪些组件、怎样填写字段、何时使用普通文字。宿主换用另一套滑块实现时，给模型的文档语法保持稳定。新增组件或关闭某项服务后，说明随可用能力变化。
-
-## 1. 生成接口与输入
+## 1. 调用方式
 
 ```ts
-const format = 'mdc'
-const instructions = runtime.generatePrompt({ format })
-const session = runtime.open({
-  documentId: 'tour',
-  format,
-  initialState: { zoom: 8 }
-})
+import { createIntelligentMD } from '@intelligent-md/runtime'
+
+const runtime = createIntelligentMD({ components: { Slider: AppSlider } })
+const options = { format: 'mdx', documentId: 'tour' } as const
+const prompt = runtime.generatePrompt(options)
+const grid = JSON.parse(prompt).components.Grid
+const session = runtime.open({ ...options, initialState: { zoom: 8 } })
 ```
 
-`generatePrompt` 返回普通字符串。宿主决定怎样组合对话指令、使用哪个模型以及如何传输响应。该函数不发送模型请求、不触发服务、不读用户文档正文。宿主可额外传达当前业务允许使用的状态键和任务目标，例如「用 zoom 关联地图与滑块」。
+`generatePrompt({ format, documentId? })` 同步返回紧凑的 JSON 字符串，可以直接交给模型。宿主单独提供业务目标和状态初值。导出过程不读取会话正文、不发送请求、不调用服务实现。授权策略依赖文档时，传入与 `open` 相同的 `documentId`。省略时以空字符串检查授权。
 
-## 2. 从注册表到说明
+## 2. 输出结构
 
-1. 读取 `components` 生成的逻辑契约，按规范名稳定排序。保留 `value`、`change` 等逻辑名称，排除 `modelValue`、`update:modelValue` 等库字段名。只保留当前宿主有实现的组件与动作。例如宿主可以识别旧行程中的地图契约，但没有地图视图，此时新说明里不提供地图或指向它的按钮示例。
-2. 根据 `requires` 和宿主允许的服务集合裁剪属性及动作。若仅地图定位不可用，保留地图本身及按范围调整视野的动作。
-3. 输出所选格式的基础规则、组件用途、字段类型、必填项、范围、默认子内容和动作参数。事件只描述实际可用的交互，不要求模型编写事件处理函数。
-4. 选择经过同一语法适配器和契约验证的样例。过滤掉仍引用已移除能力的示例。若示例失效且缺少替代方案，只生成字段说明。
-5. 输出顺序固定。若启用缓存，键至少包含格式、契约版本、可用能力版本和语言。不同宿主或权限集合不能复用错误的说明。
+| 字段 | 来源 |
+| --- | --- |
+| `format` | `mdx` 或 `mdc` |
+| `syntax` | 块级标签、字符串和 JSON 属性的格式模板，`indent: 0` 表示标签从行首开始 |
+| `attributes` | 保留属性 `id`。存在双向值时加 `bind`，同时存在 `press` 事件与可用动作时加 `action`、`args` |
+| `components` | 以对应语法的标签名为键。MDX 使用 `Grid`、`DataList`，MDC 使用 `grid`、`data-list` |
 
-## 3. 输出片段
+以下是 `components.Grid` 的完整内容，已展开缩进。
 
-下列是只有基本控件和地图定位能力时，面向 MDC 的一段预期说明。正文语言由宿主决定。
-
-```text
-用 Markdown 编排行程。地点需要定位时可以插入 map。
-map 的 id 在本文档内唯一。用 bind 关联同一数值状态。
-slider 的 min、max 用带冒号的数值属性。
-button 的 action 只能引用已声明的实例动作。
-地名交给 flyTo 的 place 字段，使用非空字符串。
-未能表达的交互改用普通文字说明。
+```json
+{
+  "content": "blocks",
+  "props": {
+    "columns": { "type": "integer", "min": 1, "max": 6, "default": 1 },
+    "gap": { "type": "enum", "values": ["none", "xs", "sm", "md", "lg", "xl"], "default": "md" }
+  }
+}
 ```
 
-```mdc
-::map{id="travel-map" bind="zoom" place="杭州"}
-::
+每项都有 `content` 和 `props`。按需增加 `model`、`events` 和 `actions`。字段使用 [Shape](01-core.md) 声明，保留必填、可空、枚举、默认值、数值范围、字符串及数组长度、数组元素和嵌套对象字段。组件按规范名排序，字段按键排序。导出逻辑名称 `value` 和 `change`，换 UI 库不会改变相同契约的输出。
 
-::button{action="travel-map.flyTo" :args='{"place":"西湖"}'}
-查看西湖
-::
-```
+`runtime.contracts` 用于本地解析与检查，含完整的注册声明。给模型的 JSON 只包含公开字段，省略自然语言说明、样例、视图、映射、转换器、服务名及实现。枚举和默认值会公开，宿主应只在其中填写可提供给模型的数据。
 
-当 `geocode` 不可用时，删去 `place`、`flyTo` 及该定位样例。仍可提供 `::map{id="travel-map" bind="zoom"}` 加结束行的写法。若完全没有注册地图组件，提示中不出现 `Map` 或其动作。相同能力下，切换平台或 UI 库不需要重写文档语法。
+## 3. 能力过滤
 
-## 4. 内容边界和故障处理
+1. 读取当前注册表。跳过 `component: null` 以及无法用所选格式表达的名称。默认包含六个布局组件。设置 `layouts: false` 且未注册其他组件时，结果为 `{"format":"mdx","components":{}}` 或对应 MDC 对象。
+2. 根据 `requires.props` 和 `requires.actions`，逐项检查服务是否已声明、已提供且获准。缺失可选属性时只删该字段。丢失必填属性时省略整个组件。模型值属性被过滤时也省略对应的 `model` 和事件。
+3. 例如 `geocode` 未获准时，`Map` 仍保留 `zoom` 与 `fitBounds`，省略 `place` 与 `flyTo`。地图没有视图时省略整个 `Map`。
+4. 换库、权限变化或切换文档后重新调用。运行时仍会在实际执行时检查目标、参数和权限。
 
-- 只公开开发者允许对模型描述的字段。服务名、服务实现、真实地址、凭据、调试堆栈、原始查询结果、组件内部名称和运行时对象不参与字符串拼接。
-- 示例使用逻辑控件名和演示数据。不要把响应正文、用户提交的标签或原始服务报错当成下一次的组件说明。
-- 对上下文有长度限制时，先保留格式与必需字段，再保留短示例，最后裁减可选描述。不能截断一个 JSON 对象或留下半个组件。
-- 提示词生成不替代执行前校验。即使输入使用正确名称，运行时仍检查目标实例、当前权限和参数。没有任何可用组件时输出纯 Markdown 的指导。
+## 4. 验证
 
-## 5. M4 验收
-
-对 MDX 和 MDC 分别保存四类说明快照，覆盖基础 UI、完整地图、无定位服务、无自定义组件。将其中所有完整示例送回各自解析器并执行契约校验。相同环境重复生成结果一致，更换契约相同的组件实现时结果不变。使用虚构的内部标记验证说明中不存在私有配置。
+运行 `npm run check`，查看 [G01 测试](../../tests/layout-prompt.test.ts)。运行 `npm run dev`，在演示页切换 MDX 和 MDC，展开「模型输入 · 组件契约 JSON」查看当前注册表的导出结果。

@@ -1,4 +1,4 @@
-:root { font: 16px/1.65 system-ui, sans-serif; color: #1b332e; background: #f4f7f4; --el-color-primary: #087568; }
+:root { font: 16px/1.65 system-ui, sans-serif; color: #1b332e; background: #f4f7f4; --el-color-primary: #087568; --el-border-color-light: #d8e6df; --el-color-white: #fff; }
 body { margin: 0; }
 main { max-width: 720px; margin: auto; padding: 32px clamp(18px, 5vw, 56px); }
 header, nav, .tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -10,7 +10,7 @@ button { font: inherit; font-size: 14px; color: #205249; background: white; bord
 button:hover:enabled { background: #e4f1ed; }
 button:disabled { color: #596963; cursor: not-allowed; background: #f1f4f1; }
 button[aria-pressed=true], button[aria-pressed=true]:hover { background: #205249; color: white; border-color: #205249; }
-[role=group] { display: flex; gap: 4px; }
+[role=group] { display: flex; gap: 4px; flex-wrap: wrap; }
 :focus-visible, .el-slider__button-wrapper:focus-visible { outline: 2px solid #1769a4; outline-offset: 3px; }
 section { margin-top: 18px; padding: clamp(18px,4vw,32px); border: 1px solid #d8e1dc; border-radius: 18px; background: white; }
 .tools { padding-bottom: 18px; border-bottom: 1px solid #e0e7e3; }
@@ -19,6 +19,19 @@ output { font-size: 24px; color: #087568; font-weight: 650; font-variant-numeric
 article { overflow-wrap: anywhere; white-space: pre-line; }
 [data-imd-component] { margin: 18px 6px; }
 [data-imd-component=Button] { margin: 14px 0 0; }
+.layout-example { margin-top: 24px; }
+.layout-example :is([data-imd-component], p, h2, h3) { margin: 0; min-width: 0; }
+.layout-example [data-imd-component=Box] { border-radius: 12px; background: #edf5ef; }
+.layout-example [data-imd-component=Divider] { border: 0; border-top: 1px solid #d8e1dc; }
+.layout-example [data-imd-component=Row] p { color: #4d655e; font-size: 14px; }
+.layout-example [data-imd-component=Slider] { padding-inline: 10px; }
+.layout-example h3 { font-size: 18px; }
+details + details { margin-top: 8px; }
+@media (max-width: 440px) {
+  nav [role=group] { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .tools button { flex: 1; padding-inline: 4px; font-size: 13px; }
+  .tools { gap: 6px; }
+}
 .imd-fallback, .notice { padding: 12px; border-radius: 8px; background: #e8f4ef; }
 .imd-fallback { color: #713f14; background: #fff5e5; }
 aside { margin-top: 24px; }

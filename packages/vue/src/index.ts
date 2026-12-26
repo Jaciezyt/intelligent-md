@@ -2,6 +2,7 @@ import { defineComponent, h, shallowRef, watch, type PropType, type VNodeChild }
 import type { DocNode } from '@intelligent-md/core'
 import type { Session, Snapshot } from '@intelligent-md/runtime'
 import { Control } from './control.ts'
+import { renderLayout } from './layout.ts'
 export { useInstanceContext } from './control.ts'
 
 function text(nodes: DocNode[]): string {
@@ -38,12 +39,14 @@ function blocks(session: Session, frame: Snapshot, nodes: DocNode[], parent: str
         const info = frame.nodes[path]
         const binding = session.binding(node.name)
         if (!info?.available || info.version !== binding.version) {
+          if (binding.contract.layout) return children()
           const prop = binding.contract.model?.prop
           const value = prop && info?.props[prop]
           const summary = info?.props.place ?? text(node.children)
           const label = summary || (value != null ? String(value) : node.name + ' 暂不可用')
           return h('span', { 'aria-disabled': 'true' }, String(label))
         }
+        if (binding.builtinLayout) return renderLayout(binding.builtinLayout, info, children())
         const { content } = binding.contract
         const slot = () => {
           if (content === 'blocks') return children()

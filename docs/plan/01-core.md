@@ -63,8 +63,9 @@ type DocumentTree = { type: 'root', children: DocNode[] }
 | 字段 | 约定 | 示例 |
 | --- | --- | --- |
 | `name`、`aliases` | 唯一规范名称与显式别名 | `Slider` 对应 `slider` |
-| `description`、`examples` | 给开发者和模型的短说明及分格式示例 | 单值缩放控件 |
+| `description`、`examples` | 供开发者参考，模型输入中省略 | 单值缩放控件 |
 | `props` | 每个属性的类型、是否必需、上下界、默认值 | `min` 为有限数 |
+| `layout` | 标准布局契约内部标记，布局不声明状态、事件、动作或服务 | `Grid`、`Row` |
 | `content` | `none`、`inline` 或 `blocks` | 地图无子内容，卡片接收块 |
 | `model` | 单个双向值的属性和事件名称 | `{ prop: 'zoom', event: 'zoomChange' }` |
 | `events` | 事件名及其载荷类型 | `zoomChange` 携带 0 到 18 的整数 |

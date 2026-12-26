@@ -90,6 +90,43 @@ test('blocks share state; inline and none slots enforce content and attribute bo
   assert.ok(session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_CONTENT'))
 })
 
+for (const format of ['mdx', 'mdc'] as const) {
+  test(format + ' layout: nested Grid in a host Card keeps its children interactive', async t => {
+    const p = probe()
+    const runtime = createIntelligentMD({ components: { Card: wrapper('section'), Slider: p.registration } })
+    const lines = format === 'mdx'
+      ? ['<Card>', '<Grid columns={2} gap="sm">', '缩放', slider, '</Grid>', '</Card>']
+      : ['::card', ':::grid{:columns="2" gap="sm"}', '缩放', '::::slider{id="level" bind="zoom"}', '::::', ':::', '::']
+    const session = open(runtime, lines.join('\n'), format)
+    const { root } = mount(t, session)
+    const grid = root.querySelector<HTMLElement>('section > [data-imd-component="Grid"]')!
+    assert.equal(grid.style.display, 'grid')
+    assert.equal(grid.style.gap, '0.5rem')
+    assert.equal(grid.firstElementChild?.textContent, '缩放')
+    p.listeners[0]([12])
+    await nextTick()
+    assert.equal(grid.querySelector('output')?.textContent, '[12]')
+    assert.equal(session.getSnapshot().state.zoom, 12)
+    assert.deepEqual(session.getSnapshot().diagnostics, [])
+  })
+}
+
+test('layout override: missing or failed views retain child order and working controls', async t => {
+  for (const Grid of [null, defineComponent({ render() { throw new Error('failed layout') } })]) {
+    const p = probe()
+    const runtime = createIntelligentMD({ components: { Grid, Slider: p.registration } })
+    const session = open(runtime, ['<Grid columns={2}>', '前文', slider, '后文', '</Grid>'].join('\n'))
+    const { root } = mount(t, session)
+    await nextTick()
+    assert.match(root.textContent ?? '', /前文\[8\]后文/)
+    assert.equal(p.listeners.length, 1)
+    p.listeners[0]([12])
+    await nextTick()
+    assert.equal(root.querySelector('output')?.textContent, '[12]')
+    assert.deepEqual(session.getSnapshot().diagnostics.map(d => d.code), [Grid ? 'RENDER_FAILED' : 'UNAVAILABLE_COMPONENT'])
+  }
+})
+
 test('Reka conversion, atomic replacement, stale callbacks and host-owned sessions', async t => {
   const p = probe(), replacement = probe()
   const mounted = t.mock.fn()

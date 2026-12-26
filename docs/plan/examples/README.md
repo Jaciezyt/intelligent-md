@@ -11,6 +11,8 @@
 | [hangzhou.mdx](hangzhou.mdx) | 包含数值型属性、共享状态、地图实例 ID 和带对象参数的按钮 |
 | [hangzhou.mdc](hangzhou.mdc) | 同一内容的 MDC 写法，数字和对象用冒号属性 |
 | [hangzhou.tree.json](hangzhou.tree.json) | 两份输入应生成的共同语义树，不含源位置、运行时键或用户状态 |
+| [layout.mdx](layout.mdx) | 内置布局与共享滑块的 MDX 写法 |
+| [layout.mdc](layout.mdc) | 相同的嵌套布局和数字列数，测试与 MDX 语义树深度相等 |
 
 从 [产品计划](../PLAN.md) 复制的两份输入要与正文保持一致。宿主在 `components` 中注册 `Card`、`Slider`、`Button`、`Map`，在顶层 `services.geocode` 提供演示查询。解析测试只需要逻辑契约。正常行程从 `zoom = 8` 开始。比较深度相等的树时不能忽略组件孩子、数字类型、动作参数或标题层级。用户交互后树不变，状态另行断言。
 

@@ -142,6 +142,9 @@ function sameDomain(a: Shape, b: Shape): boolean {
 
 function validateContract(c: ComponentContract, path: string) {
   check(['none', 'inline', 'blocks'].includes(c.content), `${path}.content`)
+  if (c.layout !== undefined) {
+    check(c.layout === true && c.content !== 'inline' && !c.model && !c.events && !c.actions && !c.services && !c.requires, `${path}.layout`)
+  }
   const names = new Set(['id', 'bind', 'action', 'args'])
   for (const group of ['props', 'events', 'actions'] as const) {
     const fields = c[group]

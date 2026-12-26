@@ -1,6 +1,7 @@
-import { ContractError, createCatalog, isJson, isObject, type ComponentContract } from '@intelligent-md/core'
+import { ContractError, createCatalog, isJson, isObject, kebab, type ComponentContract } from '@intelligent-md/core'
+import { layouts, type LayoutName } from './layouts.ts'
 
-type Logical = Omit<ComponentContract, 'name' | 'actions' | 'services' | 'requires'>
+type Logical = Omit<ComponentContract, 'name' | 'actions' | 'services' | 'requires' | 'layout'>
 // Host adapters may accept a narrower input, e.g. a single number.
 type Converter = { convert(value: unknown): unknown }['convert']
 type Mappings = {
@@ -14,7 +15,9 @@ export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions'
   contract?: Logical
 }
 export type ComponentRegistry = Record<string, Registration | object | string | null>
-export type Binding = Readonly<Mappings & { contract: ComponentContract; component: unknown; version: number }>
+export type Binding = Readonly<Mappings & { contract: ComponentContract; component: unknown; version: number; builtinLayout?: LayoutName }>
+
+const builtin = Symbol('builtin layout')
 
 const standard = new Map<string, Logical>([
   ['Card', { content: 'blocks', props: { title: { type: 'string' } } }],
@@ -46,7 +49,9 @@ export function equal(a: unknown, b: unknown): boolean {
 }
 
 function logical(name: string, item: Registration): ComponentContract {
-  const base = item.contract === undefined ? standard.get(name) : item.contract
+  const layout = item.contract === undefined && Object.hasOwn(layouts, name)
+  const fallback = layout ? layouts[name as LayoutName] : standard.get(name)
+  const base = item.contract === undefined ? fallback : item.contract
   const path = `components.${name}.contract`
   if (!isObject(base)) throw new ContractError(path, 'expected logical contract')
   for (const field of Object.keys(base)) {
@@ -54,7 +59,8 @@ function logical(name: string, item: Registration): ComponentContract {
       throw new ContractError(`${path}.${field}`, 'unexpected contract field')
     }
   }
-  const contract = { ...base, name }
+  const contract: ComponentContract = { ...base, name }
+  if (layout) contract.layout = true
   for (const field of ['actions', 'services', 'requires'] as const) {
     if (item[field] !== undefined) Object.assign(contract, { [field]: item[field] })
   }
@@ -90,7 +96,7 @@ function mappings(item: Registration, contract: ComponentContract): Mappings {
   return freeze(result)
 }
 
-export function register(components: ComponentRegistry, previous?: ReadonlyMap<string, Binding>) {
+export function register(components: ComponentRegistry, previous?: ReadonlyMap<string, Binding>, includeLayouts = true) {
   if (!isObject(components)) throw new ContractError('components', 'expected component table')
   const next = new Map<string, Binding>()
   const entries = Object.entries(components).map(([name, raw]) => {
@@ -98,6 +104,15 @@ export function register(components: ComponentRegistry, previous?: ReadonlyMap<s
     if (item.component === undefined) throw new ContractError(`components.${name}.component`, 'expected view or null')
     return { item, contract: logical(name, item) }
   })
+  if (includeLayouts) {
+    const declared = new Set(entries.flatMap(({ contract }) => [contract.name, kebab(contract.name), ...(Array.isArray(contract.aliases) ? contract.aliases : [])]))
+    for (const name of Object.keys(layouts)) {
+      // A pre-existing Grid, grid or host alias takes precedence.
+      if (declared.has(name) || declared.has(kebab(name))) continue
+      const item = { component: builtin }
+      entries.push({ item, contract: logical(name, item) })
+    }
+  }
   createCatalog(entries.map(entry => entry.contract))
   for (const { item, contract } of entries) {
     const { name } = contract
@@ -108,7 +123,8 @@ export function register(components: ComponentRegistry, previous?: ReadonlyMap<s
     const maps = mappings(item, contract)
     const unchanged = old && old.component === item.component && groups.every(k => equal(old[k], maps[k]))
     next.set(name, unchanged ? old : Object.freeze({
-      ...maps, component: item.component, contract: old?.contract ?? contract, version: (old?.version ?? 0) + 1
+      ...maps, component: item.component, contract: old?.contract ?? contract, version: (old?.version ?? 0) + 1,
+      ...(item.component === builtin ? { builtinLayout: name as LayoutName } : {})
     }))
   }
   if (previous && next.size !== previous.size) throw new ContractError('components', 'new runtime required')

@@ -1,0 +1,31 @@
+::stack{gap="lg"}
+:::row{align="center" gap="sm"}
+## 西湖漫游
+::::spacer
+::::
+**半日行程**
+:::
+:::divider
+:::
+:::grid{:columns="2" gap="md"}
+::::box{padding="md"}
+:::::stack{gap="sm"}
+### 上午 · 断桥
+沿白堤向西，步行至孤山。
+**约 2.4 km**
+:::::
+::::
+::::box{padding="md"}
+:::::stack{gap="sm"}
+### 午后 · 曲院风荷
+从岳湖出发，沿湖看荷花。
+**约 1.6 km**
+:::::
+::::
+:::
+:::stack{gap="sm"}
+**地图缩放**
+::::slider{bind="zoom" label="地图缩放" :min="0" :max="18"}
+::::
+:::
+::
