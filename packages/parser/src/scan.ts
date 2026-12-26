@@ -3,7 +3,7 @@ import { endOfValue } from './attributes.ts'
 
 export type Marker = RangeInSource & {
   kind: 'open' | 'close' | 'single' | 'broken' | 'heading' | 'fence' | 'unsupported'
-  name: string; level: number; raw: string; base: number; pair?: number
+  name: string; level: number; raw: string; base: number; pair?: number; unsupported?: RangeInSource
 }
 
 // Only unindented lines can introduce a component. Keep offsets in the original
@@ -40,13 +40,19 @@ export function scan(source: string, format: 'mdx' | 'mdc', final = true): Marke
       continue
     }
     const m: Marker = { start, end, kind: 'broken', name: '', level: 0, raw: '', base: start }
+    if (format === 'mdc' && stack.length && (/^#[a-zA-Z][\w-]*\s*$/.test(text) ||
+      (/^---\s*$/.test(text) && !source.slice(stack.at(-1)!.end, start).trim()))) {
+      stack.at(-1)!.unsupported ??= { start, end }
+      continue
+    }
     if (blank && /^#{1,6}(?:\s|$)/.test(text)) m.kind = 'heading'
     else if (format === 'mdx' && /^<\/?[A-Z]/.test(text)) {
-      const close = /^<\/([\w-]+)>\s*$/.exec(text)
-      const open = /^<([A-Z][\w-]*)(?=\s|\/|>|$)/.exec(text)
+      const close = /^<\/([\w.:-]+)>\s*$/.exec(text)
+      const open = /^<([A-Z][\w.:-]*)(?=\s|\/|>|$)/.exec(text)
       if (close) { m.kind = 'close'; m.name = close[1] }
       else if (open) {
         m.name = open[1]
+        if (/[.:]/.test(m.name)) m.unsupported = { start, end }
         m.base = start + open[0].length
         let cursor = m.base
         while (cursor < source.length && !/[>\r\n]/.test(source[cursor])) {

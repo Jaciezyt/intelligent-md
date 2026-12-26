@@ -187,3 +187,43 @@ for (const format of ['mdx', 'mdc'] as const) {
     assert.ok(!JSON.stringify(tree).includes('"type":"component"'))
   })
 }
+
+for (const format of ['mdx', 'mdc'] as const) {
+  const mdx = format === 'mdx'
+  const map = mdx ? '<Map place="杭州" />' : '::map{place="杭州"}\n::'
+  const inner = mdx ? map : ':::map{place="杭州"}\n:::'
+  const run = (source: string, limits = {}) => parse({ source, format, final: true, catalog, limits })
+  test(format + ': unknown wrappers expose static content without tags, props, links or actions', () => {
+    const source = mdx ? '<Unknown label="secret">\n可读\n' + inner + '\n</Unknown>' : '::unknown{label="secret"}\n可读\n' + inner + '\n::'
+    assert.deepEqual(run(source).tree.children, [{ type: 'text', value: '可读' }])
+    assert.equal(visible(run(mdx ? '<Unknown />' : '::unknown\n::').tree.children), '组件不可用')
+  })
+  test(format + ': configurable limits keep the good prefix and recover at a complete boundary', () => {
+    const after = '\n\n## 后文'
+    const source = '## 前言\n\n' + map + after
+    const result = run(source, { maxAttributeLength: 3 })
+    assert.deepEqual(result.tree.children.map(n => n.type), ['heading', 'text', 'heading'])
+    assert.equal(result.diagnostics[0].code, 'ATTRIBUTE_LIMIT')
+    const nested = run((mdx ? '<Card>\n' + inner + '\n</Card>' : '::card\n' + inner + '\n::') + after, { maxDepth: 1 })
+    assert.equal(nested.diagnostics[0].code, 'INVALID_NESTING')
+    assert.equal(nested.tree.children.at(-1)?.type, 'heading')
+    const cut = run(source, { maxInputLength: source.indexOf('州') })
+    assert.deepEqual(cut.pending, [])
+    assert.equal(cut.diagnostics.at(-1)?.code, 'INPUT_LIMIT')
+    assert.ok(cut.tree.children.every(n => n.type !== 'component'))
+    assert.equal(visible(cut.tree.children.slice(1)).replaceAll('\n', ''), (map + after).replaceAll('\n', ''))
+    const prefix = parse({ source: map.slice(0, map.indexOf('州')), catalog, final: false, format, limits: { maxPendingLength: 4 } })
+    assert.equal(prefix.diagnostics[0].code, 'PENDING_LIMIT')
+    assert.deepEqual(prefix.pending, [])
+    assert.equal(run(map, { maxPendingLength: 4 }).tree.children[0].type, 'component')
+    assert.throws(() => run(map, { maxDepth: 0 }), /limits.maxDepth/)
+  })
+}
+test('unsupported namespaces, named slots, component YAML and inline extensions remain inert', () => {
+  for (const source of ['<UI.Card>\n<Map />\n</UI.Card>', '::card\n#title\n:::map\n:::\n::',
+    '::card\n---\ntitle: x\n---\n:::map\n:::\n::', '正文 :badge[标签]']) {
+    const result = parse({ catalog, source, format: source.startsWith('<') ? 'mdx' : 'mdc', final: true })
+    assert.deepEqual(result.diagnostics.map(d => d.code), ['UNSUPPORTED_SYNTAX'])
+    assert.ok(result.tree.children.every(n => n.type !== 'component'))
+  }
+})

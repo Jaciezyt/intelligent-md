@@ -11,7 +11,7 @@ export function markdown(source: string, start: number, end: number, locations: 
       switch (n.type) {
         case 'text': {
           const raw = source.slice(range.start, range.end)
-          const pattern = format === 'mdx' ? /(?<!\\)\{[^{}\r\n]*\}/g : /(?<!\\)\{\{[^{}\r\n]*\}\}/g
+          const pattern = format === 'mdx' ? /(?<!\\)\{[^{}\r\n]*\}/g : /(?<!\\)\{\{[^{}\r\n]*\}\}|(?<![\\:\w]):[a-zA-Z][\w-]*(?:\[[^\]\r\n]*\]|\{[^{}\r\n]*\})/g
           for (const hit of raw.matchAll(pattern)) {
             const at = range.start + hit.index
             diagnostics.push({ code: 'UNSUPPORTED_SYNTAX', stage: 'parse', recovery: 'text', severity: 'warning',

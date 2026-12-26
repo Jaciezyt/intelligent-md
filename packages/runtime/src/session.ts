@@ -1,11 +1,11 @@
 import type { Scheduler, ServiceCode } from './services.ts'
 import { isJson, isKey, matches, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json, type RangeInSource } from '@intelligent-md/core'
-import { parse } from '@intelligent-md/parser'
+import { parse, parseLimits, type ParseLimits } from '@intelligent-md/parser'
 import { equal, freeze, type Binding } from './registration.ts'
 import { indexControls, project, type Control, type NodeInfo } from './nodes.ts'
 
 export type { NodeInfo } from './nodes.ts'
-export type OpenOptions = { documentId: string; format: 'mdx' | 'mdc'; initialState?: Record<string, Json> }
+export type OpenOptions = { documentId: string; format: 'mdx' | 'mdc'; initialState?: Record<string, Json>; limits?: ParseLimits }
 export type Snapshot = Readonly<{
   revision: number
   inputVersion: number
@@ -44,9 +44,10 @@ function copy(value: Json): Json {
   return typeof value === 'object' && value !== null ? JSON.parse(JSON.stringify(value)) : value
 }
 
-export function openSession({ documentId, format, initialState = {} }: OpenOptions,
+export function openSession({ documentId, format, initialState = {}, limits }: OpenOptions,
   services: Scheduler, contracts: readonly ComponentContract[], binding: Session['binding'], remove: () => void,
   onDiagnostic?: (event: DiagnosticEvent) => void) {
+  const budget = parseLimits(limits)
   const prefix = String(++serial)
   const state: Record<string, Json> = {}
   for (const [key, value] of Object.entries(initialState)) {
@@ -286,7 +287,7 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
     if (final) phase = 'finished'
     inputVersion++
     try {
-      const result = parse({ source, format, catalog: contracts, final })
+      const result = parse({ source, format, catalog: contracts, final, limits: budget })
       const next = indexControls(result, prefix, binding)
       for (const [key, control] of next) {
         const old = controls.get(key)

@@ -3,15 +3,33 @@ import type { ComponentContract, ComponentNode, Diagnostic, DocNode, DocumentTre
 import { attributes } from './attributes.ts'
 import { markdown } from './markdown.ts'
 import { scan } from './scan.ts'
+import { parseLimits, type ParseLimits } from './limits.ts'
+export { parseLimits, type ParseLimits } from './limits.ts'
 
 export type ParseInput = {
+  limits?: ParseLimits
   source: string; format: 'mdx' | 'mdc'; final: boolean; catalog: readonly ComponentContract[]
 }
 export type ParseResult = {
   tree: DocumentTree; ranges: Map<string, RangeInSource>; pending: RangeInSource[]; diagnostics: Diagnostic[]
 }
 
-export function parse({ source, format, final, catalog }: ParseInput): ParseResult {
+export function parse({ source, format, final, catalog, limits }: ParseInput): ParseResult {
+  const budget = parseLimits(limits)
+  if (source.length > budget.maxInputLength) {
+    // Never finalize a partial token just because the input budget ended.
+    let cut = budget.maxInputLength
+    if (/[\uD800-\uDBFF]/.test(source[cut - 1])) cut--
+    const result = parse({ source: source.slice(0, cut), format, final: false, catalog, limits })
+    const range = { start: cut, end: source.length }
+    result.ranges.set('root', { start: 0, end: source.length })
+    result.ranges.set(`root.children[${result.tree.children.length}]`, range)
+    result.tree.children.push({ type: 'text', value: source.slice(cut) })
+    result.pending = []
+    result.diagnostics.push({ code: 'INPUT_LIMIT', stage: 'parse', severity: 'warning',
+      recovery: 'text', message: '后续内容超出解析长度限制', range })
+    return result
+  }
   if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
   const contracts = createCatalog(catalog)
   const markers = scan(source, format, final)
@@ -26,6 +44,15 @@ export function parse({ source, format, final, catalog }: ParseInput): ParseResu
     diagnostics.push({ code, message, range: { start, end }, recovery, severity: 'error', stage: 'parse' })
   }
 
+  function defer(start: number, end: number) {
+    if (end - start > budget.maxPendingLength) {
+      report('PENDING_LIMIT', '待定片段过长，暂以原文展示', { start, end })
+      return false
+    }
+    pending.push({ start, end })
+    return true
+  }
+
   function blocks(start: number, end: number, first: number, until: number, depth: number): DocNode[] {
     const nodes: DocNode[] = []
     let cursor = start
@@ -33,8 +60,8 @@ export function parse({ source, format, final, catalog }: ParseInput): ParseResu
       if (to > cursor) nodes.push(...markdown(source, cursor, to, locations, diagnostics, format))
       cursor = to
     }
-    function fallback(to: number) {
-      const text: DocNode = { type: 'text', value: source.slice(cursor, to) }
+    function fallback(to: number, value = source.slice(cursor, to)) {
+      const text: DocNode = { type: 'text', value }
       locations.set(text, { start: cursor, end: to })
       nodes.push(text)
       cursor = to
@@ -43,13 +70,17 @@ export function parse({ source, format, final, catalog }: ParseInput): ParseResu
       const m = markers[i]
       if (m.kind === 'heading') continue
       if (m.kind === 'fence') {
-        if (!final) pending.push({ start: m.start, end })
+        if (!final && !defer(m.start, end)) {
+          flush(m.start)
+          fallback(end)
+          break
+        }
         continue
       }
       flush(m.start)
       if (m.kind === 'broken' || (m.kind === 'open' && m.pair === undefined)) {
         if (!final) {
-          pending.push({ start: m.start, end })
+          defer(m.start, end)
           fallback(end)
           break
         }
@@ -79,14 +110,33 @@ export function parse({ source, format, final, catalog }: ParseInput): ParseResu
       const close = markers[m.pair ?? i]
       if (m.pair !== undefined) i = m.pair
       const contract = contracts.get(m.name)
-      if (depth >= 100 || (format === 'mdc' && m.level !== depth + 2)) {
+      if (m.unsupported) {
+        report('UNSUPPORTED_SYNTAX', '暂不支持此组件语法', m.unsupported)
+        fallback(close.end)
+        continue
+      }
+      if (m.raw.length > budget.maxAttributeLength) {
+        report('ATTRIBUTE_LIMIT', '组件属性超出长度限制', { start: m.base, end: m.base + m.raw.length })
+        fallback(close.end)
+        continue
+      }
+      if (depth >= budget.maxDepth || (format === 'mdc' && m.level !== depth + 2)) {
         report('INVALID_NESTING', '组件层级无效', m)
         fallback(close.end)
         continue
       }
       if (!contract) {
         report('UNKNOWN_COMPONENT', `未注册组件 ${m.name}`, m)
-        fallback(close.end)
+        // Extract readable content only. No recursive parsing or ID/action registration.
+        let position = m.end, value = ''
+        for (let j = childStart; j < i; j++) {
+          const marker = markers[j]
+          if (marker.kind === 'heading' || marker.kind === 'fence') continue
+          value += source.slice(position, marker.start)
+          position = marker.end
+        }
+        if (m.pair !== undefined) value += source.slice(position, close.start)
+        fallback(close.end, value.trim() || '组件不可用')
         continue
       }
       const node: ComponentNode = { type: 'component', name: contract.name, props: {}, children: [] }

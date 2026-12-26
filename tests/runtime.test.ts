@@ -211,3 +211,19 @@ test('F02: throwing host, subscriber, cleanup; render reports deduplicate and re
   s.dispose()
   assert.equal(cleaned, 1)
 })
+
+test('limits are copied at open, and resolving a pending limit preserves connected state', () => {
+  const runtime = createIntelligentMD({ components })
+  const limits = { maxPendingLength: 7 }
+  const s = runtime.open({ format: 'mdx', documentId: 'limit', limits })
+  limits.maxPendingLength = 200
+  s.append(slider + '\n\n<Map place="杭'); s.flush()
+  const ctx = connect(s)
+  assert.equal(s.getSnapshot().diagnostics[0].code, 'PENDING_LIMIT')
+  assert.equal(Object.keys(s.getSnapshot().nodes).length, 1)
+  s.append('州" bind="zoom" />'); s.finish()
+  assert.deepEqual(s.getSnapshot().diagnostics, [])
+  assert.ok(ctx.emit('change', 9))
+  assert.equal(node(s, 1).props.zoom, 9)
+  s.dispose()
+})
