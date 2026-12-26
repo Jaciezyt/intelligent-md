@@ -11,19 +11,25 @@ type OpenOptions = {
   documentId: string
   format: 'mdx' | 'mdc'
   initialState?: Record<string, Json>
+  limits?: ParseLimits
 }
 
 type Session = {
-  append(chunk: string): void
+  append(chunk: string): void | 'SESSION_FINISHED' | 'SESSION_DISPOSED'
+  flush(): void
   finish(): void
   getSnapshot(): Snapshot
+  instances(): ReadonlyArray<{ key: string; generation: number; actions: readonly string[] }>
   subscribe(listener: (next: Snapshot) => void): () => void
   setState(key: string, value: Json): void
   dispose(): void
 }
 
 type Runtime = {
+  readonly contracts: readonly ComponentContract[]
   open(options: OpenOptions): Session
+  activeRequests(): number
+  refreshPermissions(): void
   replaceComponents(next: ComponentRegistry): void
   generatePrompt(options: { format: 'mdx' | 'mdc'; documentId?: string }): string
 }
@@ -32,6 +38,8 @@ type Runtime = {
 `createIntelligentMD()` 默认注册六个[内置布局](15-layout.md)。只显示 Markdown 时调用 `createIntelligentMD({ layouts: false })`。`components` 可添加组件或覆盖内置布局。`ComponentRegistry` 是逻辑名称到视图或完整注册项的映射，详见 [组件注册](05-components.md)。`services` 与诊断回调 `onDiagnostic` 均可省略。
 
 `generatePrompt` 从当前注册表导出[组件契约 JSON](10-prompt.md)。若授权策略依赖文档，传入与 `open` 相同的 `documentId`。
+
+`limits` 与[解析器](02-parser.md)使用同一组配置，打开时校验并复制。`flush()` 同步提交待处理的输入，不结束会话。`instances()` 列出当前已连接的实例和处理器，实际调用还要检查目标与服务权限。`activeRequests()` 统计此运行时所有会话的在途请求。授权变化后调用 `refreshPermissions()`，详见[宿主服务](08-services.md)。
 
 ### 注册时如何分离数据与实现
 
@@ -54,7 +62,7 @@ type Runtime = {
 | 输入结束 | 订阅、交互、服务回写、切换组件库、重复结束 | 销毁 |
 | 已销毁 | 重复销毁为空操作，旧回调静默失效 | 重新打开会创建新的会话标识 |
 
-`getSnapshot()` 返回最近一次已提交的只读结果，包括 `revision`、`phase`、`tree`、节点键及可用性、`state` 和 `diagnostics`。订阅只接收后续变化，渲染器先读首帧并登记监听。一个批次内的状态、动作可用性和树同时可见。订阅函数返回取消方法。某个订阅者抛错时报告宿主错误并继续通知其他订阅者。
+`getSnapshot()` 返回最近一次已提交的只读结果，包括 `revision`、`inputVersion`、`pending`、`phase`、`tree`、节点键及可用性、`state` 和 `diagnostics`。订阅只接收后续变化，渲染器先读首帧并登记监听。一个批次内的状态、动作可用性和树同时可见。订阅函数返回取消方法。某个订阅者抛错时报告宿主错误并继续通知其他订阅者。
 
 外部 `documentId` 用于标记来源。内部每次 `open` 分配独立的会话标识。即使同一行程同时出现在聊天记录和预览页，二者也不能互相改值或接收对方的地名查询结果。
 

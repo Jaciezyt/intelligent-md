@@ -2,7 +2,7 @@
 
 [模块索引](README.md) · [行程示例](examples/README.md) · [服务调度](08-services.md)
 
-**验证目标**　让一份行程文档同时使用普通 UI 控件和需要独立实例的地图。模型只写 `Map`、`Slider` 和 `Button`。宿主负责具体 SDK、底图与服务实现。首版可用 Leaflet 验证真实浏览器行为，用内存记录器验证业务逻辑。
+**验证目标**　让一份行程文档同时使用普通 UI 控件和需要独立实例的地图。模型只写 `Map`、`Slider` 和 `Button`。宿主负责具体 SDK、底图与服务实现。首版使用 Leaflet 验证真实浏览器行为，使用本地模拟地图验证故障与业务逻辑。
 
 ## 1. 公开契约
 
@@ -17,7 +17,7 @@
 
 坐标统一传具名字段。地图视图负责转换成具体 SDK 的顺序。示例范围要求南边界低于北边界、西边界小于东边界，暂不处理跨日期变更线的边界框。实际 SDK 若允许小数缩放，首版适配器配置整数步进并在事件结束时读取最终值。
 
-以下 `Shape` 描述供 [总计划](PLAN.md) 中的地图和地名服务复用。它们只含数据，在没有地图 SDK 时也能加载。
+从 `@intelligent-md/components/map-contract` 可直接导入 `mapContract`、`placeInput` 和 `point`。以下 `Shape` 描述供 [总计划](PLAN.md) 中的地图和地名服务复用。它们只含数据，在没有地图 SDK 时也能加载。
 
 ```ts
 const text = { type: 'string', minLength: 1 } as const satisfies Shape
@@ -65,12 +65,12 @@ type MapAdapter = {
 }
 ```
 
-`MapAdapter` 是 Web 地图组件内部的 TypeScript 接口，由每个 `MapView` 实例持有。容器测量、`resize()` 和 SDK 监听留在 Web 实现里。将来接原生地图时可以使用异步回调读取视野，无需模拟 DOM 或照搬同步方法。各端统一第 1 节的坐标、缩放和动作语义，更新完成后只提交仍有效的实例结果。
+`@intelligent-md/components/map` 导出 `MapAdapter` 和 `createMapView(factory)`。工厂接收 `(container: HTMLElement, zoom: number)`，同步返回适配器或返回 `Promise<MapAdapter>`。每个 `MapView` 持有独立实例。参考[本地模拟](../../playground/adapters.ts)和[Leaflet 实现](../../playground/leaflet.ts)。容器测量、`resize()` 和 SDK 监听留在 Web 实现里。将来接原生地图时可以使用异步回调读取视野，无需模拟 DOM 或照搬同步方法。各端统一第 1 节的坐标、缩放和动作语义，更新完成后只提交仍有效的实例结果。
 
 ## 3. 首次挂载与双向更新
 
 1. 地图组件收到有效的状态和具有尺寸的容器后创建实例。使用当前会话值，流中已经调到 12 时不再先闪回 8。
-2. 登记缩放、尺寸监听和 `fitBounds` 处理器。若地名服务可用，登记 `flyTo`，再按 `place` 启动一次初始定位。缺少服务时使用宿主配置的初始视野。
+2. 登记缩放、尺寸监听和 `fitBounds`、`flyTo` 处理器。地名服务可用时才允许路由 `flyTo`，并按 `place` 启动一次初始定位。缺少服务时使用宿主配置的初始视野。
 3. 滑块变化先写入会话。地图比较 `getZoom()` 与新值，不同才调用 `setZoom`。SDK 的 `zoomend` 回调将最终值与会话再比较，不同时才发出 `zoomChange`。
 4. `flyTo` 成功时按当前缩放移动中心。`fitBounds` 属于新的视野操作，应使尚未完成的地名定位失效，防止迟到查询把地图移走。
 5. 容器从隐藏变为可见时执行 `resize`，不重建实例。卸载时先使异步结果失效，再解绑事件、解除尺寸观察、注销动作并销毁地图。
@@ -98,4 +98,4 @@ type MapAdapter = {
 - **切换 UI 库和追加内容**　记录地图实例标识、挂载次数和地名查询次数，三项均不变。
 - **浏览器验收**　实际拖拽、键盘调节、隐藏再展开、连续切换地点和关闭文档。检查容器显示正常，监听器、处理器和未完成查询都在卸载后释放。
 
-早期临时实验只验证了部分交互和清理逻辑，未验证真实底图和布局。正式验收需要 [演示应用](12-playground.md) 与 [浏览器测试](13-testing.md)。
+[浏览器测试](../../tests/web/maps.browser.ts)分别验证本地模拟视图和真实 Leaflet 实例。示意图离线生成，不包含外部瓦片服务。操作步骤见[演示应用](12-playground.md)，计数与边界见[验收记录](release.md)。

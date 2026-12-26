@@ -36,33 +36,32 @@ const runtime = createIntelligentMD({
 
 ## 2. 运行时上下文
 
-渲染器为每个实例注入一个受限上下文。以下接口描述首版最小能力。实际接入可按契约推导更具体的参数类型。
+Vue 视图在 `setup` 中调用 `useInstanceContext()` 取得当前实例的上下文。下面从运行时的[实际类型](../../packages/runtime/src/session.ts)选取组件常用方法。
 
 ```ts
-type ComponentContext<Actions extends Record<string, Json> = Record<string, Json>> = {
-  emit(event: string, value: Json): void
-  handle<K extends keyof Actions & string>(name: K, run: (input: Actions[K]) => Promise<void> | void): () => void
-  call(service: string, input: Json, options: { signal: AbortSignal }): Promise<Json>
-  onDispose(cleanup: () => void): void
-}
+import type { InstanceContext } from '@intelligent-md/runtime'
+import { useInstanceContext } from '@intelligent-md/vue'
+
+type ComponentContext = Pick<InstanceContext, 'emit' | 'handle' | 'call' | 'canCall' | 'onDispose'>
 ```
 
-例如 `ChartView` 在自己的挂载逻辑中取得 `ctx` 和本地 `chart` 后，可以登记高亮处理器。运行时先按 `indexInput` 校验，实例再核对当前数据长度。
+例如 `ChartView` 在 `setup` 中取得 `ctx`，等本地 `chart` 就绪后登记高亮处理器。运行时先按 `indexInput` 校验，实例再核对当前数据长度。
 
 ```ts
-declare const ctx: ComponentContext<{ highlight: { index: number } }>
-const stop = ctx.handle('highlight', ({ index }) => {
+const ctx: ComponentContext = useInstanceContext()
+const stop = ctx.handle('highlight', input => {
+  const { index } = input as { index: number }
   if (index >= chart.size()) throw new RangeError('Point is not available')
   chart.highlight(index)
 })
 ctx.onDispose(stop)
 ```
 
-此处显式标注 `ctx` 接收的高亮动作参数为 `{ index: number }`，`indexInput` 要求非负整数。上下文仅由渲染器交给当前组件实例，文档无法传入或替换它。
+处理器接收的静态类型为 `Json`。这里依据已校验的 `indexInput` 取出非负整数 `index`。上下文仅由渲染器交给当前组件实例，文档无法传入或替换它。
 
 - `emit` 校验已声明事件，再交给会话更新状态。来自 SDK 的大对象先在组件内提取必要的公开值。
 - `handle` 将处理器登记到当前实例，返回注销函数。同一实例、同一动作只能有一个有效处理器。没有显式 ID 的组件可以展示和发事件，无法被其他节点按 ID 调用。
-- `call` 只能调用组件声明且宿主允许的服务，输入和输出都需验证。需要并发控制时使用 [服务调度规则](08-services.md)。
+- `canCall(name)` 查询当前能力。`call` 只能调用组件声明且宿主允许的服务，输入和输出都需验证。需要并发控制时使用 [服务调度规则](08-services.md)。
 - `onDispose` 登记释放逻辑。注册资源后立即记录对应释放函数，避免初始化中途抛错造成泄漏。
 
 ## 3. 实例如何运行

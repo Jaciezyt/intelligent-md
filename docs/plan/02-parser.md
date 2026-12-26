@@ -12,6 +12,7 @@ type ParseInput = {
   format: 'mdx' | 'mdc'
   final: boolean
   catalog: ReadonlyArray<ComponentContract>
+  limits?: ParseLimits
 }
 
 type ParseResult = {
@@ -21,6 +22,8 @@ type ParseResult = {
   diagnostics: Diagnostic[]
 }
 ```
+
+`ParseLimits` 由 `@intelligent-md/parser` 导出，可限制解析前缀、组件深度、属性及待定片段长度。默认值、错误码和超限处理见[兼容表](../../COMPATIBILITY.md)。
 
 `catalog` 来自宿主提供的契约快照。`ranges` 以本次树路径为键，属性可以有更小的独立范围。`pending` 记录仍可能补全的输入。调用者把字节流解码成字符串后再追加。格式在会话开始时确定，一份文档不自动在两套方言间切换。
 
@@ -46,15 +49,15 @@ type ParseResult = {
 
 ### MDX
 
-1. 可先用 `remark-parse` 与 `remark-mdx` 做原型。提取 JSX 组件、属性与起止位置，不导入或执行文档模块。
+1. [块扫描器](../../packages/parser/src/scan.ts)识别独立标签、属性与起止位置。普通 Markdown 片段由 `mdast-util-from-markdown` 转换，不导入或执行文档模块。
 2. 普通引号属性作为字符串。对花括号中的原始内容执行严格 JSON 解析，再按契约检查。`{0}` 通过，`{1 + 1}` 和 `{user.name}` 只产生局部诊断。
 3. 识别自闭合与成对容器。未闭合的属性、表达式和标签在流中保持待定。解析异常交给有边界的恢复流程，不能直接丢掉完整前文。
 
 ### MDC
 
-1. 可先评估 `remark-mdc`。从容器名称和属性读取值，按注册的别名解析组件。组件名称映射与属性名称映射分开处理。
+1. 同一块扫描器按冒号数量识别开始和结束行。从容器名称和属性读取值，按注册的别名解析组件。组件名称映射与属性名称映射分开处理。
 2. 对以 `:` 标记的允许属性解析 JSON，移除该标记后再检查重复属性。`min="0"` 是字符串，`:min="0"` 才是数字。
-3. 保留冒号层级和源码范围。检查原文是否存在实际结束行。即使底层解析器接受了缺失结束行的容器，也不能据此提前挂载或调用服务。
+3. 保留冒号层级和源码范围。检查原文是否存在实际结束行。容器仍待闭合时，禁止挂载后代或调用服务。
 
 ### 统一处理
 

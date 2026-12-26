@@ -20,8 +20,9 @@ const runtime = createIntelligentMD({
     geocode: {
       input: placeInput,
       output: point,
-      async run({ place }, { signal }) {
+      async run(input, { signal }) {
         signal.throwIfAborted()
+        const { place } = input as { place: string }
         const result = locations.get(place.trim())
         if (!result) throw new Error('PLACE_NOT_FOUND')
         return { ...result }
@@ -32,6 +33,18 @@ const runtime = createIntelligentMD({
 ```
 
 以上坐标仅作演示数据。`placeInput` 要求非空的 `place` 字段。`point` 要求纬度在 −90 到 90、经度在 −180 到 180 之间，且均为有限数。切换到业务后端时只替换 `run`。
+
+### 权限与资源限制
+
+`createIntelligentMD` 还接受以下顶层选项。实现见[服务调度器](../../packages/runtime/src/services.ts)。
+
+| 选项 | 默认行为 | 运行时处理 |
+| --- | --- | --- |
+| `authorize(service, component, documentId)` | 已声明且宿主提供实现的服务可用 | 配置后仅显式返回 `true` 放行。抛错视作拒绝。发起调用和应用结果时均复查 |
+| `timeoutMs` | 10,000 毫秒 | 超时触发取消信号，释放名额并报告 `SERVICE_TIMEOUT`。演示页配置为 5,000 毫秒 |
+| `maxActive` | 32 | 所有会话共享运行时额度。超额调用报告 `SERVICE_DENIED`，不进入服务实现 |
+
+权限变动后宿主调用 `runtime.refreshPermissions()`。运行时取消失去授权的在途请求，更新会话和按钮状态。恢复权限后由用户重新触发动作。下次生成时再次调用 `generatePrompt`。`runtime.activeRequests()` 只计入仍受调度的请求，忽略信号的外部实现可能继续运行，其迟到结果不再生效。
 
 ### 函数简写
 
@@ -60,11 +73,11 @@ const runtime = createIntelligentMD({
 
 ## 3. 并发规则
 
-**按操作分组**　以会话标识、实例代次和操作名划分请求。地图的首次定位、地名变化和 `flyTo` 共享 `location` 组。同名服务被另一张地图调用时，两个请求互不取消。同一组件可另设路线查询组。
+**按操作分组**　`ctx.call(name, input, { signal, group, output })` 中 `group` 默认取服务名，`output` 可选，用于额外约束返回值。以会话标识、实例代次和操作组划分请求。地图的首次定位、地名变化和 `flyTo` 共享 `location` 组。同名服务被另一张地图调用时，两个请求互不取消。同一组件可另设路线查询组。
 
-**新定位优先**　同组每次开始新操作时递增序号，主动中止旧请求。提供方可能忽略取消，此时返回的旧结果仍需丢弃。请求出错、超时和手动取消同样使对应序号失效。
+**新定位优先**　同组每次开始新操作时替换当前请求标识，主动中止旧请求。提供方可能忽略取消，此时返回的旧结果仍需丢弃。请求出错、超时和手动取消同样使对应序号失效。
 
-**避免重复**　若只追加了正文、切换了滑块或重绘了地图，不重复查询初始地点。相同目标的并发重复点击可以复用当前查询。用户显式重试是一次新操作。首版不默认跨会话缓存结果，避免不同用户和服务权限相互影响。
+**避免重复**　若只追加了正文、切换了滑块或重绘了地图，不重复查询初始地点。重复点击遵循同组新请求优先规则。用户显式重试是一次新操作。首版不默认跨会话缓存结果，避免不同用户和服务权限相互影响。
 
 | 先后顺序 | 当前定位 | 请求与视图 |
 | --- | --- | --- |
