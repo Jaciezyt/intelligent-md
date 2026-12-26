@@ -108,7 +108,7 @@ export const Control = defineComponent({
           ?.focus({ preventScroll: true })
       })
     })
-    return () => h('div', { ref: root, 'data-imd-component': props.binding.contract.name }, [
+    return () => h('div', { ref: root, 'data-imd-component': props.binding.contract.name, 'data-imd-key': props.info.key }, [
       h(Attempt, {
         session: props.session, info: props.info, binding: props.binding,
         key: props.info.version + ':' + attempt.value, onRetry: () => { attempt.value++ }

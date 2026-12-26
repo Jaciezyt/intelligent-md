@@ -31,6 +31,7 @@ export type Session = {
   flush(): void
   finish(): void
   getSnapshot(): Snapshot
+  instances(): ReadonlyArray<{ key: string; generation: number; actions: readonly string[] }>
   subscribe(listener: (next: Snapshot) => void): () => void
   setState(key: string, value: Json): void
   dispose(): void
@@ -57,6 +58,7 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
   let controls = new Map<string, Control>()
   const listeners = new Set<(next: Snapshot) => void>()
   const live = new Map<string, InstanceContext>()
+  const generations = new Map<string, number>()
   const handlers = new Map<InstanceContext, Map<string, Handler>>()
   const targets = new Map<string, Control>()
   function route(source: Control, nodes = snapshot.nodes) {
@@ -271,6 +273,7 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
       && binding(control.node.name).version === version) {
       const prior = live.get(key)
       live.set(key, ctx)
+      generations.set(key, (generations.get(key) ?? 0) + 1)
       prior?.dispose()
     } else ctx.dispose()
     return ctx
@@ -333,6 +336,9 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
     flush() { publish(false) },
     finish() { publish(true) },
     getSnapshot: () => snapshot,
+    instances: () => Array.from(live, ([key, ctx]) => ({
+      key, generation: generations.get(key)!, actions: [...(handlers.get(ctx)?.keys() ?? [])]
+    })),
     subscribe(listener) {
       if (phase !== 'disposed') listeners.add(listener)
       return () => { listeners.delete(listener) }
@@ -350,6 +356,7 @@ export function openSession({ documentId, format, initialState = {} }: OpenOptio
       queued = false
       ranges = []
       controls.clear()
+      generations.clear()
       targets.clear()
       tree = { type: 'root', children: [] }
       for (const key of Object.keys(state)) delete state[key]

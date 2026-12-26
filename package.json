@@ -15,7 +15,7 @@
     "preview": "vite preview playground --outDir ../node_modules/.m1-preview",
     "typecheck": "tsc -p tsconfig.packages.json && tsc --noEmit && tsc -p tsconfig.web.json",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/web/*.test.ts",
-    "test:browser": "node --experimental-strip-types --test tests/web/*.browser.ts",
+    "test:browser": "node --experimental-strip-types --test --test-concurrency=1 tests/web/*.browser.ts",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
