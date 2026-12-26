@@ -1,5 +1,6 @@
-if (new URLSearchParams(location.search).has('maps')) {
+const query = new URLSearchParams(location.search)
+if (query.has('minimal') || query.has('maps')) {
   document.querySelector('main')!.replaceChildren()
-  void import('./maps.ts')
-}
-else void import('./main.ts')
+  if (query.has('minimal')) void import('./minimal.ts')
+  else void import('./maps.ts')
+} else void import('./main.ts')

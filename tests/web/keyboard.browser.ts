@@ -171,3 +171,18 @@ for (const format of ['mdx', 'mdc']) {
     })
   }
 }
+
+test('minimal custom slider accepts both formats without a UI kit, map or service', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  const loaded: string[] = []
+  page.on('request', request => loaded.push(request.url()))
+  for (const query of ['?minimal', '?minimal&mdc']) {
+    await page.goto(server.resolvedUrls!.local[0] + query)
+    const slider = page.getByRole('slider', { name: '缩放' })
+    assert.equal(await slider.inputValue(), '8')
+    await slider.press('ArrowRight')
+    assert.equal(await page.locator('output').innerText(), '9')
+  }
+  assert.doesNotMatch(loaded.join('\n'), /element-plus|reka-ui|leaflet|components\/src\/map/)
+})

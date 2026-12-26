@@ -1,6 +1,6 @@
 import { createApp, h, ref, shallowRef } from 'vue'
 import { IntelligentMarkdown } from '@intelligent-md/vue'
-import type { RangeInSource } from '@intelligent-md/core'
+import type { DocNode, DocumentTree, RangeInSource } from '@intelligent-md/core'
 import 'element-plus/theme-chalk/el-slider.css'
 import 'element-plus/theme-chalk/el-tooltip.css'
 import '@intelligent-md/components/reka.css'
@@ -15,7 +15,10 @@ const capability = ref(['offline', 'null', 'fail'].find(name => query.has(name))
 const strategy = ref(query.has('stream') ? 'preset' : 'once'), sample = ref('tour')
 const hidden = ref(false), playing = ref(false), step = ref(0), offset = ref(0)
 const selected = ref(''), highlight = ref<RangeInSource>(), previous = ref('')
-const run = shallowRef(scenario(format.value, provider.value, capability.value, 'normal'))
+function createScenario(mode: string) {
+  return scenario(format.value, provider.value, capability.value, mode, sample.value === 'tour' ? 8 : 13)
+}
+const run = shallowRef(createScenario('normal'))
 const frame = shallowRef(run.value.session.getSnapshot())
 let data = playback(format.value, sample.value, strategy.value)
 let timer: number | undefined
@@ -42,7 +45,7 @@ function reset(first = false) {
   if (!first) {
     close()
     previous.value = JSON.stringify(run.value.metrics())
-    run.value = scenario(format.value, provider.value, capability.value, run.value.fault.value)
+    run.value = createScenario(run.value.fault.value)
   }
   selected.value = ''
   highlight.value = undefined
@@ -54,7 +57,7 @@ function reset(first = false) {
   next()
 }
 reset(true)
-window.addEventListener('pagehide', close)
+window.addEventListener('pagehide', event => { if (!event.persisted) close() })
 
 function record(action: string) { run.value.interactions.push(action) }
 function download() {
@@ -80,6 +83,14 @@ const tool = (label: string, fn: () => void, disabled = false) => h('button', {
   onClick() { record(label); fn() }, disabled
 }, label)
 const dump = (v: unknown) => JSON.stringify(v, null, 2)
+function componentAt(tree: DocumentTree, path: string) {
+  let node: DocumentTree | DocNode = tree
+  for (const [, index] of path.matchAll(/\.children\[(\d+)\]/g)) {
+    if (!('children' in node) || !node.children[+index]) return
+    node = node.children[+index]
+  }
+  return node.type === 'component' ? node : undefined
+}
 function inspect() {
   const { session, events, swapped } = run.value
   const { nodes, tree, state, diagnostics } = frame.value
@@ -87,13 +98,13 @@ function inspect() {
   const source = data.source
   const entry = Object.entries(nodes).find(([, n]) => n.key === selected.value)
   let details = '点击文档中的控件查看实例'
-  if (entry) {
-    const [path, info] = entry
-    const node = path.match(/\d+/g)!.reduce<any>((value, index) => value.children[+index], tree)
+  const node = entry && componentAt(tree, entry[0])
+  if (node && entry) {
+    const info = entry[1]
     const instance = session.instances().find(item => item.key === info.key)
     const implementation = node.name === 'Slider' ? (swapped.value ? 'Reka UI' : 'Element Plus')
       : node.name === 'Map' ? provider.value : String(session.binding(node.name).component)
-    details = dump({ name: node.name, implementation, bind: node.bind, value: state[node.bind],
+    details = dump({ name: node.name, implementation, bind: node.bind, value: node.bind && state[node.bind],
       mounts: instance?.generation, key: info.key, version: info.version })
   }
   return h('details', { id: 'debug' }, [

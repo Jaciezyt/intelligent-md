@@ -7,7 +7,7 @@ import { rekaSlider } from '@intelligent-md/components/reka'
 import { localMap, places } from './adapters.ts'
 import type { Format } from './playback.ts'
 
-export function scenario(format: Format, provider: string, capability: string, initialFault: string) {
+export function scenario(format: Format, provider: string, capability: string, initialFault: string, initialZoom: number) {
   const counts = reactive({ mounts: 0, destroyed: 0, listeners: 0, queries: 0, cancelled: 0, pans: 0, resizes: 0, settled: 0 })
   const events = reactive<string[]>([]), interactions: string[] = []
   const fault = ref(initialFault), swapped = ref(false), pulse = ref(0)
@@ -63,7 +63,7 @@ export function scenario(format: Format, provider: string, capability: string, i
       }
     } }
   })
-  const session = runtime.open({ documentId: 'tour', format, initialState: { zoom: 8, second: 12 } })
+  const session = runtime.open({ documentId: 'tour', format, initialState: { zoom: initialZoom, second: 12 } })
   let old = ''
   session.subscribe(frame => {
     const state = JSON.stringify(frame.state)
