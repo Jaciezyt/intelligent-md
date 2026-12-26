@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.packages.json && tsc --noEmit && tsc -p tsconfig.web.json",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/web/*.test.ts",
     "test:browser": "node --experimental-strip-types --test --test-concurrency=1 tests/web/*.browser.ts",
+    "benchmark": "node --experimental-strip-types tests/web/benchmark/run.ts",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
