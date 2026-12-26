@@ -53,13 +53,26 @@ for (const format of ['mdx', 'mdc'] as const) {
   const run = (source: string, final = true) => parse({ source, format, catalog, final })
   const mdx = format === 'mdx'
   test(`${format}: line-leading code span does not shift recovery fences`, () => {
-    const source = [mdx ? '<Card>' : '::card', '', '```x```', '', '```', '', '## 假', '```', '', '## 下午行程', '', '游湖。'].join('\n')
+    const source = (mdx ? '<Card>' : '::card') + '\n\n```x```\n\n```\n\n## 假\n```\n\n## 下午行程\n\n游湖。\n'
     const { tree: { children }, diagnostics } = run(source)
-    assert.deepEqual(diagnostics.map(d => d.code), [recovery.find(row => row.id === 'missing-end')!.expect.diagnostic])
+    assert.deepEqual(diagnostics.map(d => d.code), ['UNCLOSED_COMPONENT'])
     assert.deepEqual(children.filter(n => n.type === 'heading'), [
       { type: 'heading', depth: 2, children: [{ type: 'text', value: '下午行程' }] }
     ])
     assert.deepEqual(children.at(-1), { type: 'paragraph', children: [{ type: 'text', value: '游湖。' }] })
+  })
+  test(`${format}: inline backticks and tilde fences preserve component boundaries`, () => {
+    const open = mdx ? '<Card>' : '::card'
+    const close = mdx ? '</Card>' : '::'
+    const body = `${open}\n\n## 假`
+    const source = ['```a`b```', '', '~~~lang`x`', body, '~~~~', '', open, close].join('\n')
+    const { tree, diagnostics } = run(source)
+    assert.deepEqual(diagnostics, [])
+    assert.deepEqual(tree.children, [
+      { type: 'paragraph', children: [{ type: 'inlineCode', value: 'a`b' }] },
+      { type: 'code', lang: 'lang`x`', value: body },
+      { type: 'component', name: 'Card', props: {}, children: [] }
+    ])
   })
   test(`${format}: original Hangzhou fixture vs handwritten tree`, () => {
     const source = read(`hangzhou.${format}`)

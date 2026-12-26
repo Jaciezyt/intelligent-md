@@ -24,9 +24,14 @@ export function scan(source: string, format: 'mdx' | 'mdc'): Marker[] {
       if (close && close[0] === fence[0] && close.length >= fence.length) fence = ''
       continue
     }
-    // Backtick fence info cannot contain backticks; a same-line span is inline.
-    fence = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/.exec(text)?.[1] ?? ''
-    if (fence) { fenceStart = start; continue }
+    const opener = /^ {0,3}(`{3,}|~{3,})/.exec(text)
+    // Only tilde fences allow backticks in the info string. Otherwise let
+    // the inline scanner handle spans such as ```x``` without changing state.
+    if (opener && (opener[1][0] === '~' || !text.includes('`', opener[0].length))) {
+      fence = opener[1]
+      fenceStart = start
+      continue
+    }
     const html = /^ {0,3}<(script|style|textarea|pre)(?:\s|>)/i.exec(text)
     if (html || /^ {0,3}<!--/.test(text)) {
       const terminator = html ? new RegExp(`</${html[1]}>`, 'ig') : /-->/g
