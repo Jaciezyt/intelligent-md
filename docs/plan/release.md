@@ -14,16 +14,16 @@
 
 ## 环境与复现
 
-本次运行环境为 macOS arm64、Apple M5、Node.js 26.12.0、npm 11.20.0、Playwright 1.57.0、Chromium 143.0.7499.4。可从全新检出目录按以下顺序验证。浏览器已安装时，可设置 `CHROMIUM_PATH` 并跳过安装命令。
+首版验收环境为 macOS arm64、Apple M5、Node.js 26.12.0、npm 11.20.0、Playwright 1.57.0、Chromium 143.0.7499.4。当前分支已改用 pnpm 11.8.0，可在全新检出目录按以下顺序验证。浏览器已安装时，可设置 `CHROMIUM_PATH` 并跳过安装命令。
 
 ```sh
-npm ci
-npx playwright install chromium
-npm run check
-npm run test:browser
-npm run build:playground
-npm run --silent benchmark
-npm run --silent benchmark -- --batch-kib=16
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm run check
+pnpm run test:browser
+pnpm run build:playground
+pnpm --silent run benchmark
+pnpm --silent run benchmark --batch-kib=16
 ```
 
 | 检查 | 结果 |
@@ -34,13 +34,12 @@ npm run --silent benchmark -- --batch-kib=16
 | 文档示例 | 提取根 README 中三段 TypeScript 代码放在同一工作区的 `playground/` 下，使用 `tsconfig.web.json` 检查通过 |
 | [性能](benchmark.md) | 两种分包大小共 144 次运行、696 批提交。误执行、无关重挂载、额外查询、销毁后写回及残留活动实例均为 0 |
 
-**干净目录复测**　从 Git 暂存区导出全部受版本控制的文件，在空目录中执行 `npm ci --offline --no-audit --no-fund`，使用本机已安装的 Chromium。类型检查、105 项测试、14 项浏览器测试、生产构建全部通过。再次运行两组性能测试，分别有 72 次运行通过副作用检查。100 KiB 的 MDC 密集控件样本，8 KiB 分包整批 P95 为 48.2 ms、峰值 53.0 ms，16 KiB 分包 P95 为 51.7 ms、峰值 59.6 ms。[首轮基线](benchmark.md)及原始数据未被复测覆盖。
+**干净目录复测**　从 Git 暂存区导出全部受版本控制的文件，在空目录中使用首版的 npm 锁文件离线安装依赖，使用本机已安装的 Chromium。类型检查、105 项测试、14 项浏览器测试、生产构建全部通过。再次运行两组性能测试，分别有 72 次运行通过副作用检查。100 KiB 的 MDC 密集控件样本，8 KiB 分包整批 P95 为 48.2 ms、峰值 53.0 ms，16 KiB 分包 P95 为 51.7 ms、峰值 59.6 ms。[首轮基线](benchmark.md)及原始数据未被复测覆盖。
 
 **P04 独立安装**　在另一个无 `node_modules` 的检出目录中执行下列命令。验证 `vue`、`@intelligent-md/vue`、`element-plus`、`reka-ui`、`jsdom` 和 `leaflet` 均不可解析。公开入口仍可解析行程、读写 `zoom` 并销毁会话，1 项通过。该项已包含在上方 105 项中。
 
 ```sh
-npm ci --omit=dev --workspace=@intelligent-md/core \
-  --workspace=@intelligent-md/parser --workspace=@intelligent-md/runtime
+pnpm --filter-prod intelligent-md... install --prod --frozen-lockfile
 node --input-type=module <<'JS'
 import assert from 'node:assert/strict'
 for (const name of ['vue', '@intelligent-md/vue', 'element-plus', 'reka-ui', 'jsdom', 'leaflet']) {
@@ -90,6 +89,6 @@ node --experimental-strip-types --test tests/headless.test.ts
 1. **文档输入**　仅承诺[兼容表](../../COMPATIBILITY.md)中的块级子集。新增解析额度可能让超长输入局部转成静态文本。检查诊断位置后，按宿主预算调整 `limits` 并重新打开文档。任意中间编辑没有节点复用保证。
 2. **切回旧控件**　保留原始组件表和实现引用，调用 `runtime.replaceComponents({ ...components, Slider: elementSlider })`。组件名与逻辑契约须保持一致。错误映射在提交前被拒绝。对比 `68753ca` 与 `d49e5de`，两套滑块实现与两份杭州输入均无变化，当前浏览器脚本已覆盖这两套实现。
 3. **缩小能力范围**　地图不可用时改为 `Map: { ...mapContract, component: null }`。更换服务集合或禁用默认布局时用新配置创建运行时，如 `layouts: false`。保留宿主原文和已校验的状态，关闭旧会话，打开新会话再输入文档，重新导出模型契约。不要重放历史点击。
-4. **回退代码**　需要对照旧版本时，用 `git worktree add --detach ../intelligent-md-before-map 9d02fa5` 创建独立目录，在其中运行 `npm ci` 和 `npm run check`。该版本有布局与契约导出，尚无本次地图实现。若需 M2 版本可在另一目录检出 `68753ca`。回退部署时将宿主固定到已验证的提交并重新构建，不改写主分支历史。
+4. **回退代码**　需要对照旧版本时，用 `git worktree add --detach ../intelligent-md-before-map 9d02fa5` 创建独立目录，按该提交的 README 安装依赖并运行检查。该版本有布局与契约导出，尚无本次地图实现。若需 M2 版本可在另一目录检出 `68753ca`。回退部署时将宿主固定到已验证的提交并重新构建，不改写主分支历史。
 
 **限制**　浏览器验收仅覆盖上述 Chromium 环境。未验证外部地名供应商、生产瓦片、其他浏览器和原生 SDK。首版按批重解析，首轮 100 KiB 密集控件的 8 KiB 分包 MDC 整批 P95 为 48.9 ms，最长 54.5 ms。建议先按实际组件库与设备复测，再决定批量和输入预算。

@@ -2,9 +2,7 @@
   "name": "intelligent-md",
   "version": "0.0.0",
   "private": true,
-  "workspaces": [
-    "packages/*"
-  ],
+  "packageManager": "pnpm@11.8.0",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -17,12 +15,17 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/web/*.test.ts",
     "test:browser": "node --experimental-strip-types --test --test-concurrency=1 tests/web/*.browser.ts",
     "benchmark": "node --experimental-strip-types tests/web/benchmark/run.ts",
-    "check": "npm run typecheck && npm test"
+    "check": "pnpm run typecheck && pnpm test"
   },
   "dependencies": {
+    "@intelligent-md/core": "workspace:*",
+    "@intelligent-md/parser": "workspace:*",
+    "@intelligent-md/runtime": "workspace:*",
     "mdast-util-from-markdown": "2.1.0"
   },
   "devDependencies": {
+    "@intelligent-md/components": "workspace:*",
+    "@intelligent-md/vue": "workspace:*",
     "@types/jsdom": "21.1.7",
     "@types/leaflet": "1.9.21",
     "@types/mdast": "4.0.4",

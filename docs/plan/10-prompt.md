@@ -50,4 +50,4 @@ const session = runtime.open({ ...options, initialState: { zoom: 8 } })
 
 ## 4. 验证
 
-运行 `npm run check`，查看 [G01 测试](../../tests/layout-prompt.test.ts)。运行 `npm run dev`，在演示页切换 MDX 和 MDC，展开「模型输入 · 组件契约 JSON」查看当前注册表的导出结果。
+运行 `pnpm run check`，查看 [G01 测试](../../tests/layout-prompt.test.ts)。运行 `pnpm run dev`，在演示页切换 MDX 和 MDC，展开「模型输入 · 组件契约 JSON」查看当前注册表的导出结果。

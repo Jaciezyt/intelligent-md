@@ -5,7 +5,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@intelligent-md/core": "0.0.0",
-    "@intelligent-md/parser": "0.0.0"
+    "@intelligent-md/core": "workspace:*",
+    "@intelligent-md/parser": "workspace:*"
   }
 }

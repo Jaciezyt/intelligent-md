@@ -11,9 +11,9 @@
     "./reka.css": "./src/reka.css"
   },
   "dependencies": {
-    "@intelligent-md/core": "0.0.0",
-    "@intelligent-md/runtime": "0.0.0",
-    "@intelligent-md/vue": "0.0.0"
+    "@intelligent-md/core": "workspace:*",
+    "@intelligent-md/runtime": "workspace:*",
+    "@intelligent-md/vue": "workspace:*"
   },
   "peerDependencies": {
     "vue": "^3.5.22",

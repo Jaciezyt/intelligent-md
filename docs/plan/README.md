@@ -4,7 +4,7 @@
 
 [快速接入](../../README.md) · [兼容表](../../COMPATIBILITY.md) · [验收与回退](release.md) · [性能基线](benchmark.md)
 
-从 [产品计划与首版范围](PLAN.md) 开始。这里记录接口、验收数据和实现顺序。运行 `npm run dev`，在演示页选择「内置布局」，可切换 MDX 与 MDC 并查看组件契约 JSON。文中的 TypeScript 示例省略了导入和宿主已有的对象。
+从 [产品计划与首版范围](PLAN.md) 开始。这里记录接口、验收数据和实现顺序。运行 `pnpm run dev`，在演示页选择「内置布局」，可切换 MDX 与 MDC 并查看组件契约 JSON。文中的 TypeScript 示例省略了导入和宿主已有的对象。
 
 ## 接入只需要两张表
 

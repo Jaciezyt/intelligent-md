@@ -6,13 +6,13 @@
 
 ## 复现
 
-在仓库根目录完成 `npm ci` 和 `npx playwright install chromium` 后运行以下命令。可用 `CHROMIUM_PATH` 指定已安装浏览器。
+在仓库根目录完成 `pnpm install --frozen-lockfile` 和 `pnpm exec playwright install chromium` 后运行以下命令。可用 `CHROMIUM_PATH` 指定已安装浏览器。
 
 ```sh
-npm run --silent benchmark
-npm run --silent benchmark -- --batch-kib=16
-npm run --silent benchmark -- --json
-npm run --silent benchmark -- --raw=run-8.json
+pnpm --silent run benchmark
+pnpm --silent run benchmark --batch-kib=16
+pnpm --silent run benchmark --json
+pnpm --silent run benchmark --raw=run-8.json
 ```
 
 `--raw` 以独占方式新建原始记录，文件已存在时拒绝覆盖。仓库中的 JSONL 将两次结果的 `results` 逐组放在一行，每行含输入参数、三次运行的分批时间、滑块数和副作用计数。环境见各组表头。

@@ -2,17 +2,17 @@
 
 把流式生成的 Markdown 和声明式组件渲染成 Vue 3 页面。读者可以在回复结束前调节滑块、缩放地图、点击定位按钮。MDX 和 MDC 使用同一份组件契约。一个组件出错时，周围的正文和正常控件仍然可用。
 
-当前交付为 **Web 首版源码**。仓库使用私有 npm workspaces，包入口指向 TypeScript 源文件。下文示例在本仓库的 Vite 环境运行。尚未向 npm 发布。
+当前交付为 **Web 首版源码**。仓库使用私有 pnpm 工作区，包入口指向 TypeScript 源文件。下文示例在本仓库的 Vite 环境运行。尚未向 npm 发布。
 
 [语法兼容表](COMPATIBILITY.md) · [15 个模块的设计](docs/plan/README.md) · [发布与验收记录](docs/plan/release.md) · [性能数据](docs/plan/benchmark.md)
 
 ## 运行演示
 
-需要 Node.js 22.18.0 或更高版本和 npm。在仓库根目录执行以下命令，打开 Vite 输出的本地地址。使用演示无需模型账户、地图密钥或外部地名服务。
+需要 Node.js 22.18.0 或更高版本和 pnpm 11.8.0。在仓库根目录执行以下命令，打开 Vite 输出的本地地址。使用演示无需模型账户、地图密钥或外部地名服务。
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 | 地址后缀 | 可以验证的行为 |
@@ -164,12 +164,12 @@ const mapRuntime = createIntelligentMD({
 ## 检查与构建
 
 ```sh
-npm run check
-npx playwright install chromium
-npm run test:browser
-npm run benchmark
-npm run build:playground
-npm run preview
+pnpm run check
+pnpm exec playwright install chromium
+pnpm run test:browser
+pnpm run benchmark
+pnpm run build:playground
+pnpm run preview
 ```
 
-已有 Chromium 时可设置 `CHROMIUM_PATH` 指向可执行文件并跳过浏览器安装。`check` 包含类型检查、无 DOM 测试与 jsdom 测试。浏览器验收与性能测试需另行运行。`preview` 使用已构建的演示页面，开发检查区仅在 `npm run dev` 中显示。
+已有 Chromium 时可设置 `CHROMIUM_PATH` 指向可执行文件并跳过浏览器安装。`check` 包含类型检查、无 DOM 测试与 jsdom 测试。浏览器验收与性能测试需另行运行。`preview` 使用已构建的演示页面，开发检查区仅在 `pnpm run dev` 中显示。
