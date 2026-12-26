@@ -1,0 +1,120 @@
+import type { RangeInSource } from '@intelligent-md/core'
+import { endOfValue } from './attributes.ts'
+
+export type Marker = RangeInSource & {
+  kind: 'open' | 'close' | 'single' | 'broken' | 'heading' | 'fence' | 'unsupported'
+  name: string; level: number; raw: string; base: number; pair?: number
+}
+
+// Only unindented lines can introduce a component. Keep offsets in the original
+// string, including both code units of CRLF. Pair markers before recovery so a
+// heading inside a complete container never ends that container early.
+export function scan(source: string, format: 'mdx' | 'mdc'): Marker[] {
+  const markers: Marker[] = [], stack: Marker[] = []
+  let fence = '', fenceStart = 0, previousBlank = true, protectedUntil = 0
+  for (const line of source.matchAll(/[^\r\n]*(?:\r\n?|\n|$)/g)) {
+    const start = line.index
+    if (start < protectedUntil || start === source.length) continue
+    const text = line[0].replace(/[\r\n]+$/, '')
+    const end = start + text.length
+    const blank = previousBlank
+    previousBlank = !text.trim()
+    if (fence) {
+      const close = /^ {0,3}(`+|~+)\s*$/.exec(text)?.[1]
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = ''
+      continue
+    }
+    // Backtick fence info cannot contain backticks; a same-line span is inline.
+    fence = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/.exec(text)?.[1] ?? ''
+    if (fence) { fenceStart = start; continue }
+    const html = /^ {0,3}<(script|style|textarea|pre)(?:\s|>)/i.exec(text)
+    if (html || /^ {0,3}<!--/.test(text)) {
+      const terminator = html ? new RegExp(`</${html[1]}>`, 'ig') : /-->/g
+      terminator.lastIndex = start
+      protectedUntil = terminator.test(source) ? terminator.lastIndex : source.length
+      continue
+    }
+    const m: Marker = { start, end, kind: 'broken', name: '', level: 0, raw: '', base: start }
+    if (blank && /^#{1,6}(?:\s|$)/.test(text)) m.kind = 'heading'
+    else if (format === 'mdx' && /^<\/?[A-Z]/.test(text)) {
+      const close = /^<\/([\w-]+)>\s*$/.exec(text)
+      const open = /^<([A-Z][\w-]*)(?=\s|\/|>|$)/.exec(text)
+      if (close) { m.kind = 'close'; m.name = close[1] }
+      else if (open) {
+        m.name = open[1]
+        m.base = start + open[0].length
+        let cursor = m.base
+        while (cursor < source.length && !/[>\r\n]/.test(source[cursor])) {
+          if (/["'{]/.test(source[cursor])) {
+            cursor = endOfValue(source, cursor)
+            if (cursor < 0) { protectedUntil = source.length; break }
+            protectedUntil = cursor
+          } else cursor++
+        }
+        if (cursor >= 0 && source[cursor] === '>') {
+          m.end = cursor + 1
+          const single = source[cursor - 1] === '/'
+          m.kind = single ? 'single' : 'open'
+          m.raw = source.slice(m.base, cursor - Number(single))
+          if (!/^[ \t]*(?:\r|\n|$)/.test(source.slice(m.end))) {
+            const tail = source.slice(m.end, end)
+            const closing = `</${m.name}>`
+            if (!single && tail.trimEnd().endsWith(closing)) {
+              markers.push(m)
+              markers.push({ ...m, start: end - tail.length + tail.lastIndexOf(closing), end, kind: 'close' })
+              m.pair = markers.length - 1
+              continue
+            }
+            m.kind = 'unsupported'; m.end = Math.max(end, m.end)
+          }
+        }
+      }
+    } else if (format === 'mdc' && text.startsWith('::')) {
+      const head = /^(:{2,})([A-Za-z][\w-]*)?/.exec(text)!
+      m.level = head[1].length
+      m.name = head[2] ?? ''
+      const rest = text.slice(head[0].length).trimEnd()
+      if (!rest) m.kind = m.name ? 'open' : 'close'
+      else if (m.name && rest.startsWith('{')) {
+        m.base = start + head[0].length + 1
+        const stop = endOfValue(source, m.base - 1)
+        protectedUntil = stop < 0 ? source.length : stop
+        if (stop > 0 && /^[ \t]*(?:\r|\n|$)/.test(source.slice(stop))) {
+          m.kind = 'open'; m.end = stop; m.raw = source.slice(m.base, stop - 1)
+        }
+      }
+    } else if (format === 'mdx' && /^(?:import\s|export\s|\{)/.test(text)) m.kind = 'unsupported'
+    else {
+      // A code span may cross a soft newline. Match equal backtick runs only;
+      // an unmatched run must not hide the rest of a finished document.
+      if (text.includes('`')) {
+        let width = 0
+        for (const run of text.matchAll(/`+/g)) {
+          if (width === run[0].length) width = 0
+          else if (!width && text[run.index - 1] !== '\\') width = run[0].length
+        }
+        if (width) {
+          const spans = /`+|(?:\r\n|\n|\r)[ \t]*(?:\r\n|\n|\r)/g
+          spans.lastIndex = end
+          let next: RegExpExecArray | null
+          while ((next = spans.exec(source))) {
+            if (!next[0].startsWith('`')) break
+            if (next[0].length === width) { protectedUntil = spans.lastIndex; break }
+          }
+        }
+      }
+      continue
+    }
+    if (m.kind === 'open') stack.push(m)
+    if (m.kind === 'close') {
+      const top = stack.at(-1)
+      if (top && (format === 'mdx' ? top.name === m.name : top.level === m.level)) {
+        top.pair = markers.length
+        stack.pop()
+      }
+    }
+    markers.push(m)
+  }
+  if (fence) markers.push({ start: fenceStart, end: source.length, kind: 'fence', name: '', level: 0, raw: '', base: fenceStart })
+  return markers
+}

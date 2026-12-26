@@ -1,0 +1,12 @@
+{
+  "name": "@intelligent-md/parser",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@intelligent-md/core": "0.0.0",
+    "mdast-util-from-markdown": "^2.0.2",
+    "@types/mdast": "^4.0.4"
+  }
+}
