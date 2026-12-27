@@ -26,15 +26,15 @@ export function report(state: ParseState, code: string, message: string, { start
 
 export function checkComponentBoundaries(state: ParseState, m: Marker, depth: number): boolean {
   if (m.unsupported) {
-    report(state, 'UNSUPPORTED_SYNTAX', '暂不支持此组件语法', m.unsupported)
+    report(state, 'UNSUPPORTED_SYNTAX', 'Unsupported component syntax', m.unsupported)
     return false
   }
   if (m.raw.length > state.budget.maxAttributeLength) {
-    report(state, 'ATTRIBUTE_LIMIT', '组件属性超出长度限制', { start: m.base, end: m.base + m.raw.length })
+    report(state, 'ATTRIBUTE_LIMIT', 'Component attributes exceed length limit', { start: m.base, end: m.base + m.raw.length })
     return false
   }
   if (depth >= state.budget.maxDepth || (state.format === 'mdc' && m.level !== depth + 2)) {
-    report(state, 'INVALID_NESTING', '组件层级无效', m)
+    report(state, 'INVALID_NESTING', 'Invalid component nesting', m)
     return false
   }
   return true
@@ -50,12 +50,12 @@ function checkComponentProps(
   let valid = true
   for (const [key, shape] of Object.entries(contract.props)) {
     if (shape.required && !fields.has(`props.${key}`)) {
-      report(state, 'INVALID_PROP', `缺少必需属性 ${key}`, m)
+      report(state, 'INVALID_PROP', `Missing required property ${key}`, m)
       valid = false
     }
   }
   if (node.id && state.ids.has(node.id)) {
-    report(state, 'DUPLICATE_ID', '实例 ID 重复', fields.get('id')!)
+    report(state, 'DUPLICATE_ID', 'Duplicate instance ID', fields.get('id')!)
     valid = false
   }
   return valid
@@ -64,7 +64,7 @@ function checkComponentProps(
 function hasForbiddenBody(state: ParseState, m: Marker, contract: ComponentContract, closeStart: number): boolean {
   if (contract.content !== 'none' || m.pair === undefined) return false
   if (!state.source.slice(m.end, closeStart).trim()) return false
-  report(state, 'INVALID_CONTENT', '该组件不接受子内容', m)
+  report(state, 'INVALID_CONTENT', 'This component does not accept child content', m)
   return true
 }
 
@@ -96,7 +96,7 @@ export function validateComponentNode(
   const propsOk = checkComponentProps(state, m, contract, node, fields)
   const bodyForbidden = hasForbiddenBody(state, m, contract, opts.closeStart)
   if (!attrsOk || !propsOk || bodyForbidden || !canAcceptPreview(state, node, before, opts)) {
-    if (opts.extend && state.final) report(state, 'UNCLOSED_COMPONENT', '组件缺少完整的结束标记', m)
+    if (opts.extend && state.final) report(state, 'UNCLOSED_COMPONENT', 'Component is missing a matching closing tag', m)
     return undefined
   }
   return { node, fields }

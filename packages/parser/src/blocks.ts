@@ -21,7 +21,7 @@ type BlockCursor = {
 
 function defer(state: ParseState, start: number, end: number): boolean {
   if (end - start > state.budget.maxPendingLength) {
-    report(state, 'PENDING_LIMIT', '待定片段过长，暂以原文展示', { start, end })
+    report(state, 'PENDING_LIMIT', 'Pending fragment exceeds limit; showing raw text', { start, end })
     return false
   }
   state.pending.push({ start, end })
@@ -29,7 +29,7 @@ function defer(state: ParseState, start: number, end: number): boolean {
 }
 
 function recoverUnclosed(state: ParseState, m: Marker, index: number, slice: BlockSlice) {
-  report(state, 'UNCLOSED_COMPONENT', '组件缺少完整的结束标记', m)
+  report(state, 'UNCLOSED_COMPONENT', 'Component is missing a matching closing tag', m)
   // Skip complete nested containers as units, including their headings.
   let j = index + 1
   let boundary = slice.end
@@ -64,8 +64,8 @@ function extractUnknownText(state: ParseState, m: Marker, range: { childStart: n
 }
 
 function resolvePlaceholder(contract: ComponentContract | undefined, final: boolean): string {
-  if (!contract) return '组件不可用'
-  return final ? '组件未启用' : ''
+  if (!contract) return 'Component unavailable'
+  return final ? 'Component not enabled' : ''
 }
 
 function shouldHidePending(state: ParseState, m: Marker, contract: ComponentContract | undefined, slice: BlockSlice): boolean {
@@ -90,7 +90,7 @@ function handleMathMarker(state: ParseState, m: Marker, slice: BlockSlice, out: 
     out.cursor = m.end
     return
   }
-  if (state.final || m.end !== slice.end) report(state, 'UNCLOSED_MATH', '块级公式缺少结束标记', m)
+  if (state.final || m.end !== slice.end) report(state, 'UNCLOSED_MATH', 'Display math block is missing a closing delimiter', m)
   out.fallback(m.end)
 }
 
@@ -132,7 +132,7 @@ function mountComponentNode(
     return
   }
   const { node, fields } = validated
-  if (extend && state.final) report(state, 'UNCLOSED_COMPONENT', '展示容器缺少结束标记，已保留可预览内容', m, 'keep')
+  if (extend && state.final) report(state, 'UNCLOSED_COMPONENT', 'Preview container is missing a closing tag; keeping visible content', m, 'keep')
   if (node.id) state.ids.set(node.id, contract)
   if (node.action || node.args) state.actionHolders.push(node)
   if (extend || m.pair !== undefined) {
@@ -158,7 +158,7 @@ function fallbackUnknownComponent(
   range: { childStart: number; endIndex: number; close: { start: number; end: number } },
   out: BlockCursor
 ) {
-  if (!contract) report(state, 'UNKNOWN_COMPONENT', `未注册组件 ${m.name}`, m)
+  if (!contract) report(state, 'UNKNOWN_COMPONENT', `Unregistered component ${m.name}`, m)
   const content = extractUnknownText(state, m, { childStart: range.childStart, endIndex: range.endIndex, closeStart: range.close.start })
   out.fallback(range.close.end, content || resolvePlaceholder(contract, state.final))
 }
@@ -211,7 +211,7 @@ function handleComponentMarker(
     return handleBrokenOrUnclosed(state, m, index, slice, out)
   }
   if (m.kind === 'unsupported' || m.kind === 'close') {
-    report(state, m.kind === 'close' ? 'UNEXPECTED_CLOSE' : 'UNSUPPORTED_SYNTAX', '不支持的语法或结束标记', m)
+    report(state, m.kind === 'close' ? 'UNEXPECTED_CLOSE' : 'UNSUPPORTED_SYNTAX', 'Unsupported syntax or unexpected closing tag', m)
     out.fallback(m.end)
     return { nextIndex: index }
   }

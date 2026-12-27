@@ -274,7 +274,7 @@ test('a missing private control fails locally and retries with the host library'
   app.mount(root)
   await nextTick()
   assert.equal(root.querySelector('h2')?.textContent, '后文')
-  assert.equal(root.querySelector('button')?.textContent, '重试')
+  assert.equal(root.querySelector('button')?.textContent, 'Retry')
   assert.deepEqual(session.getSnapshot().diagnostics.map(d => d.code), ['RENDER_FAILED'])
   ui.value = { Text, Plot: defineComponent({ inheritAttrs: false, render: () => h('canvas') }) }
   await nextTick()

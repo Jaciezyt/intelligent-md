@@ -16,7 +16,7 @@ function applyPropPermissions(host: InstanceHost, control: Control, view: Bindin
       nodeKey: control.key,
       range: control.range,
       recovery: 'disable',
-      message: `${control.node.name}.${field} 暂不可用`
+      message: `${control.node.name}.${field} is temporarily unavailable`
     })
     if (view.contract.props[field].required || view.contract.model?.prop === field) info.available = false
   }
@@ -43,7 +43,7 @@ export function projectNodes(host: InstanceHost, issues: Map<string, Diagnostic>
           nodeKey: control.key,
           range: control.range,
           recovery: 'disable',
-          message: '动作目标不存在'
+          message: 'Action target does not exist'
         })
       }
     }

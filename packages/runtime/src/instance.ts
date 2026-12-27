@@ -141,7 +141,7 @@ function createEmitter(
           stage: 'state',
           severity: 'error',
           recovery: 'keep',
-          message: `事件 ${event} 的值与契约或绑定约束不符`
+          message: `Event ${event} value does not match contract or binding constraints`
         })
         host.commit()
       }

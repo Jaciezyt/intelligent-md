@@ -5,9 +5,13 @@ import { MathFormula } from './math.ts'
 import { Control } from './control.ts'
 import { renderLayout } from './layout.ts'
 import { provideComponents, type UILibrary } from './components.ts'
+import { formatMessage, type RendererMessages } from './messages.ts'
 export { useComponents, type UIComponent, type UILibrary } from './components.ts'
 export { MathFormula, mathText } from './math.ts'
 export { useInstanceContext } from './control.ts'
+export type { RendererMessages } from './messages.ts'
+
+type RenderContext = { session: Session; frame: Snapshot; messages?: RendererMessages }
 
 const emptyProps: Readonly<Record<string, Json>> = Object.freeze({})
 
@@ -34,7 +38,12 @@ function inline(node: DocNode): VNodeChild {
   }
 }
 
-function resolveUnavailableLabel(binding: Binding, info: NodeInfo | undefined, content: string): string {
+function resolveUnavailableLabel(
+  binding: Binding,
+  info: NodeInfo | undefined,
+  content: string,
+  messages?: RendererMessages
+): string {
   let custom = ''
   if (typeof binding.fallback === 'function') {
     try {
@@ -46,16 +55,19 @@ function resolveUnavailableLabel(binding: Binding, info: NodeInfo | undefined, c
   if (fallback) return fallback
   const prop = binding.contract.model?.prop
   const value = prop ? info?.props[prop] : undefined
-  return value != null ? String(value) : binding.contract.name + ' 暂不可用'
+  return value != null
+    ? String(value)
+    : formatMessage(messages?.componentUnavailable, binding.contract.name, binding.contract.name + ' is unavailable')
 }
 
-function renderComponentNode(session: Session, frame: Snapshot, node: ComponentNode, path: string): VNodeChild {
+function renderComponentNode(ctx: RenderContext, node: ComponentNode, path: string): VNodeChild {
+  const { session, frame, messages } = ctx
   const info = frame.nodes[path]
   const binding = session.binding(node.name)
-  const children = () => blocks(session, frame, node.children, path)
+  const children = () => blocks(ctx, node.children, path)
   if (!info?.available || info.version !== binding.version) {
     if (binding.contract.layout) return children()
-    return h('span', { 'aria-disabled': 'true' }, resolveUnavailableLabel(binding, info, text(node.children)))
+    return h('span', { 'aria-disabled': 'true' }, resolveUnavailableLabel(binding, info, text(node.children), messages))
   }
   if (binding.builtinLayout) return renderLayout(binding.builtinLayout, info, children())
   const { content } = binding.contract
@@ -65,11 +77,11 @@ function renderComponentNode(session: Session, frame: Snapshot, node: ComponentN
     return first?.type === 'paragraph' && node.children.length === 1
       ? first.children.map(inline) : text(node.children)
   }
-  return h(Control, { key: info.key, session, info, binding }, content === 'none' ? {} : { default: slot })
+  return h(Control, { key: info.key, session, info, binding, messages }, content === 'none' ? {} : { default: slot })
 }
 
-function renderBlock(session: Session, frame: Snapshot, node: DocNode, path: string): VNodeChild {
-  const children = () => 'children' in node ? blocks(session, frame, node.children, path) : []
+function renderBlock(ctx: RenderContext, node: DocNode, path: string): VNodeChild {
+  const children = () => 'children' in node ? blocks(ctx, node.children, path) : []
   switch (node.type) {
     case 'heading': return h('h' + node.depth, children())
     case 'paragraph': return h('p', children())
@@ -82,20 +94,21 @@ function renderBlock(session: Session, frame: Snapshot, node: DocNode, path: str
     case 'code': return h('pre', [h('code', node.value)])
     case 'strong': return h('strong', children())
     case 'emphasis': return h('em', children())
-    case 'component': return renderComponentNode(session, frame, node, path)
+    case 'component': return renderComponentNode(ctx, node, path)
     default: return inline(node)
   }
 }
 
-function blocks(session: Session, frame: Snapshot, nodes: DocNode[], parent: string): VNodeChild[] {
-  return nodes.map((node, index) => renderBlock(session, frame, node, parent + '.children[' + index + ']'))
+function blocks(ctx: RenderContext, nodes: DocNode[], parent: string): VNodeChild[] {
+  return nodes.map((node, index) => renderBlock(ctx, node, parent + '.children[' + index + ']'))
 }
 
 export const IntelligentMarkdown = defineComponent({
   name: 'IntelligentMarkdown',
   props: {
     session: { type: Object as PropType<Session>, required: true },
-    ui: Object as PropType<UILibrary>
+    ui: Object as PropType<UILibrary>,
+    messages: Object as PropType<RendererMessages>
   },
   setup(props) {
     const frame = shallowRef<Snapshot>(props.session.getSnapshot())
@@ -109,6 +122,6 @@ export const IntelligentMarkdown = defineComponent({
       update(session.getSnapshot())
     }, { immediate: true, flush: 'sync' })
     return () => h('article', { class: 'intelligent-markdown' },
-      blocks(props.session, frame.value, frame.value.tree.children, 'root'))
+      blocks({ session: props.session, frame: frame.value, messages: props.messages }, frame.value.tree.children, 'root'))
   }
 })

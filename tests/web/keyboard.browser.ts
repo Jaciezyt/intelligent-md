@@ -121,7 +121,7 @@ for (const format of ['mdx', 'mdc']) {
       await page.keyboard.press('ArrowRight')
       await checkValue(page, 9, 2)
       await page.keyboard.press('Alt+e')
-      const retry = reader.getByRole('button', { name: '重试' })
+      const retry = reader.getByRole('button', { name: 'Retry' })
       await retry.waitFor()
       await checkValue(page, 9, 2)
       await checkNeighbors()

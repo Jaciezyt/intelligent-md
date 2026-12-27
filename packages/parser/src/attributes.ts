@@ -130,16 +130,16 @@ function parseValue(format: 'mdx' | 'mdc', colon: boolean, token: { value: strin
 function assignReserved(state: AttributeState, key: string, v: Json, range: RangeInSource) {
   if (key === 'id' || key === 'bind') {
     if (typeof v === 'string' && isKey(v)) state.node[key] = v
-    else recordError(state, key, range, 'INVALID_PROP', `${key} 需要单段键`)
+    else recordError(state, key, range, 'INVALID_PROP', `${key} must be a single-segment key`)
     return
   }
   if (key === 'action') {
     if (typeof v === 'string' && v.split('.').length === 2 && v.split('.').every(isKey)) state.node.action = v
-    else recordError(state, key, range, 'INVALID_ACTION', '动作格式应为 ID.动作名')
+    else recordError(state, key, range, 'INVALID_ACTION', 'Action must use <id>.<action> format')
     return
   }
   if (isObject(v)) state.node.args = v as Record<string, Json>
-  else recordError(state, key, range, 'INVALID_ACTION', '动作参数需要对象')
+  else recordError(state, key, range, 'INVALID_ACTION', 'Action arguments must be a JSON object')
 }
 
 function assignContractProp(
@@ -149,13 +149,13 @@ function assignContractProp(
   range: RangeInSource
 ) {
   if (!Object.hasOwn(state.contract.props, key) || !matches(state.contract.props[key], decoded.parsed)) {
-    recordError(state, key, range, 'INVALID_PROP', `未声明或类型不符的属性 ${key}`)
+    recordError(state, key, range, 'INVALID_PROP', `Undeclared or invalid property ${key}`)
     return
   }
   state.node.props[key] = decoded.parsed
   if (decoded.syntaxRecovered || decoded.mathRecovered) {
-    const kind = decoded.syntaxRecovered ? '属性格式' : '公式格式'
-    state.diagnostics.push({ code: 'RECOVERED_PROP', stage: 'parse', severity: 'warning', recovery: 'keep', message: `已按契约修复 ${key} 的${kind}`, range })
+    const kind = decoded.syntaxRecovered ? 'attribute formatting' : 'formula formatting'
+    state.diagnostics.push({ code: 'RECOVERED_PROP', stage: 'parse', severity: 'warning', recovery: 'keep', message: `Recovered ${kind} for ${key}`, range })
   }
 }
 
@@ -163,20 +163,20 @@ function processAttribute(state: AttributeState, start: number): number {
   const { raw, base, format, contract, fields } = state
   const match = /^(:?)([a-zA-Z][\w-]*)\s*=\s*/.exec(raw.slice(start))
   if (!match || (format === 'mdx' && match[1])) {
-    recordError(state, undefined, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', '需要静态属性名和值')
+    recordError(state, undefined, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', 'Expected static attribute name and value')
     return -1
   }
   const key = state.props.get(match[2]) ?? match[2]
   const shape = state.recoverDisplayProps && Object.hasOwn(contract.props, key) ? contract.props[key] : undefined
   const token = readToken(raw, start + match[0].length, format, Boolean(shape && SCALAR_TYPES.has(shape.type)))
   if (!token) {
-    recordError(state, key, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', '属性边界不完整')
+    recordError(state, key, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', 'Incomplete attribute boundary')
     return -1
   }
   const range = { start: base + start, end: base + token.end }
   const path = RESERVED.includes(key) ? key : `props.${key}`
   if (fields.has(path)) {
-    recordError(state, key, range, 'DUPLICATE_PROP', `重复属性 ${key}`)
+    recordError(state, key, range, 'DUPLICATE_PROP', `Duplicate property ${key}`)
     return token.end
   }
   fields.set(path, range)
@@ -184,7 +184,7 @@ function processAttribute(state: AttributeState, start: number): number {
   try {
     decoded = parseValue(format, Boolean(match[1]), token, shape)
   } catch {
-    recordError(state, key, range, 'INVALID_LITERAL', '仅支持 JSON 字面量')
+    recordError(state, key, range, 'INVALID_LITERAL', 'Only JSON literals are supported')
     return token.end
   }
   if (RESERVED.includes(key)) assignReserved(state, key, decoded.parsed, range)

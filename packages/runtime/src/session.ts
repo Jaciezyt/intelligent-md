@@ -132,7 +132,7 @@ function commitSession(rt: SessionRuntime, bindingsChanged = false) {
         listener(next)
       } catch {
         if (rt.phase !== 'disposed' && !rt.host.reports.has('subscriber')) {
-          rt.host.reports.set('subscriber', { code: 'SUBSCRIBER_FAILED', stage: 'state', severity: 'warning', recovery: 'keep', message: '快照订阅者执行失败' })
+          rt.host.reports.set('subscriber', { code: 'SUBSCRIBER_FAILED', stage: 'state', severity: 'warning', recovery: 'keep', message: 'Snapshot subscriber failed' })
           commitSession(rt)
         }
       }
@@ -160,7 +160,7 @@ function publishSession(rt: SessionRuntime, final: boolean) {
     rt.committedLength = rt.source.length
   } catch {
     const range = { start: rt.committedLength, end: rt.source.length }
-    rt.host.reports.set('parse-failure', { code: 'PARSE_FAILED', stage: 'parse', range, severity: 'error', recovery: 'text', message: '新增片段解析失败' })
+    rt.host.reports.set('parse-failure', { code: 'PARSE_FAILED', stage: 'parse', range, severity: 'error', recovery: 'text', message: 'Failed to parse appended chunk' })
     rt.ranges = final ? [] : [range]
     if (final && range.start < range.end) {
       rt.tree = { type: 'root', children: [...rt.tree.children, { type: 'text', value: rt.source.slice(range.start) }] }

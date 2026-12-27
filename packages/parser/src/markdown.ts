@@ -27,7 +27,7 @@ function reportExpressions(ctx: MarkdownContext, range: RangeInSource) {
       recovery: 'text',
       severity: 'warning',
       range: { start: at, end: at + hit[0].length },
-      message: '\u6B63\u6587\u4E2D\u7684\u52A8\u6001\u8868\u8FBE\u5F0F\u4EC5\u4F5C\u4E3A\u6587\u5B57\u5C55\u793A'
+      message: 'Dynamic expressions in body text are rendered as plain text'
     })
   }
 }
@@ -44,7 +44,7 @@ function convertLink(ctx: MarkdownContext, node: Link, range: RangeInSource, con
     stage: 'parse',
     severity: 'warning',
     recovery: 'text',
-    message: '链接协议不受支持'
+    message: 'Unsupported link protocol'
   })
   return { type: 'text', value: ctx.source.slice(range.start, range.end) }
 }

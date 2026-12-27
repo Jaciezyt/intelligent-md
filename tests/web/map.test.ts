@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom'
 import { createIntelligentMD, type Services } from '@intelligent-md/runtime'
 import type { MapAdapter } from '@intelligent-md/map'
 import { mapContract, mapFallback } from '@intelligent-md/map/contract'
+import type { RendererMessages } from '@intelligent-md/vue'
 
 const { window } = new JSDOM('<!doctype html><body></body>')
 const { document, Element, HTMLElement, SVGElement, Node, Event } = window
@@ -18,7 +19,7 @@ class Observer {
 }
 Object.assign(globalThis, { window, document, Element, HTMLElement, SVGElement, Node, Event, ResizeObserver: Observer })
 after(() => window.close())
-const { createApp, h, nextTick } = await import('vue')
+const { createApp, defineComponent, h, nextTick, shallowRef } = await import('vue')
 const { IntelligentMarkdown } = await import('@intelligent-md/vue')
 const { createMapView } = await import('@intelligent-md/map')
 const tick = () => new Promise<void>(resolve => setImmediate(resolve))
@@ -213,5 +214,59 @@ test('Vue renderer uses generic registration fallbacks without hardcoded compone
     app.unmount()
   })
   const spans = Array.from(root.querySelectorAll('span[aria-disabled="true"]'), el => el.textContent)
-  assert.deepEqual(spans, ['8', '天气：苏州', '天气不可用', '保留正文', '横幅不可用', 'BrokenFallback 暂不可用'])
+  assert.deepEqual(spans, ['8', '天气：苏州', '天气不可用', '保留正文', '横幅不可用', 'BrokenFallback is unavailable'])
+})
+
+test('IntelligentMarkdown defaults to English fallback messages and reacts to messages overrides', async t => {
+  const Crash = defineComponent({
+    setup() {
+      return () => {
+        throw new Error('boom')
+      }
+    }
+  })
+  const runtime = createIntelligentMD({
+    components: {
+      Missing: { contract: { content: 'none', props: {} }, component: null },
+      Crash: { contract: { content: 'none', props: {} }, component: Crash }
+    }
+  })
+  const session = runtime.open({ documentId: 'messages', format: 'mdx' })
+  session.append('<Missing />\n\n<Crash />')
+  session.finish()
+  const root = document.createElement('div')
+  const messages = shallowRef<RendererMessages | undefined>(undefined)
+  const app = createApp({ render: () => h(IntelligentMarkdown, { session, messages: messages.value }) })
+  app.mount(root)
+  t.after(() => {
+    session.dispose()
+    app.unmount()
+  })
+  await nextTick()
+  assert.equal(root.querySelector('span[aria-disabled="true"]')?.textContent, 'Missing is unavailable')
+  assert.equal(root.querySelector('[role="status"]')?.textContent, 'This control is temporarily unavailable.')
+  assert.equal(root.querySelector('button')?.textContent, 'Retry')
+
+  messages.value = {
+    componentUnavailable: name => `${name} unavailable (custom)`,
+    controlUnavailable: name => `${name} failed`,
+    retry: 'Try again'
+  }
+  await nextTick()
+  assert.equal(root.querySelector('span[aria-disabled="true"]')?.textContent, 'Missing unavailable (custom)')
+  assert.equal(root.querySelector('[role="status"]')?.textContent, 'Crash failed')
+  assert.equal(root.querySelector('button')?.textContent, 'Try again')
+
+  messages.value = {
+    componentUnavailable: () => {
+      throw new Error('bad')
+    },
+    controlUnavailable: () => {
+      throw new Error('bad')
+    }
+  }
+  await nextTick()
+  assert.equal(root.querySelector('span[aria-disabled="true"]')?.textContent, 'Missing is unavailable')
+  assert.equal(root.querySelector('[role="status"]')?.textContent, 'This control is temporarily unavailable.')
+  assert.equal(root.querySelector('button')?.textContent, 'Retry')
 })

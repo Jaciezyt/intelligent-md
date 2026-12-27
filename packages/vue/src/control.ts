@@ -16,6 +16,7 @@ import {
   type PropType
 } from 'vue'
 import type { Binding, InstanceContext, NodeInfo, Session } from '@intelligent-md/runtime'
+import { formatMessage, type RendererMessages } from './messages.ts'
 
 const contextKey: InjectionKey<InstanceContext> = Symbol('intelligent-md:instance')
 export function useInstanceContext(): InstanceContext {
@@ -27,8 +28,24 @@ export function useInstanceContext(): InstanceContext {
 const controlProps = {
   session: { type: Object as PropType<Session>, required: true },
   info: { type: Object as PropType<NodeInfo>, required: true },
-  binding: { type: Object as PropType<Binding>, required: true }
+  binding: { type: Object as PropType<Binding>, required: true },
+  messages: Object as PropType<RendererMessages>
 } as const
+
+function resolveControlFallback(binding: Binding, info: NodeInfo, messages?: RendererMessages): string {
+  if (typeof binding.fallback === 'string') return binding.fallback
+  if (typeof binding.fallback === 'function') {
+    try {
+      const text = binding.fallback(info.props, '')
+      if (typeof text === 'string' && text) return text
+    } catch { /* Fall back to default message. */ }
+  }
+  return formatMessage(
+    messages?.controlUnavailable,
+    binding.contract.name,
+    'This control is temporarily unavailable.'
+  )
+}
 
 // A version or retry gets new listeners. A captured old callback cannot acquire a new context.
 const Attempt = defineComponent({
@@ -82,19 +99,9 @@ const Attempt = defineComponent({
         if (ctx.emit(name, value)) ctx.resolve('INVALID_CONVERSION', field)
       }
     }
-    const fallbackMessage = () => {
-      if (typeof binding.fallback === 'string') return binding.fallback
-      if (typeof binding.fallback === 'function') {
-        try {
-          const text = binding.fallback(props.info.props, '')
-          if (typeof text === 'string' && text) return text
-        } catch { /* Fall back to default message. */ }
-      }
-      return '该控件暂时不可用。'
-    }
     const fallback = () => binding.contract.layout ? slots.default?.() ?? [] : h('div', { class: 'imd-fallback' }, [
-      h('span', { role: 'status' }, fallbackMessage()),
-      h('button', { type: 'button', onClick: () => emit('retry') }, '重试')
+      h('span', { role: 'status' }, resolveControlFallback(binding, props.info, props.messages)),
+      h('button', { type: 'button', onClick: () => emit('retry') }, props.messages?.retry || 'Retry')
     ])
     return () => {
       if (failed.value) return fallback()
@@ -153,6 +160,7 @@ export const Control = defineComponent({
         session: props.session,
         info: props.info,
         binding: props.binding,
+        messages: props.messages,
         key: props.info.version + ':' + attempt.value,
         onRetry: () => { attempt.value++ }
       }, slots)

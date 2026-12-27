@@ -201,7 +201,7 @@ for (const format of ['mdx', 'mdc'] as const) {
   test(format + ': unknown wrappers expose static content without tags, props, links or actions', () => {
     const source = mdx ? '<Unknown label="secret">\n可读\n' + inner + '\n</Unknown>' : '::unknown{label="secret"}\n可读\n' + inner + '\n::'
     assert.deepEqual(run(source).tree.children, [{ type: 'text', value: '可读' }])
-    assert.equal(visible(run(mdx ? '<Unknown />' : '::unknown\n::').tree.children), '组件不可用')
+    assert.equal(visible(run(mdx ? '<Unknown />' : '::unknown\n::').tree.children), 'Component unavailable')
   })
   test(format + ': configurable limits keep the good prefix and recover at a complete boundary', () => {
     const after = '\n\n## 后文'

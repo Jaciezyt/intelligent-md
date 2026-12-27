@@ -39,7 +39,7 @@ function resolveActions(state: ParseState) {
     const actions = contract?.actions ?? {}
     if (!node.action || !Object.hasOwn(actions, action) || !matches(actions[action], node.args ?? {})) {
       const fields = state.attributesByNode.get(node)!
-      report(state, 'INVALID_ACTION', '动作或参数与契约不符', fields.get('args') ?? fields.get('action')!, 'disable')
+      report(state, 'INVALID_ACTION', 'Action or arguments do not match contract', fields.get('args') ?? fields.get('action')!, 'disable')
       delete node.action
       delete node.args
     }
@@ -107,7 +107,7 @@ export function parse(input: ParseInput): ParseResult {
     result.ranges.set(`root.children[${result.tree.children.length}]`, range)
     result.tree.children.push({ type: 'text', value: source.slice(cut) })
     result.pending = []
-    result.diagnostics.push({ code: 'INPUT_LIMIT', stage: 'parse', severity: 'warning', recovery: 'text', message: '后续内容超出解析长度限制', range })
+    result.diagnostics.push({ code: 'INPUT_LIMIT', stage: 'parse', severity: 'warning', recovery: 'text', message: 'Remaining content exceeds parse length limit', range })
     return result
   }
   return parsePrefix(input, budget, false)
