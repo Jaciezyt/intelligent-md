@@ -19,8 +19,7 @@ function source({ format, kind, kib }: Sample) {
   const slider = mdx ? '<Slider min={0} max={18} value={8} />\n\n' : '::slider{:min="0" :max="18" :value="8"}\n::\n\n'
   const fill = (n: number) => paragraph.repeat(Math.ceil(n / paragraph.length)).slice(0, n)
   switch (kind) {
-    case 'controls': return { input: header + slider.repeat(Math.floor(size / slider.length)) + 'x'.repeat(size % slider.length),
-      sliders: Math.floor(size / slider.length) }
+    case 'controls': return { input: header + slider.repeat(Math.floor(size / slider.length)) + 'x'.repeat(size % slider.length), sliders: Math.floor(size / slider.length) }
     case 'code': {
       const content = probe + '\n'
       return { input: header + '~~~txt\n' + content.repeat(Math.ceil(size / content.length)).slice(0, size - 11) + '\n~~~', sliders: 0 }
@@ -34,17 +33,28 @@ function source({ format, kind, kib }: Sample) {
   }
 }
 
-function frame() { return new Promise<void>(resolve => requestAnimationFrame(() => resolve())) }
+function frame() {
+  return new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+}
 async function measure(sample: Sample) {
   const { input, sliders } = source(sample)
   if (input.length !== sample.kib * 1024) throw new Error('Wrong sample size')
   const page = document.querySelector('main')!
-  let mounts = 0, live = 0, queries = 0, writes = 0, release!: () => void
+  let mounts = 0
+  let live = 0
+  let queries = 0
+  let writes = 0
+  let release!: () => void
   const Slider = defineComponent({
     props: { value: Number },
     setup(props) {
-      onMounted(() => { mounts++; live++ })
-      onUnmounted(() => { live-- })
+      onMounted(() => {
+        mounts++
+        live++
+      })
+      onUnmounted(() => {
+        live--
+      })
       return () => h('input', { type: 'range', value: props.value })
     }
   })
@@ -53,21 +63,28 @@ async function measure(sample: Sample) {
     setup() {
       const ctx = useInstanceContext()
       onMounted(() => {
-        mounts++; live++
+        mounts++
+        live++
         void ctx.call('geocode', { place: 'initial' }, new AbortController()).then(
           () => { writes++ }, () => {})
       })
-      onUnmounted(() => { live-- })
+      onUnmounted(() => {
+        live--
+      })
       return () => h('span', 'Location')
     }
   })
-  const runtime = createIntelligentMD({ components: { Slider, Card: 'div', Map: { ...mapContract, component: Probe } },
-    services: { geocode: () => new Promise<null>(resolve => { queries++; release = () => resolve(null) }) }, timeoutMs: 60000 })
+  const runtime = createIntelligentMD({ components: { Slider, Card: 'div', Map: { ...mapContract, component: Probe } }, services: { geocode: () => new Promise<null>(resolve => {
+    queries++
+    release = () => resolve(null)
+  }) }, timeoutMs: 60000 })
   const session = runtime.open({ format: sample.format, documentId: 'bench' })
   const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
   app.mount(page)
   const batches: { parse: number; render: number; total: number }[] = []
-  let cursor = 0, first = 0, longestFrame = 0
+  let cursor = 0
+  let first = 0
+  let longestFrame = 0
   while (cursor < input.length) {
     const end = Math.min(input.length, cursor + (cursor ? sample.batchKiB * 1024 : 1024))
     const start = performance.now()
@@ -98,8 +115,7 @@ async function measure(sample: Sample) {
   const terminal = session.getSnapshot()
   release()
   await new Promise(resolve => setTimeout(resolve, 0))
-  const effects = { remounts: mounts - sliders - 1, extraQueries: queries - 1, retained: live + session.instances().length,
-    pending: runtime.activeRequests(), lateWrites: writes + Number(session.getSnapshot() !== terminal) }
+  const effects = { remounts: mounts - sliders - 1, extraQueries: queries - 1, retained: live + session.instances().length, pending: runtime.activeRequests(), lateWrites: writes + Number(session.getSnapshot() !== terminal) }
   if (Object.values(effects).some(n => n !== 0)) throw new Error(JSON.stringify(effects))
   return { first, longestFrame, sliders, batches, effects }
 }

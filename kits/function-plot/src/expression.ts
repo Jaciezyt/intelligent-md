@@ -1,3 +1,5 @@
+import type { expressionSyntax } from './contract.ts'
+
 // A bounded numeric grammar. Model text never becomes JavaScript, property
 // access, or a callable supplied by the document.
 type Values = ReadonlyMap<string, number>
@@ -6,30 +8,54 @@ type Formula = (x: number, values: Values) => number
 // residue (e.g. cos(π/2) ≈ 6e-17). Preserve genuinely small nonzero inputs.
 const sin = (n: number) => n % Math.PI === 0 ? 0 : Math.sin(n)
 const cos = (n: number) => Math.abs(n % Math.PI) === Math.PI / 2 ? 0 : Math.cos(n)
-type Syntax = typeof import('./contract.ts').expressionSyntax
+type Syntax = typeof expressionSyntax
 type Unary = (n: number) => number
 type Binary = (a: number, b: number) => number
 type Compare = (a: number, b: number) => boolean
 
 // Type-check the evaluator against the function names published to providers.
 const unary = new Map(Object.entries({
-  sin, cos, tan: n => Math.abs(cos(n)) < 1e-14 ? NaN : n % Math.PI === 0 ? 0 : Math.tan(n),
-  asin: Math.asin, acos: Math.acos, atan: Math.atan,
-  sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
-  sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, exp: Math.exp,
-  ln: Math.log, log: Math.log, log10: Math.log10, log2: Math.log2,
-  floor: Math.floor, ceil: Math.ceil, round: Math.round, sign: Math.sign
+  sin,
+  cos,
+  tan: n => Math.abs(cos(n)) < 1e-14 ? NaN : n % Math.PI === 0 ? 0 : Math.tan(n),
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  sinh: Math.sinh,
+  cosh: Math.cosh,
+  tanh: Math.tanh,
+  sqrt: Math.sqrt,
+  cbrt: Math.cbrt,
+  abs: Math.abs,
+  exp: Math.exp,
+  ln: Math.log,
+  log: Math.log,
+  log10: Math.log10,
+  log2: Math.log2,
+  floor: Math.floor,
+  ceil: Math.ceil,
+  round: Math.round,
+  sign: Math.sign
 } satisfies Record<Syntax['unary'][number], Unary>))
 const binary = new Map(Object.entries({
-  min: Math.min, max: Math.max, pow: Math.pow, atan2: Math.atan2
+  min: Math.min,
+  max: Math.max,
+  pow: Math.pow,
+  atan2: Math.atan2
 } satisfies Record<Syntax['binary'][number], Binary>))
 const comparisons = new Map(Object.entries({
-  '<': (a, b) => a < b, '<=': (a, b) => a <= b, '>': (a, b) => a > b,
-  '>=': (a, b) => a >= b, '==': (a, b) => a === b, '!=': (a, b) => a !== b
+  '<': (a, b) => a < b,
+  '<=': (a, b) => a <= b,
+  '>': (a, b) => a > b,
+  '>=': (a, b) => a >= b,
+  '==': (a, b) => a === b,
+  '!=': (a, b) => a !== b
 } satisfies Record<Syntax['comparisons'][number], Compare>))
 
 export function compileExpression(input: string, parameters: readonly string[] = []): Formula {
-  const invalid = (): never => { throw new SyntaxError('表达式不符合函数图语法') }
+  const invalid = (): never => {
+    throw new SyntaxError('表达式不符合函数图语法')
+  }
   if (input.length > 256) invalid()
   const source = input.toLowerCase().replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=\s*/, '')
     .replaceAll('π', 'pi').replaceAll('−', '-').replace(/[×·]/g, '*').replaceAll('÷', '/')
@@ -102,7 +128,8 @@ export function compileExpression(input: string, parameters: readonly string[] =
       const divide = take('/')
       // Juxtaposition supports 2x, 3sin(x), and (x+1)(x-1).
       if (!divide && !take('*') && !/^[a-z(]/.test(tokens[pos])) break
-      const left = result, right = signed()
+      const left = result
+      const right = signed()
       result = divide ? (x, v) => left(x, v) / right(x, v) : (x, v) => left(x, v) * right(x, v)
     }
     return result
@@ -110,13 +137,16 @@ export function compileExpression(input: string, parameters: readonly string[] =
   function sum(): Formula {
     let result = product()
     while (tokens[pos] === '+' || tokens[pos] === '-') {
-      const add = tokens[pos++] === '+', left = result, right = product()
+      const add = tokens[pos++] === '+'
+      const left = result
+      const right = product()
       result = add ? (x, v) => left(x, v) + right(x, v) : (x, v) => left(x, v) - right(x, v)
     }
     return result
   }
   function expression(): Formula {
-    const left = sum(), compare = comparisons.get(tokens[pos])
+    const left = sum()
+    const compare = comparisons.get(tokens[pos])
     if (!compare) return left
     pos++
     const right = sum()

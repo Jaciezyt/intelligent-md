@@ -33,7 +33,9 @@ export function generatePrompt(table: ReadonlyMap<string, Binding>, services: Sc
   { format, documentId = '' }: PromptOptions): string {
   if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
   const components: Record<string, unknown> = Object.create(null)
-  let hasModel = false, hasActions = false, hasPress = false
+  let hasModel = false
+  let hasActions = false
+  let hasPress = false
   for (const name of [...table.keys()].sort()) {
     const { contract, component } = table.get(name)!
     if (component === null || (format === 'mdx' && !/^[A-Z]/.test(name))) continue
@@ -51,7 +53,8 @@ export function generatePrompt(table: ReadonlyMap<string, Binding>, services: Sc
     hasPress ||= Object.hasOwn(events, 'press')
     hasActions ||= Object.keys(actions).length > 0
     components[format === 'mdx' ? name : kebab(name)] = {
-      content, props,
+      content,
+      props,
       ...(bindable && { model: { prop: model.prop, event: model.event } }),
       ...(Object.keys(events).length && { events }),
       ...(Object.keys(actions).length && { actions })

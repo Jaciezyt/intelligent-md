@@ -5,7 +5,9 @@ import { createIntelligentMD, type Registration } from '../packages/runtime/src/
 const view = { props: ['value'], setup() {} }
 const mapped = { component: view, props: { value: 'modelValue' }, events: { change: 'update:modelValue' } }
 const array: Registration = {
-  ...mapped, encode: { value: (n: number) => [n] }, decode: { change: (xs: number[]) => xs[0] }
+  ...mapped,
+  encode: { value: (n: number) => [n] },
+  decode: { change: (xs: number[]) => xs[0] }
 }
 
 test('U03: shorthand, explicit, mapped and array Slider share only logical data', () => {
@@ -38,9 +40,13 @@ test('U03: shorthand, explicit, mapped and array Slider share only logical data'
 test('U04: invalid replacement leaves every implementation and version intact', () => {
   const runtime = createIntelligentMD({ components: { Slider: array, Card: view } })
   const session = runtime.open({ documentId: 'u04', format: 'mdx' })
-  const slider = session.binding('Slider'), card = session.binding('Card')
+  const slider = session.binding('Slider')
+  const card = session.binding('Card')
   for (const [field, invalid] of Object.entries({
-    props: { bogus: 'x' }, events: { input: 'x' }, encode: { value: 1 }, decode: { bogus: String }
+    props: { bogus: 'x' },
+    events: { input: 'x' },
+    encode: { value: 1 },
+    decode: { bogus: String }
   })) {
     assert.throws(() => runtime.replaceComponents({ Card: {}, Slider: { ...array, [field]: invalid } }),
       new RegExp(`Slider\\.${field}\\.`))

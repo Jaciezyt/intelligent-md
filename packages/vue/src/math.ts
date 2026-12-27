@@ -23,8 +23,7 @@ export const MathFormula = defineComponent({
       try {
         const { render } = await import('katex')
         if (!current) return
-        render(tex, el, { displayMode: display, throwOnError: true, trust: false,
-          strict: 'ignore', maxExpand: 500, maxSize: 20 })
+        render(tex, el, { displayMode: display, throwOnError: true, trust: false, strict: 'ignore', maxExpand: 500, maxSize: 20 })
         // KaTeX sub/superscripts can overhang their box by a fraction of a
         // pixel. Compare layout widths, not scrollWidth or the glyph bounds.
         const formula = el.firstElementChild

@@ -4,13 +4,17 @@ import { after, before, test, type TestContext } from 'node:test'
 import { chromium, type Browser, type Page } from 'playwright'
 import { createServer, type ViteDevServer } from 'vite'
 
-let server: ViteDevServer, browser: Browser
+let server: ViteDevServer
+let browser: Browser
 before(async () => {
   server = await createServer({ root: 'playground', logLevel: 'error', server: { host: '127.0.0.1', port: 0 } })
   await server.listen()
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
 })
-after(async () => { await browser?.close(); await server?.close() })
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
 
 async function open(t: TestContext, params: string) {
   const page = await browser.newPage({ viewport: { width: 980, height: 860 } })
@@ -20,7 +24,10 @@ async function open(t: TestContext, params: string) {
   page.on('request', request => {
     if (request.url().startsWith('http') && !request.url().startsWith(server.resolvedUrls!.local[0])) errors.push(request.url())
   })
-  t.after(async () => { await page.close(); assert.deepEqual(errors, []) })
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
   await page.goto(server.resolvedUrls!.local[0] + '?maps&' + params)
   await page.locator('#metrics').waitFor({ state: 'attached' })
   const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -128,11 +135,14 @@ for (const format of ['mdx', 'mdc']) {
       assert.equal(await first.getAttribute('data-center'), lake)
     }
     await select('查询模式', 'manual')
-    await click('返回杭州'); await click('查看西湖')
-    await click('完成 #7'); await click('完成 #6')
+    await click('返回杭州')
+    await click('查看西湖')
+    await click('完成 #7')
+    await click('完成 #6')
     await expectCounts({ queries: 7, pans: 3, settled: 7, active: 0 })
     assert.equal(await first.getAttribute('data-center'), lake)
-    await click('返回杭州'); await click('上午范围')
+    await click('返回杭州')
+    await click('上午范围')
     await click('完成 #8')
     await expectCounts({ queries: 8, pans: 3, active: 0 })
     assert.equal(await first.getAttribute('data-center'), '30.5,120.5')

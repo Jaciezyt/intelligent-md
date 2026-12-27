@@ -1,5 +1,13 @@
-import { createCatalog, matches } from '@intelligent-md/core'
-import type { ComponentContract, ComponentNode, Diagnostic, DocNode, DocumentTree, RangeInSource } from '@intelligent-md/core'
+import {
+  createCatalog,
+  matches,
+  type ComponentContract,
+  type ComponentNode,
+  type Diagnostic,
+  type DocNode,
+  type DocumentTree,
+  type RangeInSource
+} from '@intelligent-md/core'
 import { attributes } from './attributes.ts'
 import { markdown } from './markdown.ts'
 import { scan } from './scan.ts'
@@ -10,10 +18,16 @@ export type ParseInput = {
   limits?: ParseLimits
   /** Accept common model formatting mistakes on local presentation fields only. */
   recoverDisplayProps?: boolean
-  source: string; format: 'mdx' | 'mdc'; final: boolean; catalog: readonly ComponentContract[]
+  source: string;
+  format: 'mdx' | 'mdc';
+  final: boolean;
+  catalog: readonly ComponentContract[]
 }
 export type ParseResult = {
-  tree: DocumentTree; ranges: Map<string, RangeInSource>; pending: RangeInSource[]; diagnostics: Diagnostic[]
+  tree: DocumentTree;
+  ranges: Map<string, RangeInSource>;
+  pending: RangeInSource[];
+  diagnostics: Diagnostic[]
 }
 
 export function parse(input: ParseInput): ParseResult {
@@ -30,8 +44,7 @@ export function parse(input: ParseInput): ParseResult {
     result.ranges.set(`root.children[${result.tree.children.length}]`, range)
     result.tree.children.push({ type: 'text', value: source.slice(cut) })
     result.pending = []
-    result.diagnostics.push({ code: 'INPUT_LIMIT', stage: 'parse', severity: 'warning',
-      recovery: 'text', message: '后续内容超出解析长度限制', range })
+    result.diagnostics.push({ code: 'INPUT_LIMIT', stage: 'parse', severity: 'warning', recovery: 'text', message: '后续内容超出解析长度限制', range })
     return result
   }
   return parsePrefix(input, budget, false)
@@ -42,7 +55,8 @@ function parsePrefix({ source, format, final, catalog, recoverDisplayProps = fal
   const markers = scan(source, format, final, name => !!contracts.get(name)?.layout)
   const locations = new Map<DocNode, RangeInSource>()
   const attributesByNode = new Map<ComponentNode, Map<string, RangeInSource>>()
-  const diagnostics: Diagnostic[] = [], pending: RangeInSource[] = []
+  const diagnostics: Diagnostic[] = []
+  const pending: RangeInSource[] = []
   const ranges = new Map<string, RangeInSource>([['root', { start: 0, end: source.length }]])
   const ids = new Map<string, ComponentContract>()
   const buttons: ComponentNode[] = []
@@ -129,10 +143,15 @@ function parsePrefix({ source, format, final, catalog, recoverDisplayProps = fal
         let boundary = end
         while (j < until) {
           const candidate = markers[j]
-          if (candidate.kind === 'heading') { boundary = candidate.start; break }
+          if (candidate.kind === 'heading') {
+            boundary = candidate.start
+            break
+          }
           // A mismatched closer does not establish a safe execution boundary.
           if (candidate.kind === 'close' && (format === 'mdx' ? candidate.name === m.name : candidate.level === m.level)) {
-            boundary = candidate.end; j++; break
+            boundary = candidate.end
+            j++
+            break
           }
           j = (candidate.pair ?? j) + 1
         }
@@ -150,7 +169,10 @@ function parsePrefix({ source, format, final, catalog, recoverDisplayProps = fal
       if (extend) {
         i = until
         // Only the opening tag remains pending, not all the text already shown.
-        if (!final && !defer(m.start, m.end)) { fallback(end); break }
+        if (!final && !defer(m.start, m.end)) {
+          fallback(end)
+          break
+        }
       } else if (m.pair !== undefined) i = m.pair
       if (m.unsupported) {
         report('UNSUPPORTED_SYNTAX', '暂不支持此组件语法', m.unsupported)
@@ -170,7 +192,8 @@ function parsePrefix({ source, format, final, catalog, recoverDisplayProps = fal
       if (!contract || (preview && !local)) {
         if (!contract) report('UNKNOWN_COMPONENT', `未注册组件 ${m.name}`, m)
         // Extract readable content only. No recursive parsing or ID/action registration.
-        let position = m.end, value = ''
+        let position = m.end
+        let value = ''
         for (let j = childStart; j < i; j++) {
           const marker = markers[j]
           if (marker.kind === 'heading' || marker.kind === 'fence') continue

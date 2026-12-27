@@ -6,7 +6,10 @@ import { indexControls, project, type Control, type NodeInfo } from './nodes.ts'
 
 export type { NodeInfo } from './nodes.ts'
 export type OpenOptions = {
-  documentId: string; format: 'mdx' | 'mdc'; initialState?: Record<string, Json>; limits?: ParseLimits
+  documentId: string;
+  format: 'mdx' | 'mdc';
+  initialState?: Record<string, Json>;
+  limits?: ParseLimits
   recoverDisplayProps?: boolean
 }
 export type Snapshot = Readonly<{
@@ -58,7 +61,8 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
     if (!isKey(key) || !isJson(value)) throw new TypeError(`Invalid initialState.${key}`)
     state[key] = copy(value)
   }
-  let source = '', phase: Snapshot['phase'] = 'open'
+  let source = ''
+  let phase: Snapshot['phase'] = 'open'
   let tree: DocumentTree = { type: 'root', children: [] }
   let controls = new Map<string, Control>()
   const listeners = new Set<(next: Snapshot) => void>()
@@ -83,7 +87,9 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
   }
   const reports = new Map<string, Diagnostic>()
   let active = new Map<string, Diagnostic>()
-  let inputVersion = 0, queued = false, committedLength = 0
+  let inputVersion = 0
+  let queued = false
+  let committedLength = 0
   let ranges: RangeInSource[] = []
   let snapshot: Snapshot = freeze({ inputVersion, pending: [], revision: 0, phase, tree, nodes: {}, state: { ...state }, diagnostics: [] })
 
@@ -94,10 +100,16 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
     pending.push(fn)
     if (notifying) return
     notifying = true
-    try { while (pending.length) pending.shift()!() } finally { notifying = false }
+    try {
+      while (pending.length) pending.shift()!()
+    } finally {
+      notifying = false
+    }
   }
   function safe(fn: () => void) {
-    try { fn() } catch { /* A host callback must not interrupt teardown or other listeners. */ }
+    try {
+      fn()
+    } catch { /* A host callback must not interrupt teardown or other listeners. */ }
   }
   function commit(bindingsChanged = false) {
     const nodes: Record<string, NodeInfo> = {}
@@ -112,8 +124,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       for (const [field, deps] of Object.entries(view.contract.requires?.props ?? {})) {
         if (Object.hasOwn(info.props, field) && deps.some(name => !services.allows(view.contract, documentId, name))) {
           delete info.props[field]
-          issues.set('dependency:' + key + ':' + field, { code: 'SERVICE_DENIED', stage: 'service', severity: 'warning',
-            nodeKey: key, range: control.range, recovery: 'disable', message: `${node.name}.${field} 暂不可用` })
+          issues.set('dependency:' + key + ':' + field, { code: 'SERVICE_DENIED', stage: 'service', severity: 'warning', nodeKey: key, range: control.range, recovery: 'disable', message: `${node.name}.${field} 暂不可用` })
           if (view.contract.props[field].required || view.contract.model?.prop === field) info.available = false
         }
       }
@@ -125,8 +136,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       if (node.action) {
         info.disabled = !info.available || !route(control, nodes)
         if (phase === 'finished' && !targets.has(node.action.split('.')[0])) {
-          issues.set('target:' + key, { code: 'UNKNOWN_TARGET', stage: 'action', severity: 'warning', nodeKey: key,
-            range: control.range, recovery: 'disable', message: '动作目标不存在' })
+          issues.set('target:' + key, { code: 'UNKNOWN_TARGET', stage: 'action', severity: 'warning', nodeKey: key, range: control.range, recovery: 'disable', message: '动作目标不存在' })
         }
       }
       const old = prior.get(key)
@@ -137,7 +147,10 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       const ctx = live.get(key)
       if (ctx) stale.push(ctx)
       for (const [id, d] of reports) {
-        if (d.nodeKey === key && (d.stage === 'render' || d.stage === 'service' || d.stage === 'action' || d.code === 'INVALID_EVENT')) { reports.delete(id); issues.delete(id) }
+        if (d.nodeKey === key && (d.stage === 'render' || d.stage === 'service' || d.stage === 'action' || d.code === 'INVALID_EVENT')) {
+          reports.delete(id)
+          issues.delete(id)
+        }
       }
     }
     const previous = active
@@ -159,11 +172,12 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       for (const event of changes) safe(() => onDiagnostic?.(event))
       for (const listener of recipients) {
         if (!listeners.has(listener)) continue
-        try { listener(next) } catch {
+        try {
+          listener(next)
+        } catch {
           // One host fault per session, not one more failure on each diagnostic revision.
           if (phase !== 'disposed' && !reports.has('subscriber')) {
-            reports.set('subscriber', { code: 'SUBSCRIBER_FAILED', stage: 'state', severity: 'warning',
-              recovery: 'keep', message: '快照订阅者执行失败' })
+            reports.set('subscriber', { code: 'SUBSCRIBER_FAILED', stage: 'state', severity: 'warning', recovery: 'keep', message: '快照订阅者执行失败' })
             commit()
           }
         }
@@ -191,8 +205,9 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       if (!current()) return
       const id = JSON.stringify([key, code, field])
       if (resolve ? !reports.delete(id) : reports.has(id)) return
-      if (!resolve) reports.set(id, { code, nodeKey: key, range: control?.range, stage: 'render', severity: 'error', recovery: 'retry',
-        message: field ? `${code}: ${field}` : code })
+      if (!resolve) {
+        reports.set(id, { code, nodeKey: key, range: control?.range, stage: 'render', severity: 'error', recovery: 'retry', message: field ? `${code}: ${field}` : code })
+      }
       commit()
     }
     const contract = control ? binding(control.node.name).contract : { name: '', content: 'none' as const, props: {} }
@@ -208,7 +223,8 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
     }
     const scope = services.scope(contract, documentId, () => !!current(), issue)
     const ctx: InstanceContext = {
-      call: scope.call, canCall: scope.canCall,
+      call: scope.call,
+      canCall: scope.canCall,
       handle(name, run) {
         if (!current()) return () => {}
         if (!Object.hasOwn(contract.actions ?? {}, name) || actions.has(name)) throw new RangeError('Invalid action registration')
@@ -233,8 +249,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
         if (!isJson(payload) || !matches(events[event], payload)
           || (update && (!accepts(payload) || (node.bind && !writable(node.bind, payload))))) {
           if (!reports.has(id)) {
-            reports.set(id, { code: 'INVALID_EVENT', nodeKey: key, range: control.range, stage: 'state',
-              severity: 'error', recovery: 'keep', message: `事件 ${event} 的值与契约或绑定约束不符` })
+            reports.set(id, { code: 'INVALID_EVENT', nodeKey: key, range: control.range, stage: 'state', severity: 'error', recovery: 'keep', message: `事件 ${event} 的值与契约或绑定约束不符` })
             commit()
           }
           return false
@@ -242,7 +257,10 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
         const resolved = reports.delete(id)
         if (event === 'press' && node.action) {
           const action = route(control)
-          if (!action) { commit(); return false }
+          if (!action) {
+            commit()
+            return false
+          }
           const sequence = ++actionSequence
           const complete = (ok: boolean) => {
             if (sequence === actionSequence && current() && route(control)?.ctx === action.ctx) issue('ACTION_FAILED', event, ok)
@@ -250,7 +268,10 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
           try {
             void Promise.resolve(action.run(action.input)).then(() => complete(true), () => complete(false))
             return true
-          } catch { complete(false); return false }
+          } catch {
+            complete(false)
+            return false
+          }
         }
         if (update) {
           if (node.bind) state[node.bind] = copy(payload)
@@ -272,7 +293,13 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
         if (changed && phase !== 'disposed') commit()
         cleanup.clear()
       },
-      onDispose(fn) { if (disposed) safe(fn); else cleanup.add(fn) }
+      onDispose(fn) {
+        if (disposed) {
+          safe(fn)
+        } else {
+          cleanup.add(fn)
+        }
+      }
     }
     if (control && snapshot.nodes[control.path]?.available && snapshot.nodes[control.path].version === version
       && binding(control.node.name).version === version) {
@@ -315,19 +342,22 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       committedLength = source.length
     } catch {
       const range = { start: committedLength, end: source.length }
-      reports.set('parse-failure', { code: 'PARSE_FAILED', stage: 'parse', range, severity: 'error',
-        recovery: 'text', message: '新增片段解析失败' })
+      reports.set('parse-failure', { code: 'PARSE_FAILED', stage: 'parse', range, severity: 'error', recovery: 'text', message: '新增片段解析失败' })
       ranges = final ? [] : [range]
-      if (final && range.start < range.end) tree = { type: 'root', children: [
-        ...tree.children, { type: 'text', value: source.slice(range.start) }
-      ] }
+      if (final && range.start < range.end) {
+        tree = { type: 'root', children: [
+          ...tree.children, { type: 'text', value: source.slice(range.start) }
+        ] }
+      }
     }
     if (final) source = ''
     commit()
   }
 
   const session: Session = {
-    contracts, binding, connect,
+    contracts,
+    binding,
+    connect,
     append(chunk) {
       if (phase !== 'open') return phase === 'finished' ? 'SESSION_FINISHED' : 'SESSION_DISPOSED'
       if (typeof chunk !== 'string') throw new TypeError('Expected a decoded string')
@@ -336,17 +366,25 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       if (queued) return
       queued = true
       const scheduledAt = inputVersion
-      void Promise.resolve().then(() => { if (queued && scheduledAt === inputVersion) publish(false) })
+      void Promise.resolve().then(() => {
+        if (queued && scheduledAt === inputVersion) {
+          publish(false)
+        }
+      })
     },
     flush() { publish(false) },
     finish() { publish(true) },
     getSnapshot: () => snapshot,
     instances: () => Array.from(live, ([key, ctx]) => ({
-      key, generation: generations.get(key)!, actions: [...(handlers.get(ctx)?.keys() ?? [])]
+      key,
+      generation: generations.get(key)!,
+      actions: [...(handlers.get(ctx)?.keys() ?? [])]
     })),
     subscribe(listener) {
       if (phase !== 'disposed') listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
     setState(key, value) {
       if (!writable(key, value) || equal(state[key], value)) return
@@ -371,5 +409,9 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       listeners.clear()
     }
   }
-  return { session, refresh(bindingsChanged = false) { if (phase !== 'disposed') commit(bindingsChanged) } }
+  return { session, refresh(bindingsChanged = false) {
+    if (phase !== 'disposed') {
+      commit(bindingsChanged)
+    }
+  } }
 }

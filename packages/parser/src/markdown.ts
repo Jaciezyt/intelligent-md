@@ -15,8 +15,7 @@ export function markdown(source: string, start: number, end: number, locations: 
           const pattern = format === 'mdx' ? /(?<!\\)\{[^{}\r\n]*\}/g : /(?<!\\)\{\{[^{}\r\n]*\}\}|(?<![\\:\w]):[a-zA-Z][\w-]*(?:\[[^\]\r\n]*\]|\{[^{}\r\n]*\})/g
           for (const hit of raw.matchAll(pattern)) {
             const at = range.start + hit.index
-            diagnostics.push({ code: 'UNSUPPORTED_SYNTAX', stage: 'parse', recovery: 'text', severity: 'warning',
-              range: { start: at, end: at + hit[0].length }, message: '\u6B63\u6587\u4E2D\u7684\u52A8\u6001\u8868\u8FBE\u5F0F\u4EC5\u4F5C\u4E3A\u6587\u5B57\u5C55\u793A' })
+            diagnostics.push({ code: 'UNSUPPORTED_SYNTAX', stage: 'parse', recovery: 'text', severity: 'warning', range: { start: at, end: at + hit[0].length }, message: '\u6B63\u6587\u4E2D\u7684\u52A8\u6001\u8868\u8FBE\u5F0F\u4EC5\u4F5C\u4E3A\u6587\u5B57\u5C55\u793A' })
           }
           return { type: 'text', value: n.value }
         }
@@ -28,6 +27,7 @@ export function markdown(source: string, start: number, end: number, locations: 
           return { type: n.type, children: n.children.map(convert) }
         case 'heading': return { type: n.type, depth: n.depth, children: n.children.map(convert) }
         case 'link': {
+          // eslint-disable-next-line no-control-regex -- Strip ASCII control chars before URL scheme check.
           const url = n.url.replace(/[\u0000-\u0020]/g, '')
           if (!/^[\\/]{2}/.test(url) && (!/^[^/?#]*:/.test(url) || /^https?:\/\//i.test(url))) {
             return { type: 'link', url: n.url, children: n.children.map(convert) }

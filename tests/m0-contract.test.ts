@@ -1,21 +1,26 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { createCatalog, ContractError, matches, parseLiteral } from '@intelligent-md/core'
-import type { ComponentContract, Shape } from '@intelligent-md/core'
+import { createCatalog, ContractError, matches, parseLiteral, type ComponentContract, type Shape } from '@intelligent-md/core'
 
 const level = { type: 'integer', min: 0, max: 8 } as const
 const reading: Shape = {
-  type: 'object', fields: {
+  type: 'object',
+  fields: {
     name: { type: 'string', minLength: 1, maxLength: 4, required: true },
     mode: { type: 'enum', values: ['near', 'far'] },
-    samples: { type: 'array', items: level, minLength: 1, maxLength: 2, nullable: true },
-  },
+    samples: { type: 'array', items: level, minLength: 1, maxLength: 2, nullable: true }
+  }
 }
 const meter: ComponentContract = {
-  name: 'AirMeter', aliases: ['air-meter', 'gauge'], content: 'none',
+  name: 'AirMeter',
+  aliases: ['air-meter', 'gauge'],
+  content: 'none',
   props: { value: { ...level, default: 0 }, reading },
-  model: { prop: 'value', event: 'change' }, events: { change: level },
-  actions: { apply: reading }, services: ['demo.read'], requires: { actions: { apply: ['demo.read'] } },
+  model: { prop: 'value', event: 'change' },
+  events: { change: level },
+  actions: { apply: reading },
+  services: ['demo.read'],
+  requires: { actions: { apply: ['demo.read'] } }
 }
 
 test('核心：无 DOM，JSON 不接受计算或非有限数，字段可选不等于可空', () => {
@@ -45,7 +50,7 @@ test('注册失败指出声明字段，已有别名、默认值与事件不受�
     [{ props: { action: level } }, 'props.action'],
     [{ props: { windSpeed: level, 'wind-speed': level } }, 'props.wind-speed'],
     [{ actions: { apply: level } }, 'actions.apply'],
-    [{ props: { value: { type: 'array', items: { ...level, default: 0.5 } } } }, 'props.value.items.default'],
+    [{ props: { value: { type: 'array', items: { ...level, default: 0.5 } } } }, 'props.value.items.default']
   ]
   for (const [patch, field] of invalid) {
     assert.throws(() => createCatalog([{ ...meter, ...patch }]),

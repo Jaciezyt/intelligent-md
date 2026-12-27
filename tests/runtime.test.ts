@@ -6,9 +6,12 @@ import { createIntelligentMD, type Registration, type Runtime, type Session } fr
 
 const read = (name: string) => readFileSync(new URL('../docs/plan/examples/' + name, import.meta.url), 'utf8')
 const map: Registration = {
-  component: {}, contract: {
-    content: 'none', props: { place: { type: 'string' }, zoom: { type: 'number', default: 8 } },
-    events: { change: { type: 'number' } }, model: { prop: 'zoom', event: 'change' }
+  component: {},
+  contract: {
+    content: 'none',
+    props: { place: { type: 'string' }, zoom: { type: 'number', default: 8 } },
+    events: { change: { type: 'number' } },
+    model: { prop: 'zoom', event: 'change' }
   },
   actions: { flyTo: { type: 'object', fields: { place: { type: 'string', required: true } } } }
 }
@@ -20,7 +23,9 @@ function open(runtime: Runtime, source = slider, initialState = {}) {
   session.finish()
   return session
 }
-function node(s: Session, index = 0) { return s.getSnapshot().nodes[`root.children[${index}]`] }
+function node(s: Session, index = 0) {
+  return s.getSnapshot().nodes[`root.children[${index}]`]
+}
 function connect(s: Session, index = 0) {
   const { key, version } = node(s, index)
   return s.connect(key, version)
@@ -62,11 +67,13 @@ for (const format of ['mdx', 'mdc'] as const) {
 test('U03/U04: atomic replacement invalidates changed instances only, including stale reconnects', () => {
   const runtime = createIntelligentMD({ components })
   const s = open(runtime, read('hangzhou.mdx'), { zoom: 8 })
-  const old = connect(s, 1), other = connect(s, 2)
+  const old = connect(s, 1)
+  const other = connect(s, 2)
   let disposed = 0
   old.onDispose(() => disposed++)
   assert.ok(old.emit('change', 9))
-  const before = s.getSnapshot(), prev = node(s, 1)
+  const before = s.getSnapshot()
+  const prev = node(s, 1)
   assert.throws(() => runtime.replaceComponents({ ...components, Slider: { component: {}, events: { unknown: 'x' } } }))
   for (const invalid of [NaN, '9', [], [9], 19, -1, undefined]) assert.equal(old.emit('change', invalid), false)
   assert.equal(old.emit('input', 9), false)
@@ -96,7 +103,8 @@ test('contract-only view: no live context, stable identity and resolved diagnost
   const events: DiagnosticEvent[] = []
   const runtime = createIntelligentMD({ components, onDiagnostic: e => events.push(e) })
   const s = open(runtime, read('hangzhou.mdx'), { zoom: 8 })
-  const ctx = connect(s, 2), peer = connect(s, 1)
+  const ctx = connect(s, 2)
+  const peer = connect(s, 1)
   const key = node(s, 2).key
   ctx.report('INVALID_CONVERSION', 'decode:change')
   runtime.replaceComponents({ ...components, Map: { ...map, component: null } })
@@ -115,8 +123,11 @@ test('contract-only view: no live context, stable identity and resolved diagnost
 
 test('same external ID, generation, unmount and disposal are independent', () => {
   const runtime = createIntelligentMD({ components })
-  const a = open(runtime), b = open(runtime)
-  const old = connect(a), fresh = connect(a), other = connect(b)
+  const a = open(runtime)
+  const b = open(runtime)
+  const old = connect(a)
+  const fresh = connect(a)
+  const other = connect(b)
   old.dispose()
   assert.equal(old.emit('change', 7), false)
   assert.ok(fresh.emit('change', 8))
@@ -182,10 +193,15 @@ test('ordinary and invalid actions differ; inline links and nested controls stay
 
 test('F02: throwing host, subscriber, cleanup; render reports deduplicate and resolve by field', () => {
   const events: DiagnosticEvent[] = []
-  const s = open(createIntelligentMD({ components, onDiagnostic(e) { events.push(e); throw Error() } }))
+  const s = open(createIntelligentMD({ components, onDiagnostic(e) {
+    events.push(e)
+    throw Error()
+  } }))
   const ctx = connect(s)
   const revisions: number[] = []
-  s.subscribe(() => { throw Error() })
+  s.subscribe(() => {
+    throw Error()
+  })
   const unsubscribe = s.subscribe(next => {
     revisions.push(next.revision)
     ctx.report('INVALID_CONVERSION', 'encode:value')
@@ -206,7 +222,9 @@ test('F02: throwing host, subscriber, cleanup; render reports deduplicate and re
   assert.deepEqual(events.slice(4).map(e => e.kind), ['resolved', 'resolved'])
   assert.equal(s.getSnapshot().diagnostics.filter(d => d.code === 'INVALID_CONVERSION').length, 1)
   let cleaned = 0
-  fresh.onDispose(() => { throw Error() })
+  fresh.onDispose(() => {
+    throw Error()
+  })
   fresh.onDispose(() => cleaned++)
   s.dispose()
   assert.equal(cleaned, 1)
@@ -217,11 +235,13 @@ test('limits are copied at open, and resolving a pending limit preserves connect
   const limits = { maxPendingLength: 7 }
   const s = runtime.open({ format: 'mdx', documentId: 'limit', limits })
   limits.maxPendingLength = 200
-  s.append(slider + '\n\n<Map place="杭'); s.flush()
+  s.append(slider + '\n\n<Map place="杭')
+  s.flush()
   const ctx = connect(s)
   assert.equal(s.getSnapshot().diagnostics[0].code, 'PENDING_LIMIT')
   assert.equal(Object.keys(s.getSnapshot().nodes).length, 1)
-  s.append('州" bind="zoom" />'); s.finish()
+  s.append('州" bind="zoom" />')
+  s.finish()
   assert.deepEqual(s.getSnapshot().diagnostics, [])
   assert.ok(ctx.emit('change', 9))
   assert.equal(node(s, 1).props.zoom, 9)

@@ -14,7 +14,9 @@ declare module 'mdast' {
 // Inline delimiters cannot span lines. A failed match falls back to Markdown.
 const dollar = 36
 const tokenize: Tokenizer = function (effects, ok, nok) {
-  let escaped = false, length = 0, space = false
+  let escaped = false
+  let length = 0
+  let space = false
   const body: State = code => {
     if (code === null || code < 0) return nok(code)
     if (!escaped && code === dollar) {

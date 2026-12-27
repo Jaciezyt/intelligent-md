@@ -3,15 +3,24 @@ import { endOfValue } from './attributes.ts'
 
 export type Marker = RangeInSource & {
   kind: 'open' | 'close' | 'single' | 'broken' | 'heading' | 'fence' | 'math' | 'unfinishedMath' | 'unsupported'
-  name: string; level: number; raw: string; base: number; pair?: number; unsupported?: RangeInSource
+  name: string;
+  level: number;
+  raw: string;
+  base: number;
+  pair?: number;
+  unsupported?: RangeInSource
 }
 
 // Only unindented lines can introduce a component. Keep offsets in the original
 // string, including both code units of CRLF. Pair markers before recovery so a
 // heading inside a complete container never ends that container early.
 export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLayout: (name: string) => boolean): Marker[] {
-  const markers: Marker[] = [], stack: Marker[] = []
-  let fence = '', fenceStart = 0, previousBlank = true, protectedUntil = 0
+  const markers: Marker[] = []
+  const stack: Marker[] = []
+  let fence = ''
+  let fenceStart = 0
+  let previousBlank = true
+  let protectedUntil = 0
   for (const line of source.matchAll(/[^\r\n]*(?:\r\n?|\n|$)/g)) {
     const start = line.index
     if (start < protectedUntil || start === source.length) continue
@@ -71,7 +80,10 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
             boundary.lastIndex = end
             let candidate: RegExpExecArray | null
             while ((candidate = boundary.exec(source))) {
-              if (!candidate[1] || candidate[1] === closer) { m.end = candidate.index; break }
+              if (!candidate[1] || candidate[1] === closer) {
+                m.end = candidate.index
+                break
+              }
             }
           }
         }
@@ -95,8 +107,10 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
     else if (format === 'mdx' && (/^<\/?[A-Z]/.test(text) || (alias && isLayout(alias[1])))) {
       const close = /^<\/([\w.:-]+)>\s*$/.exec(text)
       const open = /^<([A-Za-z][\w.:-]*)(?=\s|\/|>|$)/.exec(text)
-      if (close) { m.kind = 'close'; m.name = close[1] }
-      else if (open) {
+      if (close) {
+        m.kind = 'close'
+        m.name = close[1]
+      } else if (open) {
         m.name = open[1]
         if (/[.:]/.test(m.name)) m.unsupported = { start, end }
         m.base = start + open[0].length
@@ -112,7 +126,10 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
             protectedUntil = cursor
           } else if (/["'{]/.test(source[cursor])) {
             cursor = endOfValue(source, cursor)
-            if (cursor < 0) { protectedUntil = source.length; break }
+            if (cursor < 0) {
+              protectedUntil = source.length
+              break
+            }
             protectedUntil = cursor
           } else cursor++
         }
@@ -132,7 +149,8 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
               m.pair = markers.length - 1
               continue
             }
-            m.kind = 'unsupported'; m.end = lineEnd
+            m.kind = 'unsupported'
+            m.end = lineEnd
           }
         }
       }
@@ -148,7 +166,9 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
         const stop = endOfValue(source, m.base - 1)
         protectedUntil = stop < 0 ? source.length : stop
         if (stop > 0 && /^[ \t]*(?:\r|\n|$)/.test(source.slice(stop))) {
-          m.kind = 'open'; m.end = stop; m.raw = source.slice(m.base, stop - 1)
+          m.kind = 'open'
+          m.end = stop
+          m.raw = source.slice(m.base, stop - 1)
         }
       }
     } else if (format === 'mdx' && /^(?:import\s|export\s|\{)/.test(text)) m.kind = 'unsupported'
@@ -167,7 +187,10 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
           let next: RegExpExecArray | null
           while ((next = spans.exec(source))) {
             if (!next[0].startsWith('`')) break
-            if (next[0].length === width) { protectedUntil = spans.lastIndex; break }
+            if (next[0].length === width) {
+              protectedUntil = spans.lastIndex
+              break
+            }
           }
           // Until a blank line or EOF, a later backtick may turn the next
           // line into inline code. Do not expose provisional tags to views.

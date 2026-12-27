@@ -59,4 +59,8 @@ async function run() {
     } finally { await browser.close() }
   } finally { await server.close() }
 }
-try { await run() } finally { await rm(outDir, { recursive: true, force: true }) }
+try {
+  await run()
+} finally {
+  await rm(outDir, { recursive: true, force: true })
+}

@@ -62,8 +62,7 @@ export function indexControls(result: ParseResult, prefix: string, binding: (nam
       if (contract.content === 'inline' && node.children.length) {
         const [first] = node.children
         if (node.children.length !== 1 || first.type !== 'paragraph' || !first.children.every(inline)) {
-          result.diagnostics.push({ code: 'INVALID_CONTENT', nodeKey: key, stage: 'validate', severity: 'error',
-            range, recovery: 'text', message: '仅支持单段非交互行内内容' })
+          result.diagnostics.push({ code: 'INVALID_CONTENT', nodeKey: key, stage: 'validate', severity: 'error', range, recovery: 'text', message: '仅支持单段非交互行内内容' })
         }
       }
     })
@@ -79,16 +78,14 @@ export function project(control: Control, binding: Binding, state: Record<string
   const bind = node.bind
   let available = component !== null
   if (!available) {
-    issues.set(key, { nodeKey: key, range: control.range, code: 'UNAVAILABLE_COMPONENT', stage: 'validate', severity: 'warning',
-      recovery: 'text', message: `${node.name} 没有视图实现` })
+    issues.set(key, { nodeKey: key, range: control.range, code: 'UNAVAILABLE_COMPONENT', stage: 'validate', severity: 'warning', recovery: 'text', message: `${node.name} 没有视图实现` })
   }
   if (model && bind && Object.hasOwn(state, bind)) props[model.prop] = state[bind]
   if (available && (bind || model)) {
     const value = model && props[model.prop]
     if (value === undefined || !accepts(value)) {
       available = false
-      issues.set(key, { nodeKey: key, range: control.range, code: 'INVALID_BINDING', stage: 'state', severity: 'error',
-        recovery: 'disable', message: `${node.name} 无法表示当前值` })
+      issues.set(key, { nodeKey: key, range: control.range, code: 'INVALID_BINDING', stage: 'state', severity: 'error', recovery: 'disable', message: `${node.name} 无法表示当前值` })
     } else if (bind) state[bind] = value
   }
   return { key, version, available, props, disabled: disabled || !available }

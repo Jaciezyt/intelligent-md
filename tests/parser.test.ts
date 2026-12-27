@@ -7,7 +7,9 @@ import { parse } from '@intelligent-md/parser'
 const read = (name: string) => readFileSync(new URL('../docs/plan/examples/' + name, import.meta.url), 'utf8')
 const expected = JSON.parse(read('hangzhou.tree.json'))
 const recovery: Array<{
-  id: string; mdx: string | string[]; mdc: string | string[]
+  id: string;
+  mdx: string | string[];
+  mdc: string | string[]
   expect: { diagnostic: string | null; textInOrder?: string[]; topLevelHeading?: string; codeContains?: string; disabledLabel?: string }
 }> = JSON.parse(read('recovery.json'))
 const number: Shape = { type: 'number' }
@@ -44,7 +46,7 @@ test('mdc: min and :min conflict in either order at the second attribute', () =>
     assert.equal(source.slice(start, end), second)
     assert.deepEqual(tree.children, [
       { type: 'text', value: block },
-      { type: 'paragraph', children: [{ type: 'text', value: '后文' }] },
+      { type: 'paragraph', children: [{ type: 'text', value: '后文' }] }
     ])
   }
 })
@@ -84,38 +86,40 @@ for (const format of ['mdx', 'mdc'] as const) {
     const r = ranges.get('root.children[1].props.min')!
     assert.equal(source.slice(r.start, r.end), mdx ? 'min={0}' : ':min="0"')
   })
-  for (const row of recovery) test(`${format}: ${row.id} (parser assertions only)`, () => {
-    const chunks = row[format]
-    const source = typeof chunks === 'string' ? chunks : chunks.join('')
-    if (Array.isArray(chunks)) {
-      const preview = run(chunks[0], false)
-      assert.deepEqual(preview.diagnostics, [])
-      assert.equal(preview.pending.length, 1)
-      assert.ok(!preview.tree.children.some(n => n.type === 'component'))
-    }
-    const { tree: { children }, diagnostics, pending } = run(source)
-    assert.deepEqual(pending, [])
-    assert.deepEqual(diagnostics.map(d => d.code), row.expect.diagnostic ? [row.expect.diagnostic] : [])
-    for (const { range } of diagnostics) assert.ok(range && source.slice(range.start, range.end))
-    const text = visible(children)
-    let pos = 0
-    for (const part of row.expect.textInOrder ?? []) {
-      const i = text.indexOf(part, pos)
-      assert.ok(i >= pos, part)
-      pos = i + part.length
-    }
-    if (row.expect.topLevelHeading) {
-      assert.ok(children.some(n => n.type === 'heading' && n.depth === 2 && visible(n.children) === row.expect.topLevelHeading))
-      assert.deepEqual(children.at(-1), { type: 'paragraph', children: [{ type: 'text', value: '游湖。' }] })
-    }
-    if (row.expect.codeContains) assert.ok(children.some(n => n.type === 'code' && n.value.includes(row.expect.codeContains!)))
-    if (row.expect.disabledLabel) assert.ok(children.some(n => n.type === 'component' && !n.action && visible(n.children) === row.expect.disabledLabel))
-    if (row.id === 'missing-end') assert.equal(diagnostics[0].range?.start, source.indexOf(mdx ? '<Card>' : '::card'))
-    const components = children.filter(n => n.type === 'component')
-    if (['unknown-wrapper', 'code-only', 'missing-end'].includes(row.id)) assert.equal(components.length, 0)
-    if (row.id === 'duplicate-id') assert.deepEqual(components, [{ type: 'component', name: 'Map', id: 'travel-map', bind: 'zoom', props: {}, children: [] }])
-    if (row.id === 'split-place') assert.deepEqual(components, [expected.children[2]])
-  })
+  for (const row of recovery) {
+    test(`${format}: ${row.id} (parser assertions only)`, () => {
+      const chunks = row[format]
+      const source = typeof chunks === 'string' ? chunks : chunks.join('')
+      if (Array.isArray(chunks)) {
+        const preview = run(chunks[0], false)
+        assert.deepEqual(preview.diagnostics, [])
+        assert.equal(preview.pending.length, 1)
+        assert.ok(!preview.tree.children.some(n => n.type === 'component'))
+      }
+      const { tree: { children }, diagnostics, pending } = run(source)
+      assert.deepEqual(pending, [])
+      assert.deepEqual(diagnostics.map(d => d.code), row.expect.diagnostic ? [row.expect.diagnostic] : [])
+      for (const { range } of diagnostics) assert.ok(range && source.slice(range.start, range.end))
+      const text = visible(children)
+      let pos = 0
+      for (const part of row.expect.textInOrder ?? []) {
+        const i = text.indexOf(part, pos)
+        assert.ok(i >= pos, part)
+        pos = i + part.length
+      }
+      if (row.expect.topLevelHeading) {
+        assert.ok(children.some(n => n.type === 'heading' && n.depth === 2 && visible(n.children) === row.expect.topLevelHeading))
+        assert.deepEqual(children.at(-1), { type: 'paragraph', children: [{ type: 'text', value: '游湖。' }] })
+      }
+      if (row.expect.codeContains) assert.ok(children.some(n => n.type === 'code' && n.value.includes(row.expect.codeContains!)))
+      if (row.expect.disabledLabel) assert.ok(children.some(n => n.type === 'component' && !n.action && visible(n.children) === row.expect.disabledLabel))
+      if (row.id === 'missing-end') assert.equal(diagnostics[0].range?.start, source.indexOf(mdx ? '<Card>' : '::card'))
+      const components = children.filter(n => n.type === 'component')
+      if (['unknown-wrapper', 'code-only', 'missing-end'].includes(row.id)) assert.equal(components.length, 0)
+      if (row.id === 'duplicate-id') assert.deepEqual(components, [{ type: 'component', name: 'Map', id: 'travel-map', bind: 'zoom', props: {}, children: [] }])
+      if (row.id === 'split-place') assert.deepEqual(components, [expected.children[2]])
+    })
+  }
   test(`${format}: nested blocks and a real heading inside a closed card`, () => {
     const source = mdx ? '<Card title="行程">\n\n第一站 **西湖**\n\n<Slider bind="zoom" min={0} max={18} />\n\n## 结束\n</Card>'
       : '::card{title="行程"}\n\n第一站 **西湖**\n\n:::slider{bind="zoom" :min="0" :max="18"}\n:::\n\n## 结束\n::'
@@ -162,7 +166,8 @@ for (const format of ['mdx', 'mdc'] as const) {
   })
   test(`${format}: default recovery, required fields and disabling only the action`, () => {
     const fieldCatalog: ComponentContract[] = [...catalog, { name: 'Box', content: 'blocks', props: {
-      label: { type: 'string', required: true }, count: { type: 'integer', default: 1 }
+      label: { type: 'string', required: true },
+      count: { type: 'integer', default: 1 }
     } }]
     const source = mdx
       ? '<Box label="ok" count={false} />\n\n<Box />\n\n<Button action="bad">可读</Button>\n\n## 后文'

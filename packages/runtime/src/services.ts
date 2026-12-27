@@ -35,7 +35,11 @@ export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActi
   let active = 0
   function allows(contract: ComponentContract, doc: string, name: string) {
     if (!contract.services?.includes(name) || !table.has(name)) return false
-    try { return !authorize || authorize(name, contract.name, doc) === true } catch { return false }
+    try {
+      return !authorize || authorize(name, contract.name, doc) === true
+    } catch {
+      return false
+    }
   }
   const requests = new Map<() => void, () => boolean>()
   function refresh() {
@@ -47,7 +51,10 @@ export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActi
     const canCall = (name: string) => current() && allows(contract, doc, name)
     async function call(name: string, input: Json, { signal, group = name, output }: { signal: Signal; group?: string; output?: Shape }): Promise<Json> {
       const service = table.get(name)
-      const fail = (code: ServiceCode): never => { report(code, group); throw new Error(code) }
+      const fail = (code: ServiceCode): never => {
+        report(code, group)
+        throw new Error(code)
+      }
       if (!current() || signal.aborted) throw new Error('CANCELLED')
       if (!service || !canCall(name)) return fail('SERVICE_DENIED')
       const typed = typeof service !== 'function' ? service : undefined
@@ -56,7 +63,9 @@ export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActi
       if (active >= maxActive) return fail('SERVICE_DENIED')
       const controller = new host.AbortController()
       let rejectRequest!: (error: Error) => void
-      const stopped = new Promise<never>((_, reject) => { rejectRequest = reject })
+      const stopped = new Promise<never>((_, reject) => {
+        rejectRequest = reject
+      })
       let timeout = false
       const release = () => {
         requests.delete(cancel)
@@ -71,7 +80,10 @@ export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActi
         rejectRequest(new Error('CANCELLED'))
         controller.abort()
       }
-      const timer = host.setTimeout(() => { timeout = true; cancel() }, timeoutMs)
+      const timer = host.setTimeout(() => {
+        timeout = true
+        cancel()
+      }, timeoutMs)
       signal.addEventListener('abort', cancel)
       groups.set(group, cancel)
       requests.set(cancel, () => canCall(name))
@@ -88,7 +100,9 @@ export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActi
         report('SERVICE_FAILED', group, true)
         return result
       } catch (error) {
-        if (!current() || (controller.signal.aborted && (!timeout || groups.has(group)))) throw new Error('CANCELLED')
+        if (!current() || (controller.signal.aborted && (!timeout || groups.has(group)))) {
+          throw new Error('CANCELLED', { cause: error })
+        }
         const code = error instanceof Error ? error.message : ''
         const allowed = code.length <= 64 && code !== 'ACTION_FAILED' && serviceErrorCode.test(code)
         return fail(timeout ? 'SERVICE_TIMEOUT' : allowed ? code : 'SERVICE_FAILED')
@@ -96,7 +110,9 @@ export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActi
         if (groups.get(group) === cancel) release()
       }
     }
-    return { canCall, call, close() { for (const cancel of groups.values()) cancel() } }
+    return { canCall, call, close() {
+      for (const cancel of groups.values()) cancel()
+    } }
   }
   return { allows, refresh, scope, active: () => active }
 }

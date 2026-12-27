@@ -12,10 +12,12 @@
     "build:playground": "vite build playground --outDir ../node_modules/.m1-preview --emptyOutDir",
     "preview": "vite preview playground --outDir ../node_modules/.m1-preview",
     "typecheck": "tsc -p tsconfig.packages.json && tsc --noEmit && tsc -p tsconfig.web.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/web/*.test.ts",
     "test:browser": "node --experimental-strip-types --test --test-concurrency=1 tests/web/*.browser.ts",
     "benchmark": "node --experimental-strip-types tests/web/benchmark/run.ts",
-    "check": "pnpm run typecheck && pnpm test"
+    "check": "pnpm run typecheck && pnpm run lint && pnpm test"
   },
   "dependencies": {
     "@intelligent-md/core": "workspace:*",
@@ -24,20 +26,25 @@
     "mdast-util-from-markdown": "2.1.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@intelligent-md/components": "workspace:*",
     "@intelligent-md/function-plot": "workspace:*",
     "@intelligent-md/map": "workspace:*",
     "@intelligent-md/vue": "workspace:*",
+    "@stylistic/eslint-plugin": "^6.1.1",
     "@types/jsdom": "21.1.7",
     "@types/leaflet": "1.9.21",
     "@types/mdast": "4.0.4",
     "@types/node": "22.18.12",
     "element-plus": "2.14.10",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "jsdom": "26.1.0",
     "leaflet": "1.9.4",
     "playwright": "1.57.0",
     "reka-ui": "2.13.1",
     "typescript": "5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vite": "7.3.8",
     "vue": "3.5.48"
   }

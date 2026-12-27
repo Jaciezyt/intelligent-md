@@ -32,7 +32,8 @@ test('P04: public entries load and dispatch with browser packages unavailable', 
   } })
   assert.deepEqual(custom.contracts.map(c => c.name), ['FunctionPlot', 'Map'])
   const runtime = createIntelligentMD({ components: { Slider: {}, Button: {}, Map: {
-    component: {}, contract: { content: 'none', props: { place: { type: 'string' } } },
+    component: {},
+    contract: { content: 'none', props: { place: { type: 'string' } } },
     actions: { flyTo: { type: 'object', fields: { place: { type: 'string' } } } }
   } } })
   for (const format of ['mdx', 'mdc'] as const) {
@@ -40,7 +41,8 @@ test('P04: public entries load and dispatch with browser packages unavailable', 
     const expected = JSON.parse(readFileSync(new URL('../docs/plan/examples/hangzhou.tree.json', import.meta.url), 'utf8'))
     assert.deepEqual(parse({ source, format, final: true, catalog: runtime.contracts }).tree, expected)
     const session = runtime.open({ format, documentId: 'headless', initialState: { zoom: 8 } })
-    session.append(source); session.finish()
+    session.append(source)
+    session.finish()
     const info = Object.values(session.getSnapshot().nodes)[0]
     assert.equal(session.connect(info.key, info.version).emit('change', 9), true)
     assert.equal(session.getSnapshot().state.zoom, 9)

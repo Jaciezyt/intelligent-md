@@ -1,9 +1,20 @@
-import { isKey, isObject, kebab, matches, parseLiteral } from '@intelligent-md/core'
-import type { ComponentContract, ComponentNode, Diagnostic, Json, RangeInSource } from '@intelligent-md/core'
+import {
+  isKey,
+  isObject,
+  kebab,
+  matches,
+  parseLiteral,
+  type ComponentContract,
+  type ComponentNode,
+  type Diagnostic,
+  type Json,
+  type RangeInSource
+} from '@intelligent-md/core'
 
 // Scan quoted delimiters and nested braces without interpreting their contents.
 export function endOfValue(text: string, start: number): number {
-  let depth = 0, quote = ''
+  let depth = 0
+  let quote = ''
   for (let i = start; i < text.length; i++) {
     const ch = text[i]
     if (quote) {
@@ -42,7 +53,9 @@ export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', con
     props.set(key, key)
     props.set(kebab(key), key)
   }
-  let offset = 0, valid = true, disable = false
+  let offset = 0
+  let valid = true
+  let disable = false
   const reserved = ['id', 'bind', 'action', 'args']
   while (offset < raw.length) {
     offset += /^\s*/.exec(raw.slice(offset))![0].length
@@ -100,8 +113,12 @@ export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', con
     const json = !!(brace || (match[1] && !plain) || inferred)
     const normalized = shape ? normalizeMath(value, json) : value
     let v: Json
-    try { v = json ? parseLiteral(normalized) : normalized }
-    catch { error('INVALID_LITERAL', end, '仅支持 JSON 字面量'); continue }
+    try {
+      v = json ? parseLiteral(normalized) : normalized
+    } catch {
+      error('INVALID_LITERAL', end, '仅支持 JSON 字面量')
+      continue
+    }
     if (key === 'id' || key === 'bind') {
       if (typeof v === 'string' && isKey(v)) node[key] = v
       else error('INVALID_PROP', end, `${key} 需要单段键`)
@@ -117,11 +134,13 @@ export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', con
       node.props[key] = v
       const syntax = bare || inferred || plain
       if (syntax || normalized !== value) {
-        diagnostics.push({ code: 'RECOVERED_PROP', stage: 'parse', severity: 'warning', recovery: 'keep',
-          message: '已按契约修复 ' + key + ' 的' + (syntax ? '属性格式' : '公式格式'), range: fields.get(path) })
+        diagnostics.push({ code: 'RECOVERED_PROP', stage: 'parse', severity: 'warning', recovery: 'keep', message: '已按契约修复 ' + key + ' 的' + (syntax ? '属性格式' : '公式格式'), range: fields.get(path) })
       }
     }
   }
-  if (disable) { delete node.action; delete node.args }
+  if (disable) {
+    delete node.action
+    delete node.args
+  }
   return valid
 }

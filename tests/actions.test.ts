@@ -26,8 +26,11 @@ test('A01: delayed chart, duplicate id, local validation, stale generation and d
     button('c.highlight', 0), button('b.highlight', 10)].join('\n\n'))
   session.finish()
   const hits: string[] = []
-  const a = connect(session, 1), b = connect(session, 2)
-  a.handle('highlight', () => { hits.push('a') })
+  const a = connect(session, 1)
+  const b = connect(session, 2)
+  a.handle('highlight', () => {
+    hits.push('a')
+  })
   assert.equal(press(), false)
   const stop = b.handle('highlight', input => {
     if ((input as { index: number }).index >= 3) throw new RangeError()
@@ -40,16 +43,26 @@ test('A01: delayed chart, duplicate id, local validation, stale generation and d
   assert.deepEqual(hits, ['b'])
   const codes = session.getSnapshot().diagnostics.map(d => d.code)
   for (const code of ['DUPLICATE_ID', 'INVALID_ACTION', 'UNKNOWN_TARGET', 'ACTION_FAILED']) assert.ok(codes.includes(code), code)
-  stop(); stop()
+  stop()
+  stop()
   assert.equal(press(), false)
   let released = 0
-  b.onDispose(() => { released++ })
-  b.onDispose(() => { throw new Error() })
+  b.onDispose(() => {
+    released++
+  })
+  b.onDispose(() => {
+    throw new Error()
+  })
   connect(session, 2)
-  b.onDispose(() => { released++ })
-  b.handle('highlight', () => { hits.push('stale') })
+  b.onDispose(() => {
+    released++
+  })
+  b.handle('highlight', () => {
+    hits.push('stale')
+  })
   assert.equal(press(), false)
-  session.dispose(); session.dispose()
+  session.dispose()
+  session.dispose()
   assert.equal(released, 2)
 })
 
@@ -59,19 +72,22 @@ for (const typed of [true, false]) {
     const run = (_: Json, { signal }: { signal: AbortSignal }) => new Promise<Json>(resolve => calls.push({ signal, resolve }))
     const services = { geocode: typed ? { input: placeInput, output: point, run } : run }
     const signal = new AbortController().signal
-    const input = { place: '杭州' }, location = { lat: 30, lng: 120 }
+    const input = { place: '杭州' }
+    const location = { lat: 30, lng: 120 }
     for (const mode of ['undeclared', 'missing', 'denied']) {
-      const runtime = createIntelligentMD({ components: { Map: mode === 'undeclared' ? { component: 'map', contract: map.contract } : map },
-        services: mode === 'missing' ? {} : services, authorize: () => mode !== 'denied' })
+      const runtime = createIntelligentMD({ components: { Map: mode === 'undeclared' ? { component: 'map', contract: map.contract } : map }, services: mode === 'missing' ? {} : services, authorize: () => mode !== 'denied' })
       const session = runtime.open(options)
-      session.append('<Map id="a" />'); session.finish()
+      session.append('<Map id="a" />')
+      session.finish()
       await assert.rejects(connect(session, 0).call('geocode', input, { signal }), /SERVICE_DENIED/)
       session.dispose()
     }
     const runtime = createIntelligentMD({ components: { Map: map }, services })
     const session = runtime.open(options)
-    session.append('<Map id="a" />\n\n<Map id="b" />'); session.finish()
-    const a = connect(session, 0), b = connect(session, 1)
+    session.append('<Map id="a" />\n\n<Map id="b" />')
+    session.finish()
+    const a = connect(session, 0)
+    const b = connect(session, 1)
     if (typed) await assert.rejects(a.call('geocode', { place: '' }, { signal }), /INVALID_INPUT/)
     assert.equal(calls.length, 0)
     const commits: Json[] = []
@@ -83,14 +99,18 @@ for (const typed of [true, false]) {
     await old
     assert.equal(runtime.activeRequests(), 2)
     assert.deepEqual(calls.map(c => c.signal.aborted), [true, false, false])
-    calls[1].resolve(location); await newest
+    calls[1].resolve(location)
+    await newest
     calls[0].resolve(null)
     assert.deepEqual(commits, [location])
     const abort = new AbortController()
     const manual = assert.rejects(a.call('geocode', input, { signal: abort.signal }), /CANCELLED/)
-    await Promise.resolve(); abort.abort(); await manual
+    await Promise.resolve()
+    abort.abort()
+    await manual
     assert.equal(calls[3].signal.aborted, true)
-    session.dispose(); await late
+    session.dispose()
+    await late
     assert.equal(calls[2].signal.aborted, true)
     calls[2].resolve(location)
     assert.equal(runtime.activeRequests(), 0)
@@ -104,7 +124,8 @@ test('timeout settles even for a non-cooperating provider; invalid output never 
     geocode: { input: placeInput, output: point, run: () => ++n === 1 ? new Promise<Json>(() => {}) : { lat: 91, lng: 0 } }
   } })
   const session = runtime.open(options)
-  session.append('<Map />'); session.finish()
+  session.append('<Map />')
+  session.finish()
   const ctx = connect(session, 0)
   const query = () => ctx.call('geocode', { place: '杭州' }, new AbortController())
   await assert.rejects(query(), /SERVICE_TIMEOUT/)
@@ -115,16 +136,21 @@ test('timeout settles even for a non-cooperating provider; invalid output never 
 })
 
 test('permissions refresh aborts in-flight work and restores only user-initiated actions', async () => {
-  let allowed = true, hits = 0
-  const runtime = createIntelligentMD({ components: { Map: map, Button: 'button' }, maxActive: 1,
-    services: { geocode: () => new Promise<Json>(() => { hits++ }) }, authorize: () => allowed })
+  let allowed = true
+  let hits = 0
+  const runtime = createIntelligentMD({ components: { Map: map, Button: 'button' }, maxActive: 1, services: { geocode: () => new Promise<Json>(() => {
+    hits++
+  }) }, authorize: () => allowed })
   const session = runtime.open(options)
   session.append('<Button action="m.flyTo" args={{"place":"杭州"}}>\n定位\n</Button>\n\n<Map id="m" place="杭州" />')
   session.finish()
-  const button = connect(session, 0), target = connect(session, 1)
+  const button = connect(session, 0)
+  const target = connect(session, 1)
   const press = () => button.emit('press', {})
   let attempts = 0
-  target.handle('flyTo', () => { attempts++ })
+  target.handle('flyTo', () => {
+    attempts++
+  })
   const request = (group: string) => target.call('geocode', { place: '杭州' }, { signal: new AbortController().signal, group })
   const pending = assert.rejects(request('location'), /CANCELLED/)
   await assert.rejects(request('other'), /SERVICE_DENIED/)

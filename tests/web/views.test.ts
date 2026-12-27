@@ -18,7 +18,10 @@ const guard = registerHooks({
     return next(specifier, context)
   }
 })
-after(() => { guard.deregister(); window.close() })
+after(() => {
+  guard.deregister()
+  window.close()
+})
 const { createApp, defineComponent, h, nextTick, ref, shallowRef } = await import('vue')
 const { IntelligentMarkdown, useComponents } = await import('@intelligent-md/vue')
 const { functionPlotView } = await import('@intelligent-md/function-plot/view')
@@ -41,7 +44,10 @@ function mount(t: TestContext, runtime: Runtime, source: string) {
   const root = document.createElement('div')
   const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
   app.mount(root)
-  t.after(() => { app.unmount(); session.dispose() })
+  t.after(() => {
+    app.unmount()
+    session.dispose()
+  })
   return { root, session }
 }
 
@@ -52,21 +58,25 @@ test('a missing host control is identified before registering a document tag', (
 
 test('FunctionPlot composes host controls, preserving local values, mappings and the public schema', async t => {
   const Plot = defineComponent({
-    inheritAttrs: false, emits: ['pick'],
+    inheritAttrs: false,
+    emits: ['pick'],
     setup: (_, { attrs, emit }) => () => h('output', { class: 'host-plot', onClick: () => emit('pick', 2) },
       JSON.stringify([attrs.cursor, attrs.values, attrs.series]))
   })
   let input: unknown = null
   const Slider = defineComponent({
-    inheritAttrs: false, emits: ['update:modelValue'],
+    inheritAttrs: false,
+    emits: ['update:modelValue'],
     setup: (_, { attrs, emit }) => () => h('button', {
-      class: 'host-slider', onClick: () => emit('update:modelValue', input)
+      class: 'host-slider',
+      onClick: () => emit('update:modelValue', input)
     }, attrs.label + ' ' + JSON.stringify(attrs.modelValue))
   })
   const FunctionPlot = functionPlotView({
-    Text, Button, Plot: { component: Plot, props: { curves: 'series' }, events: { cursorChange: 'pick' } },
-    Slider: { component: Slider, props: { value: 'modelValue' }, events: { change: 'update:modelValue' },
-      encode: { value: (n: number) => [n], step: (n: number) => n.toString() }, decode: { change: (a: number[]) => a[0] } }
+    Text,
+    Button,
+    Plot: { component: Plot, props: { curves: 'series' }, events: { cursorChange: 'pick' } },
+    Slider: { component: Slider, props: { value: 'modelValue' }, events: { change: 'update:modelValue' }, encode: { value: (n: number) => [n], step: (n: number) => n.toString() }, decode: { change: (a: number[]) => a[0] } }
   })
   const runtime = createIntelligentMD({ layouts: false, components: { FunctionPlot } })
   const prompt = runtime.generatePrompt({ format: 'mdx' })
@@ -105,18 +115,29 @@ test('Map uses the host canvas, status and buttons, dropping stale ready notific
   const MapCanvas = defineComponent({
     inheritAttrs: false,
     setup(_, { attrs }) {
-      attempts.push({ signal: attrs.signal as AbortSignal, ready: attrs.onLoaded as typeof attempts[number]['ready'],
-        fail: attrs.onFailure as () => void })
+      attempts.push({ signal: attrs.signal as AbortSignal, ready: attrs.onLoaded as typeof attempts[number]['ready'], fail: attrs.onFailure as () => void })
       return () => h('div', { class: 'host-canvas' }, String(attrs.level))
     }
   })
   const Map = mapView({ Button, Text, MapCanvas: { component: MapCanvas, props: { zoom: 'level' }, events: { ready: 'loaded' } } })
   const runtime = createIntelligentMD({ components: { Map }, services: { geocode: () => ({ lat: 30, lng: 120 }) } })
   const { root, session } = mount(t, runtime, '<Map place="杭州" bind="zoom" id="trip" />')
-  let zoom = 1, notify = () => {}, pans = 0, listeners = 0
+  let zoom = 1
+  let notify = () => {}
+  let pans = 0
+  let listeners = 0
   const controller: MapController = {
-    getZoom: () => zoom, setZoom(n) { zoom = n }, panTo() { pans++ }, fitBounds() {},
-    onZoomEnd(fn) { notify = fn; listeners++; return () => { listeners-- } }
+    getZoom: () => zoom,
+    setZoom(n) { zoom = n },
+    panTo() { pans++ },
+    fitBounds() {},
+    onZoomEnd(fn) {
+      notify = fn
+      listeners++
+      return () => {
+        listeners--
+      }
+    }
   }
   attempts[0].fail()
   await nextTick()
@@ -154,81 +175,88 @@ test('Map uses the host canvas, status and buttons, dropping stale ready notific
   assert.equal(attempts[2].signal.aborted, true)
 })
 
-for (const format of ['mdx', 'mdc'] as const) test(format + ' custom Vue views share mapped controls and layouts without registering private UI', async t => {
-  const sends: Array<(payload: unknown) => void> = []
-  function slider(label: string) {
-    return {
-      component: defineComponent({
-        inheritAttrs: false,
-        setup(_, { attrs }) {
-          sends.push(attrs['onUpdate:current'] as (value: unknown) => void)
-          return () => h('output', label + JSON.stringify(attrs.current))
-        }
-      }),
-      props: { value: 'current' }, events: { change: 'update:current' },
-      encode: { value: (n: number) => [n] },
-      decode: { change: (xs: number[]) => xs[0] }
+for (const format of ['mdx', 'mdc'] as const) {
+  test(format + ' custom Vue views share mapped controls and layouts without registering private UI', async t => {
+    const sends: Array<(payload: unknown) => void> = []
+    function slider(label: string) {
+      return {
+        component: defineComponent({
+          inheritAttrs: false,
+          setup(_, { attrs }) {
+            sends.push(attrs['onUpdate:current'] as (value: unknown) => void)
+            return () => h('output', label + JSON.stringify(attrs.current))
+          }
+        }),
+        props: { value: 'current' },
+        events: { change: 'update:current' },
+        encode: { value: (n: number) => [n] },
+        decode: { change: (xs: number[]) => xs[0] }
+      }
     }
-  }
-  let mounts = 0
-  const Panel = defineComponent({
-    setup() {
-      mounts++
-      const { Stack, Row, Grid, Box, Spacer, Divider, Text, Slider, Button } = useComponents()
-      const count = ref(1)
-      return () => h(Stack, null, () => [
-        h(Row, { justify: 'between' }, () => [
-          h(Text, null, () => '共 ' + count.value), h(Spacer), h(Button, { onPress: () => { count.value = 1 } }, () => '复位')
-        ]),
-        h(Divider),
-        h(Grid, { columns: 2, gap: 'xs' }, () => h(Box, { padding: 'sm' }, () => h(Slider, {
-          modelValue: count.value, 'onUpdate:modelValue': (n: number) => { count.value = n }
-        })))
-      ])
-    }
+    let mounts = 0
+    const Panel = defineComponent({
+      setup() {
+        mounts++
+        const { Stack, Row, Grid, Box, Spacer, Divider, Text, Slider, Button } = useComponents()
+        const count = ref(1)
+        return () => h(Stack, null, () => [
+          h(Row, { justify: 'between' }, () => [
+            h(Text, null, () => '共 ' + count.value), h(Spacer), h(Button, { onPress: () => { count.value = 1 } }, () => '复位')
+          ]),
+          h(Divider),
+          h(Grid, { columns: 2, gap: 'xs' }, () => h(Box, { padding: 'sm' }, () => h(Slider, {
+            modelValue: count.value,
+            'onUpdate:modelValue': (n: number) => { count.value = n }
+          })))
+        ])
+      }
+    })
+    const components = { Panel: { component: Panel, contract: { content: 'none', props: {} } }, Slider: slider('A'), Button } as const
+    const runtime = createIntelligentMD({ components })
+    const session = runtime.open({ format, documentId: 'panel' })
+    const root = document.createElement('div')
+    const ui = shallowRef({ Text: 'strong' })
+    const app = createApp({ render: () => h(IntelligentMarkdown, { session, ui: ui.value }) })
+    t.after(() => {
+      app.unmount()
+      session.dispose()
+    })
+    session.append(format === 'mdx' ? '<Panel />' : '::panel\n::')
+    session.finish()
+    app.mount(root)
+    const prompt = runtime.generatePrompt({ format })
+    assert.doesNotMatch(prompt, /"text"|"Text"|current|strong|onPress/)
+    assert.equal(session.instances().length, 1)
+    assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Stack]')?.style.gap, '1rem')
+    assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Row]')?.style.justifyContent, 'space-between')
+    assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Grid]')?.style.gap, '0.25rem')
+    assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Box]')?.style.padding, '0.5rem')
+    assert.equal(root.querySelector('[data-imd-component=Spacer]')?.getAttribute('aria-hidden'), 'true')
+    assert.ok(root.querySelector('hr'))
+    assert.equal(root.querySelector('strong')?.textContent, '共 1')
+    assert.equal(root.querySelector('output')?.textContent, 'A[1]')
+    sends[0]([4])
+    await nextTick()
+    assert.equal(root.querySelector('output')?.textContent, 'A[4]')
+    const reset = root.querySelector('button')!
+    runtime.replaceComponents({ ...components, Slider: slider('B') })
+    sends[0]([7])
+    await nextTick()
+    assert.equal(root.querySelector('output')?.textContent, 'B[4]')
+    assert.equal(root.querySelector('button'), reset)
+    sends[1]([6])
+    ui.value = { Text: 'em' }
+    await nextTick()
+    assert.equal(root.querySelector('em')?.textContent, '共 6')
+    reset.click()
+    await nextTick()
+    assert.equal(root.querySelector('output')?.textContent, 'B[1]')
+    assert.equal(mounts, 1)
+    assert.deepEqual(session.getSnapshot().state, {})
+    assert.deepEqual(session.getSnapshot().diagnostics, [])
+    assert.equal(runtime.generatePrompt({ format }), prompt)
   })
-  const components = { Panel: { component: Panel, contract: { content: 'none', props: {} } }, Slider: slider('A'), Button } as const
-  const runtime = createIntelligentMD({ components })
-  const session = runtime.open({ format, documentId: 'panel' })
-  const root = document.createElement('div')
-  const ui = shallowRef({ Text: 'strong' })
-  const app = createApp({ render: () => h(IntelligentMarkdown, { session, ui: ui.value }) })
-  t.after(() => { app.unmount(); session.dispose() })
-  session.append(format === 'mdx' ? '<Panel />' : '::panel\n::')
-  session.finish()
-  app.mount(root)
-  const prompt = runtime.generatePrompt({ format })
-  assert.doesNotMatch(prompt, /"text"|"Text"|current|strong|onPress/)
-  assert.equal(session.instances().length, 1)
-  assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Stack]')?.style.gap, '1rem')
-  assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Row]')?.style.justifyContent, 'space-between')
-  assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Grid]')?.style.gap, '0.25rem')
-  assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Box]')?.style.padding, '0.5rem')
-  assert.equal(root.querySelector('[data-imd-component=Spacer]')?.getAttribute('aria-hidden'), 'true')
-  assert.ok(root.querySelector('hr'))
-  assert.equal(root.querySelector('strong')?.textContent, '共 1')
-  assert.equal(root.querySelector('output')?.textContent, 'A[1]')
-  sends[0]([4])
-  await nextTick()
-  assert.equal(root.querySelector('output')?.textContent, 'A[4]')
-  const reset = root.querySelector('button')!
-  runtime.replaceComponents({ ...components, Slider: slider('B') })
-  sends[0]([7])
-  await nextTick()
-  assert.equal(root.querySelector('output')?.textContent, 'B[4]')
-  assert.equal(root.querySelector('button'), reset)
-  sends[1]([6])
-  ui.value = { Text: 'em' }
-  await nextTick()
-  assert.equal(root.querySelector('em')?.textContent, '共 6')
-  reset.click()
-  await nextTick()
-  assert.equal(root.querySelector('output')?.textContent, 'B[1]')
-  assert.equal(mounts, 1)
-  assert.deepEqual(session.getSnapshot().state, {})
-  assert.deepEqual(session.getSnapshot().diagnostics, [])
-  assert.equal(runtime.generatePrompt({ format }), prompt)
-})
+}
 
 test('a missing private control fails locally and retries with the host library', async t => {
   const runtime = createIntelligentMD({ components: { FunctionPlot: functionPlotView(), Slider: 'input', Button } })
@@ -238,7 +266,10 @@ test('a missing private control fails locally and retries with the host library'
   const root = document.createElement('div')
   const ui = shallowRef<UILibrary>({ Text })
   const app = createApp({ render: () => h(IntelligentMarkdown, { session, ui: ui.value }) })
-  t.after(() => { app.unmount(); session.dispose() })
+  t.after(() => {
+    app.unmount()
+    session.dispose()
+  })
   app.mount(root)
   await nextTick()
   assert.equal(root.querySelector('h2')?.textContent, '后文')
@@ -266,7 +297,8 @@ test('private and local overrides stay inside their own Vue renderer and never c
     }
   })
   const runtime = createIntelligentMD({
-    layouts: false, components: { Button, Panel: { component: Panel, contract: { content: 'none', props: {} } } }
+    layouts: false,
+    components: { Button, Panel: { component: Panel, contract: { content: 'none', props: {} } } }
   })
   function render(id: string, ui: UILibrary) {
     const session = runtime.open({ documentId: id, format: 'mdx' })
@@ -274,7 +306,10 @@ test('private and local overrides stay inside their own Vue renderer and never c
     session.finish()
     const root = document.createElement('div')
     const app = createApp({ render: () => h(IntelligentMarkdown, { session, ui }) })
-    t.after(() => { app.unmount(); session.dispose() })
+    t.after(() => {
+      app.unmount()
+      session.dispose()
+    })
     app.mount(root)
     return root
   }

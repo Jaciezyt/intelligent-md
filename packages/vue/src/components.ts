@@ -1,6 +1,14 @@
 import {
-  computed, defineComponent, h, inject, onBeforeUnmount, provide, toHandlerKey,
-  type Component, type InjectionKey, type ShallowRef
+  computed,
+  defineComponent,
+  h,
+  inject,
+  onBeforeUnmount,
+  provide,
+  toHandlerKey,
+  type Component,
+  type InjectionKey,
+  type ShallowRef
 } from 'vue'
 import type { Binding, Registration, Session, Snapshot } from '@intelligent-md/runtime'
 import type { Json } from '@intelligent-md/core'
@@ -21,11 +29,14 @@ function registration(source: Source): Registration {
 // control changes when the host replaces a binding.
 function control(name: string, read: () => Source) {
   return defineComponent({
-    name: 'Local' + name, inheritAttrs: false,
+    name: 'Local' + name,
+    inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const current = computed(read)
       let active = true
-      onBeforeUnmount(() => { active = false })
+      onBeforeUnmount(() => {
+        active = false
+      })
       return () => {
         const source = current.value
         const spec = registration(source)
@@ -51,7 +62,11 @@ function control(name: string, read: () => Source) {
               if (!active || read() !== source) return
               if (!decode) return value(...args)
               let decoded: unknown
-              try { decoded = decode(args[0]) } catch { return }
+              try {
+                decoded = decode(args[0])
+              } catch {
+                return
+              }
               return value(decoded)
             }
           } else {

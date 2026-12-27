@@ -16,7 +16,8 @@ function autoBounds(values: number[]) {
   values.sort((a, b) => a - b)
   // Keep isolated spikes near poles from flattening the rest of the graph.
   const edge = Math.floor(values.length * 0.03)
-  const lo = values[edge], hi = values[values.length - 1 - edge]
+  const lo = values[edge]
+  const hi = values[values.length - 1 - edge]
   const span = hi - lo
   const bottom = span ? Math.max(values[0], lo - span) : values[0]
   const top = span ? Math.min(values[values.length - 1], hi + span) : values[values.length - 1]
@@ -34,17 +35,21 @@ export function samplePlot(functions: Fn[], bounds: Bounds, width: number, heigh
   const xAt = (i: number) => xMin + (xMax - xMin) * (i / steps)
   const samples = functions.map(f => Array.from({ length: steps + 1 }, (_, i) => f(xAt(i))))
   const [low, high] = autoBounds(samples.flat().filter(usable))
-  const yMin = bounds.yMin ?? low, yMax = bounds.yMax ?? high
+  const yMin = bounds.yMin ?? low
+  const yMax = bounds.yMax ?? high
   if (!validSpan(yMin, yMax)) return
   const X = (x: number) => width * ((x - xMin) / (xMax - xMin))
   const Y = (y: number) => height * ((yMax - y) / (yMax - yMin))
 
   const paths = samples.map((ys, index) => {
-    let d = '', connected = false
+    let d = ''
+    let connected = false
     const pixel = (n: number) => +n.toFixed(2)
     for (let i = 1; i <= steps; i++) {
-      const a = ys[i - 1], b = ys[i]
-      const start = Y(a), end = Y(b)
+      const a = ys[i - 1]
+      const b = ys[i]
+      const start = Y(a)
+      const end = Y(b)
       if (!usable(a) || !usable(b) || Math.max(start, end) < 0 || Math.min(start, end) > height) {
         connected = false
         continue

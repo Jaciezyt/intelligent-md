@@ -110,7 +110,8 @@ function validateShape(s: Shape, path: string, stack: Set<Shape>) {
       }
       break
     }
-    case 'object': validateFields(s.fields, `${path}.fields`, stack); break
+    case 'object': validateFields(s.fields, `${path}.fields`, stack)
+      break
     default: throw new ContractError(`${path}.type`, 'unknown shape')
   }
   stack.delete(s)

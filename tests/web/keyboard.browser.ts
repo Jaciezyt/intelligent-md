@@ -3,14 +3,18 @@ import { after, before, test } from 'node:test'
 import { chromium, type Browser, type Page } from 'playwright'
 import { createServer, type ViteDevServer } from 'vite'
 
-let server: ViteDevServer, browser: Browser
+let server: ViteDevServer
+let browser: Browser
 before(async () => {
   server = await createServer({ root: 'playground', logLevel: 'error', server: { host: '127.0.0.1', port: 0 } })
   await server.listen()
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
   console.log('Chromium', browser.version())
 })
-after(async () => { await browser?.close(); await server?.close() })
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
 
 async function checkValue(page: Page, value: number, count = 1, focus = 0) {
   // Verify real widgets and session output independently; never set their values here.

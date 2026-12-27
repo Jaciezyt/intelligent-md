@@ -2,11 +2,20 @@ import { h, type CSSProperties, type VNodeChild } from 'vue'
 import type { LayoutName, NodeInfo } from '@intelligent-md/runtime'
 
 const space: Record<string, string> = {
-  none: '0px', xs: '0.25rem', sm: '0.5rem', md: '1rem', lg: '1.5rem', xl: '2rem'
+  none: '0px',
+  xs: '0.25rem',
+  sm: '0.5rem',
+  md: '1rem',
+  lg: '1.5rem',
+  xl: '2rem'
 }
 const justify: Record<string, string> = {
-  start: 'flex-start', center: 'center', end: 'flex-end',
-  between: 'space-between', around: 'space-around', evenly: 'space-evenly'
+  start: 'flex-start',
+  center: 'center',
+  end: 'flex-end',
+  between: 'space-between',
+  around: 'space-around',
+  evenly: 'space-evenly'
 }
 const width: Record<string, string> = { auto: 'auto', fit: 'fit-content', full: '100%' }
 

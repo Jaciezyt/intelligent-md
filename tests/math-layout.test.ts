@@ -4,7 +4,9 @@ import { parse } from '@intelligent-md/parser'
 import { createIntelligentMD, type ComponentRegistry } from '@intelligent-md/runtime'
 
 const runtime = createIntelligentMD({ components: {
-  Card: { component: {}, preview: true }, Slider: {}, Button: {},
+  Card: { component: {}, preview: true },
+  Slider: {},
+  Button: {},
   Plot: { component: {}, preview: true, contract: { content: 'none', props: { a: { type: 'number' } } } }
 } })
 
@@ -53,7 +55,8 @@ test('multiline MDX openings retain offsets and do not expose partial attributes
   const result = run(source)
   assert.deepEqual(result.diagnostics, [])
   const path = 'root.children[0].children[0].children[0]'
-  const full = result.ranges.get(path)!, prop = result.ranges.get(path + '.props.a')!
+  const full = result.ranges.get(path)!
+  const prop = result.ranges.get(path + '.props.a')!
   assert.equal(source.slice(full.start, full.end), plot)
   assert.equal(source.slice(prop.start, prop.end), 'a={\r\n  2\r\n  }')
   const inline = run('<Card\n title="标题"\n>内文</Card>')

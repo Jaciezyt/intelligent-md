@@ -37,14 +37,20 @@ const names = ['MapCanvas', 'Button', 'Text'] as const
 export function mapView(parts: Partial<Record<typeof names[number], UIComponent>> = {}) {
   checkOverrides(parts)
   const component = defineComponent({
-    name: 'MapView', inheritAttrs: false,
+    name: 'MapView',
+    inheritAttrs: false,
     props: { place: String, zoom: { type: Number, required: true } },
     setup(props) {
       const controls = useComponents(parts)
       const ctx = useInstanceContext()
-      const status = ref(''), retry = ref(''), failed = ref(false), busy = ref(false)
-      let map: MapController | undefined, pending: AbortController | undefined
-      let closed = false, syncing = false
+      const status = ref('')
+      const retry = ref('')
+      const failed = ref(false)
+      const busy = ref(false)
+      let map: MapController | undefined
+      let pending: AbortController | undefined
+      let closed = false
+      let syncing = false
       const generation = ref(0)
       let attempt = new AbortController()
       let expected = props.zoom
@@ -59,17 +65,25 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
         cancel()
         map = undefined
         for (const stop of resources.splice(0).reverse()) {
-          try { stop() } catch { /* Continue releasing independent resources. */ }
+          try {
+            stop()
+          } catch { /* Continue releasing independent resources. */ }
         }
       }
       function release() {
         disconnect()
         attempt.abort()
       }
-      ctx.onDispose(() => { closed = true; release() })
+      ctx.onDispose(() => {
+        closed = true
+        release()
+      })
       async function locate(value: string) {
         const place = value.trim()
-        if (!place) { status.value = '请输入地点'; throw new Error('INVALID_INPUT') }
+        if (!place) {
+          status.value = '请输入地点'
+          throw new Error('INVALID_INPUT')
+        }
         if (!map || closed || !ctx.canCall('geocode')) return
         cancel()
         const task = pending = new AbortController()
@@ -86,7 +100,10 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
           status.value = code === 'PLACE_NOT_FOUND' ? '未找到地点' : code === 'SERVICE_TIMEOUT' ? '定位超时' : '定位失败'
           if (code !== 'PLACE_NOT_FOUND') retry.value = place
         } finally {
-          if (pending === task) { busy.value = false; pending = undefined }
+          if (pending === task) {
+            busy.value = false
+            pending = undefined
+          }
         }
       }
       function unavailable() {
@@ -98,7 +115,11 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
       function syncZoom() {
         if (!map || syncing || map.getZoom() === expected) return
         syncing = true
-        try { map.setZoom(expected) } finally { syncing = false }
+        try {
+          map.setZoom(expected)
+        } finally {
+          syncing = false
+        }
       }
       function readZoom(instance: MapController) {
         if (map !== instance || syncing) return
@@ -115,7 +136,11 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
       }
       watch(() => props.zoom, zoom => {
         expected = zoom
-        try { syncZoom() } catch { unavailable() }
+        try {
+          syncZoom()
+        } catch {
+          unavailable()
+        }
       })
       watch(() => props.place, (place, previous) => {
         cancel()
@@ -136,7 +161,10 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
           resources.push(stop)
           resources.push(ctx.handle('fitBounds', input => {
             const { southWest: sw, northEast: ne } = input as Bounds
-            if (sw.lat >= ne.lat || sw.lng >= ne.lng) { status.value = '范围无效'; throw new Error('INVALID_INPUT') }
+            if (sw.lat >= ne.lat || sw.lng >= ne.lng) {
+              status.value = '范围无效'
+              throw new Error('INVALID_INPUT')
+            }
             cancel()
             try {
               instance.fitBounds(input as Bounds)
@@ -163,7 +191,9 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
         const message = failed.value ? (props.place ?? '') + ' 地图不可用' : busy.value ? '定位中…' : status.value
         return h('div', { class: 'imd-map', 'aria-busy': busy.value }, [
           h(MapCanvas, {
-            key: generation.value, zoom: props.zoom, signal,
+            key: generation.value,
+            zoom: props.zoom,
+            signal,
             onReady(value: unknown) { if (!signal.aborted) ready(value) },
             onFailure() { if (!signal.aborted) unavailable() }
           }),

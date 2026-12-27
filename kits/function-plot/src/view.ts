@@ -6,7 +6,10 @@ export type Curve = { expression: string; label?: string }
 export type Parameter = { name: string; min: number; max: number; value: number; step?: number }
 export type PlotProps = {
   curves: readonly Curve[]
-  xMin: number; xMax: number; yMin?: number; yMax?: number
+  xMin: number;
+  xMax: number;
+  yMin?: number;
+  yMax?: number
   cursor: number
   values: Readonly<Record<string, number>>
 }
@@ -33,17 +36,25 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
   const component = defineComponent({
     name: 'FunctionPlot',
     props: {
-      title: String, curves: { type: Array as PropType<Curve[]>, required: true },
+      title: String,
+      curves: { type: Array as PropType<Curve[]>, required: true },
       parameters: { type: Array as PropType<Parameter[]>, default: () => [] },
-      xMin: { type: Number, default: -5 }, xMax: { type: Number, default: 5 },
-      yMin: Number, yMax: Number, cursor: Number
+      xMin: { type: Number, default: -5 },
+      xMax: { type: Number, default: 5 },
+      yMin: Number,
+      yMax: Number,
+      cursor: Number
     },
     setup(p) {
       const controls = useComponents(parts)
       const defaults = () => Object.freeze(Object.fromEntries(p.parameters.map(v => [v.name, v.value])))
       const initialX = () => Math.min(p.xMax, Math.max(p.xMin, p.cursor ?? (p.xMin + p.xMax) / 2))
-      const cursor = ref(initialX()), values = shallowRef(defaults())
-      function reset() { cursor.value = initialX(); values.value = defaults() }
+      const cursor = ref(initialX())
+      const values = shallowRef(defaults())
+      function reset() {
+        cursor.value = initialX()
+        values.value = defaults()
+      }
       function cursorChange(x: unknown) {
         if (typeof x === 'number' && x >= p.xMin && x <= p.xMax) cursor.value = x
       }
@@ -58,8 +69,13 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
           return h(Text, { role: 'status' }, () => '请检查函数图的坐标范围，上限应大于下限。')
         }
         const data: PlotProps = {
-          curves: p.curves, xMin: p.xMin, xMax: p.xMax, yMin: p.yMin, yMax: p.yMax,
-          cursor: cursor.value, values: values.value
+          curves: p.curves,
+          xMin: p.xMin,
+          xMax: p.xMax,
+          yMin: p.yMin,
+          yMax: p.yMax,
+          cursor: cursor.value,
+          values: values.value
         }
         return h('figure', { class: 'imd-function' }, [
           h('figcaption', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
@@ -68,7 +84,12 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
           ]),
           h(Plot, { ...data, onCursorChange: cursorChange }),
           ...p.parameters.map(({ name, min, max, step }) => h(Slider, {
-            key: name, label: name, min, max, step, value: values.value[name],
+            key: name,
+            label: name,
+            min,
+            max,
+            step,
+            value: values.value[name],
             onChange(value: unknown) {
               if (typeof value === 'number' && value >= min && value <= max) {
                 values.value = Object.freeze({ ...values.value, [name]: value })

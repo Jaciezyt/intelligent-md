@@ -69,7 +69,9 @@ for (const format of formats) {
 
   test(format + ' G01: deterministic public shapes, logical events, no private metadata', () => {
     const data = { component: 'PRIVATE', contract: {
-      description: 'PRIVATE', examples: { mdx: 'PRIVATE' }, content: 'none',
+      description: 'PRIVATE',
+      examples: { mdx: 'PRIVATE' },
+      content: 'none',
       props: {
         choices: { type: 'array', minLength: 1, items: { type: 'object', fields: {
           value: { type: 'enum', values: ['A', 'B'], required: true, internal: 'PRIVATE' }
@@ -93,18 +95,22 @@ for (const format of formats) {
     assert.equal(attributes.action, undefined)
     assert.doesNotMatch(raw, /PRIVATE|modelValue|update:|description|examples|encode|decode/)
     runtime.replaceComponents({ DataList: data, Button: 'button', Slider: {
-      component: 'PRIVATE', props: { value: 'modelValue' }, events: { change: 'update:modelValue' }
+      component: 'PRIVATE',
+      props: { value: 'modelValue' },
+      events: { change: 'update:modelValue' }
     } })
     assert.equal(runtime.generatePrompt({ format }), raw)
   })
 
   test(format + ' G01: capabilities follow the current view and document permissions', () => {
-    let calls = 0, permitted = true
+    let calls = 0
+    let permitted = true
     const Map = { ...mapContract, component: 'PRIVATE' }
     const visible = { ...components, Map }
-    const runtime = createIntelligentMD({ components: visible,
-      services: { geocode: () => { calls++; return null } },
-      authorize: (_, name, doc) => name === 'Map' && permitted && doc === 'trip' })
+    const runtime = createIntelligentMD({ components: visible, services: { geocode: () => {
+      calls++
+      return null
+    } }, authorize: (_, name, doc) => name === 'Map' && permitted && doc === 'trip' })
     const tag = mdx ? 'Map' : 'map'
     const schema = (documentId: string) => JSON.parse(runtime.generatePrompt({ format, documentId }))
     const full = schema('trip')
@@ -127,8 +133,7 @@ for (const format of formats) {
 
 test('G01: omit a component with an unavailable required prop, reject unknown formats', () => {
   const runtime = createIntelligentMD({ layouts: false, components: {
-    Report: { component: {}, contract: { content: 'none', props: { text: { type: 'string', required: true } } },
-      services: ['read'], requires: { props: { text: ['read'] } } }
+    Report: { component: {}, contract: { content: 'none', props: { text: { type: 'string', required: true } } }, services: ['read'], requires: { props: { text: ['read'] } } }
   } })
   assert.deepEqual(JSON.parse(runtime.generatePrompt({ format: 'mdc' })).components, {})
   assert.throws(() => runtime.generatePrompt({ format: 'other' as 'mdx' }), TypeError)

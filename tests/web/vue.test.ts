@@ -12,7 +12,7 @@ after(() => window.close())
 // runtime-dom captures document at import time.
 const { createApp, defineComponent, h, nextTick, onMounted, shallowRef } = await import('vue')
 const { IntelligentMarkdown, useInstanceContext } = await import('../../packages/vue/src/index.ts')
-const { rekaSlider } = await import('../../packages/components/src/reka.ts')
+const { rekaSlider } = await import('@intelligent-md/components/reka')
 const { createIntelligentMD } = await import('../../packages/runtime/src/index.ts')
 
 function open(runtime: Runtime, source: string, format: 'mdx' | 'mdc' = 'mdx') {
@@ -30,7 +30,10 @@ function mount(t: TestContext, session: Session) {
     if (root.isConnected) app.unmount()
     root.remove()
   }
-  t.after(() => { unmount(); session.dispose() })
+  t.after(() => {
+    unmount()
+    session.dispose()
+  })
   app.mount(root)
   return { root, current, unmount }
 }
@@ -112,7 +115,9 @@ for (const format of ['mdx', 'mdc'] as const) {
 }
 
 test('layout override: missing or failed views retain child order and working controls', async t => {
-  for (const Grid of [null, defineComponent({ render() { throw new Error('failed layout') } })]) {
+  for (const Grid of [null, defineComponent({ render() {
+    throw new Error('failed layout')
+  } })]) {
     const p = probe()
     const runtime = createIntelligentMD({ components: { Grid, Slider: p.registration } })
     const session = open(runtime, ['<Grid columns={2}>', '前文', slider, '后文', '</Grid>'].join('\n'))
@@ -128,7 +133,8 @@ test('layout override: missing or failed views retain child order and working co
 })
 
 test('Reka conversion, atomic replacement, stale callbacks and host-owned sessions', async t => {
-  const p = probe(), replacement = probe()
+  const p = probe()
+  const replacement = probe()
   const mounted = t.mock.fn()
   const Card = wrapper('section', mounted)
   const runtime = createIntelligentMD({ components: { Card, Slider: p.registration } })
@@ -220,16 +226,23 @@ for (const code of ['INVALID_CONVERSION', 'RENDER_FAILED']) {
 
 const read = (file: string) => readFileSync(new URL('../../docs/plan/examples/' + file, import.meta.url), 'utf8')
 type Recovery = { id: string; mdx: string | string[]; mdc: string | string[]; expect: {
-  textInOrder?: string[]; topLevelHeading?: string; diagnostic: string | null; serviceCalls: number
-  mounts: { Card?: number; Map?: number }; zoom?: number; disabledLabel?: string; codeContains?: string
+  textInOrder?: string[];
+  topLevelHeading?: string;
+  diagnostic: string | null;
+  serviceCalls: number
+  mounts: { Card?: number; Map?: number };
+  zoom?: number;
+  disabledLabel?: string;
+  codeContains?: string
 } }
 const cases: Recovery[] = JSON.parse(read('recovery.json'))
 
 function stream(t: TestContext, format: 'mdx' | 'mdc') {
-  const cardMounted = t.mock.fn(), mapMounted = t.mock.fn(), lookup = t.mock.fn()
+  const cardMounted = t.mock.fn()
+  const mapMounted = t.mock.fn()
+  const lookup = t.mock.fn()
   const Map: Registration = {
-    contract: { content: 'none', props: { place: { type: 'string' }, zoom: { type: 'number', default: 8 } },
-      events: { change: { type: 'number' } }, model: { prop: 'zoom', event: 'change' } },
+    contract: { content: 'none', props: { place: { type: 'string' }, zoom: { type: 'number', default: 8 } }, events: { change: { type: 'number' } }, model: { prop: 'zoom', event: 'change' } },
     actions: { flyTo: { type: 'object', fields: { place: { type: 'string', required: true } } } },
     component: defineComponent({ emits: ['change'], setup(_, { attrs, emit }) {
       onMounted(() => {
@@ -307,15 +320,23 @@ for (const format of ['mdx', 'mdc'] as const) {
     const source = read('hangzhou.' + format)
     const expected = JSON.parse(read('hangzhou.tree.json'))
     const end = source.indexOf(mdx ? '/>' : '\n::\n', source.indexOf('杭州"')) + (mdx ? 2 : 4)
-    let batches = 0, reused = 0, runs = 0, elapsed = 0
+    let batches = 0
+    let reused = 0
+    let runs = 0
+    let elapsed = 0
     for (const chunks of partitions(source)) {
       const { session, push, root, unmount, mapMounted, lookup } = stream(t, format)
       let size = 0
       const check = async (chunk?: string) => {
         const before = session.getSnapshot()
         const start = performance.now()
-        if (chunk === undefined) { session.finish(); await nextTick() }
-        else { size += chunk.length; await push(chunk) }
+        if (chunk === undefined) {
+          session.finish()
+          await nextTick()
+        } else {
+          size += chunk.length
+          await push(chunk)
+        }
         elapsed += performance.now() - start
         const frame = session.getSnapshot()
         batches += frame.inputVersion - before.inputVersion
@@ -345,7 +366,7 @@ for (const format of ['mdx', 'mdc'] as const) {
   })
 
   const map = mdx ? '<Map place="杭州" />' : '::map{place="杭州"}\n::'
-  const json = mdx ? '<Map place={"杭州"} />' : `::map{:place='"杭州"'}\n::`
+  const json = mdx ? '<Map place={"杭州"} />' : '::map{:place=\'"杭州"\'}\n::'
   test(format + ' tag, quote, JSON: resume once or finish as text', async t => {
     for (const [full, cut] of [[map, 3], [map, map.indexOf('州')], [json, json.indexOf('州')]] as const) {
       for (const resume of [false, true]) {

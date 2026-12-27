@@ -7,7 +7,9 @@ import { mapContract, mapFallback } from '@intelligent-md/map/contract'
 
 const { window } = new JSDOM('<!doctype html><body></body>')
 const { document, Element, HTMLElement, SVGElement, Node, Event } = window
-let width = 320, observers = 0, resize: () => void
+let width = 320
+let observers = 0
+let resize: () => void
 Object.defineProperties(HTMLElement.prototype, { clientWidth: { get: () => width }, clientHeight: { value: 260 } })
 class Observer {
   constructor(fn: () => void) { resize = fn }
@@ -23,12 +25,29 @@ const tick = () => new Promise<void>(resolve => setImmediate(resolve))
 
 function adapter() {
   return {
-    zoom: 8, destroyed: 0, pans: 0, bounds: 0, listeners: 0, changed() {},
+    zoom: 8,
+    destroyed: 0,
+    pans: 0,
+    bounds: 0,
+    listeners: 0,
+    changed() {},
     getZoom() { return this.zoom },
-    setZoom(z: number) { this.zoom = z; this.changed() },
+    setZoom(z: number) {
+      this.zoom = z
+      this.changed()
+    },
     panTo() { this.pans++ },
-    fitBounds() { this.bounds++; this.zoom = 6 },
-    onZoomEnd(fn: () => void) { this.listeners++; this.changed = fn; return () => { this.listeners-- } },
+    fitBounds() {
+      this.bounds++
+      this.zoom = 6
+    },
+    onZoomEnd(fn: () => void) {
+      this.listeners++
+      this.changed = fn
+      return () => {
+        this.listeners--
+      }
+    },
     resize() {},
     destroy() { this.destroyed++ }
   }
@@ -38,7 +57,8 @@ function mount(t: TestContext, create: (() => MapAdapter | Promise<MapAdapter>) 
   let authorized = true
   const runtime = createIntelligentMD({ components: {
     Map: { ...mapContract, fallback: mapFallback, component: create && createMapView(create) },
-    Slider: 'input', Button: { component: 'button', events: { press: 'click' } }
+    Slider: 'input',
+    Button: { component: 'button', events: { press: 'click' } }
   }, services, authorize: () => authorized })
   const session = runtime.open({ documentId: 'map', format: 'mdx', initialState: { zoom: 8 } })
   session.append('<Map id="map" bind="zoom"' + (place ? ' place="' + place + '"' : '') + ' />\n\n' + extra)
@@ -46,20 +66,34 @@ function mount(t: TestContext, create: (() => MapAdapter | Promise<MapAdapter>) 
   const root = document.createElement('div')
   const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
   app.mount(root)
-  t.after(() => { session.dispose(); app.unmount(); width = 320; assert.equal(observers, 0) })
-  return { session, root, runtime, allow(value: boolean) { authorized = value; runtime.refreshPermissions() } }
+  t.after(() => {
+    session.dispose()
+    app.unmount()
+    width = 320
+    assert.equal(observers, 0)
+  })
+  return { session, root, runtime, allow(value: boolean) {
+    authorized = value
+    runtime.refreshPermissions()
+  } }
 }
 
 test('wait for dimensions, clean up a late SDK and ignore repeated disposal', async t => {
   width = 0
   const instance = adapter()
-  let resolve!: (value: MapAdapter) => void, started = 0
-  const { session } = mount(t, () => new Promise<MapAdapter>(done => { started++; resolve = done }))
+  let resolve!: (value: MapAdapter) => void
+  let started = 0
+  const { session } = mount(t, () => new Promise<MapAdapter>(done => {
+    started++
+    resolve = done
+  }))
   assert.equal(started, 0)
   width = 250
-  resize(); resize()
+  resize()
+  resize()
   assert.equal(started, 1)
-  session.dispose(); session.dispose()
+  session.dispose()
+  session.dispose()
   resolve(instance)
   await tick()
   assert.equal(instance.destroyed, 1)
@@ -84,7 +118,9 @@ test('invalid zoom snaps back, fitBounds reads the final value even without a zo
   assert.equal(instance.bounds, 1)
   assert.equal(session.getSnapshot().state.zoom, 6)
   await nextTick()
-  instance.resize = () => { throw new Error() }
+  instance.resize = () => {
+    throw new Error()
+  }
   resize()
   await tick()
   assert.equal(instance.destroyed, 1)
@@ -100,8 +136,10 @@ test('shorthand results, revocation and recovery do not move the map until an ex
   })
   await tick()
   assert.ok(session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_RESULT'))
-  allow(false); await tick()
-  allow(true); await tick()
+  allow(false)
+  await tick()
+  allow(true)
+  await tick()
   assert.equal(queries, 1)
   assert.equal(instance.pans, 0)
   root.querySelector('button')!.click()
@@ -151,7 +189,10 @@ test('Vue renderer uses generic registration fallbacks without hardcoded compone
   const root = document.createElement('div')
   const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
   app.mount(root)
-  t.after(() => { session.dispose(); app.unmount() })
+  t.after(() => {
+    session.dispose()
+    app.unmount()
+  })
   const spans = Array.from(root.querySelectorAll('span[aria-disabled="true"]'), el => el.textContent)
   assert.deepEqual(spans, ['8', '天气：苏州', '天气不可用', '保留正文', '横幅不可用', 'BrokenFallback 暂不可用'])
 })

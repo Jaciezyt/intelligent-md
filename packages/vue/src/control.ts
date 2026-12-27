@@ -1,6 +1,19 @@
 import {
-  defineComponent, h, inject, nextTick, onBeforeUnmount, onBeforeUpdate, onErrorCaptured,
-  onMounted, onUpdated, provide, ref, toHandlerKey, type Component, type InjectionKey, type PropType
+  defineComponent,
+  h,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  onBeforeUpdate,
+  onErrorCaptured,
+  onMounted,
+  onUpdated,
+  provide,
+  ref,
+  toHandlerKey,
+  type Component,
+  type InjectionKey,
+  type PropType
 } from 'vue'
 import type { Binding, InstanceContext, NodeInfo, Session } from '@intelligent-md/runtime'
 
@@ -27,7 +40,9 @@ const Attempt = defineComponent({
     const ctx = props.session.connect(info.key, info.version)
     provide(contextKey, ctx)
     let active = true
-    ctx.onDispose(() => { active = false })
+    ctx.onDispose(() => {
+      active = false
+    })
     onBeforeUnmount(ctx.dispose)
     const failed = ref(false)
     function fail(code: 'INVALID_CONVERSION' | 'RENDER_FAILED', field?: string) {
@@ -36,7 +51,10 @@ const Attempt = defineComponent({
       ctx.report(code, field)
       ctx.dispose()
     }
-    onErrorCaptured(() => { fail('RENDER_FAILED'); return false })
+    onErrorCaptured(() => {
+      fail('RENDER_FAILED')
+      return false
+    })
     onMounted(() => {
       if (!active) return
       ctx.resolve('RENDER_FAILED')
@@ -71,8 +89,12 @@ const Attempt = defineComponent({
       for (const [name, value] of Object.entries(props.info.props)) {
         const target = binding.props[name] ?? name
         const encoder = binding.encode[name]
-        try { attrs[target] = encoder ? encoder(value) : value }
-        catch { fail('INVALID_CONVERSION', 'encode:' + name); return fallback() }
+        try {
+          attrs[target] = encoder ? encoder(value) : value
+        } catch {
+          fail('INVALID_CONVERSION', 'encode:' + name)
+          return fallback()
+        }
       }
       if (props.info.disabled) attrs.disabled = true
       return h(binding.component as Component, { ...attrs, ...handlers },
@@ -110,8 +132,11 @@ export const Control = defineComponent({
     })
     return () => h('div', { ref: root, 'data-imd-component': props.binding.contract.name, 'data-imd-key': props.info.key }, [
       h(Attempt, {
-        session: props.session, info: props.info, binding: props.binding,
-        key: props.info.version + ':' + attempt.value, onRetry: () => { attempt.value++ }
+        session: props.session,
+        info: props.info,
+        binding: props.binding,
+        key: props.info.version + ':' + attempt.value,
+        onRetry: () => { attempt.value++ }
       }, slots)
     ])
   }

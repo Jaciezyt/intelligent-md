@@ -31,10 +31,14 @@ const standard = new Map<string, Logical>([
   ['Card', { content: 'blocks', props: { title: { type: 'string' } } }],
   ['Button', { content: 'inline', props: {}, events: { press: { type: 'object', fields: {} } } }],
   ['Slider', {
-    content: 'none', model: { prop: 'value', event: 'change' }, events: { change: { type: 'number' } },
+    content: 'none',
+    model: { prop: 'value', event: 'change' },
+    events: { change: { type: 'number' } },
     props: {
-      value: { type: 'number', default: 0 }, label: { type: 'string' },
-      min: { type: 'number', default: 0 }, max: { type: 'number', default: 100 },
+      value: { type: 'number', default: 0 },
+      label: { type: 'string' },
+      min: { type: 'number', default: 0 },
+      max: { type: 'number', default: 100 },
       step: { type: 'number', default: 1 }
     }
   }]
@@ -134,7 +138,10 @@ export function register(components: ComponentRegistry, previous?: ReadonlyMap<s
     }
     const unchanged = old && old.component === item.component && old.fallback === item.fallback && groups.every(k => equal(old[k], maps[k]))
     next.set(name, unchanged ? old : Object.freeze({
-      ...maps, component: item.component, contract: old?.contract ?? contract, version: (old?.version ?? 0) + 1,
+      ...maps,
+      component: item.component,
+      contract: old?.contract ?? contract,
+      version: (old?.version ?? 0) + 1,
       ...(item.fallback !== undefined ? { fallback: item.fallback } : {}),
       ...(item.component === builtin ? { builtinLayout: name as LayoutName } : {})
     }))

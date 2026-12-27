@@ -21,23 +21,33 @@ export function createMapCanvas(create: MapFactory) {
     emits: ['ready', 'failure'],
     setup(props, { emit }) {
       const root = ref<HTMLElement>()
-      let observer: ResizeObserver | undefined, map: MapAdapter | undefined
-      let closed = false, starting = false
+      let observer: ResizeObserver | undefined
+      let map: MapAdapter | undefined
+      let closed = false
+      let starting = false
       function dispose() {
         if (closed) return
         closed = true
         observer?.disconnect()
         props.signal.removeEventListener('abort', dispose)
-        try { map?.destroy() } catch { /* A failed SDK must not interrupt session teardown. */ }
+        try {
+          map?.destroy()
+        } catch { /* A failed SDK must not interrupt session teardown. */ }
       }
       async function measure() {
         const el = root.value
         if (closed || starting || !el?.clientWidth || !el.clientHeight) return
         try {
-          if (map) { map.resize(); return }
+          if (map) {
+            map.resize()
+            return
+          }
           starting = true
           const instance = await create(el, props.zoom)
-          if (closed) { instance.destroy(); return }
+          if (closed) {
+            instance.destroy()
+            return
+          }
           map = instance
           emit('ready', instance)
         } catch {
@@ -60,6 +70,8 @@ export function createMapCanvas(create: MapFactory) {
 // Convenience entry pairing a DOM SDK factory with standard HTML controls.
 export function createMapView(create: MapFactory) {
   return mapView({
-    MapCanvas: createMapCanvas(create), Text: 'span', Button: { component: 'button', events: { press: 'click' } }
+    MapCanvas: createMapCanvas(create),
+    Text: 'span',
+    Button: { component: 'button', events: { press: 'click' } }
   }).component
 }
