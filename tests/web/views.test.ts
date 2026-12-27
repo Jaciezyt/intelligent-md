@@ -199,7 +199,7 @@ for (const format of ['mdx', 'mdc'] as const) {
         mounts++
         const { Stack, Row, Grid, Box, Spacer, Divider, Text, Slider, Button } = useComponents()
         const count = ref(1)
-        return () => h(Stack, null, () => [
+        return () => h(Stack, { class: 'panel-stack' }, () => [
           h(Row, { justify: 'between' }, () => [
             h(Text, null, () => '共 ' + count.value), h(Spacer), h(Button, { onPress: () => { count.value = 1 } }, () => '复位')
           ]),
@@ -227,6 +227,7 @@ for (const format of ['mdx', 'mdc'] as const) {
     const prompt = runtime.generatePrompt({ format })
     assert.doesNotMatch(prompt, /"text"|"Text"|current|strong|onPress/)
     assert.equal(session.instances().length, 1)
+    assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Stack]')?.className, 'panel-stack')
     assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Stack]')?.style.gap, '1rem')
     assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Row]')?.style.justifyContent, 'space-between')
     assert.equal(root.querySelector<HTMLElement>('[data-imd-component=Grid]')?.style.gap, '0.25rem')

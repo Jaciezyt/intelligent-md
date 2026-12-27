@@ -247,3 +247,61 @@ test('limits are copied at open, and resolving a pending limit preserves connect
   assert.equal(node(s, 1).props.zoom, 9)
   s.dispose()
 })
+
+test('re-entrant dispose delivers final snapshot, action emit clears INVALID_EVENT and range validation is shape-driven', () => {
+  const Volume = {
+    component: 'volume',
+    contract: {
+      content: 'none',
+      model: { prop: 'level', event: 'change' },
+      events: { change: { type: 'number' } },
+      props: {
+        level: { type: 'number', default: 2 },
+        min: { type: 'number', default: 0 },
+        max: { type: 'number', default: 10 },
+        step: { type: 'number', default: 2 }
+      }
+    }
+  } as const
+  const CustomSlider = {
+    component: 'slider',
+    contract: {
+      content: 'none',
+      model: { prop: 'value', event: 'change' },
+      events: { change: { type: 'number' } },
+      props: { value: { type: 'number', default: 5 } }
+    }
+  } as const
+  const Panel = {
+    component: 'panel',
+    contract: { content: 'none', props: {} },
+    actions: { ping: { type: 'object', fields: {} } }
+  } as const
+  const runtime = createIntelligentMD({ components: { Volume, Slider: CustomSlider, Panel, Button: 'button' } })
+  const s = runtime.open({ format: 'mdx', documentId: 'edge' })
+  s.append('<Volume bind="vol" />\n\n<Slider bind="plain" />\n\n<Panel id="p" />\n\n<Button action="p.ping">\n点我\n</Button>')
+  s.finish()
+  const vol = connect(s, 0)
+  const plain = connect(s, 1)
+  const panel = connect(s, 2)
+  const btn = connect(s, 3)
+  assert.equal(vol.emit('change', 3), false)
+  assert.equal(vol.emit('change', 4), true)
+  assert.equal(plain.emit('change', 7.5), true)
+  let hits = 0
+  panel.handle('ping', () => {
+    hits++
+  })
+  assert.equal(btn.emit('press', 'bad'), false)
+  assert.ok(s.getSnapshot().diagnostics.some(d => d.code === 'INVALID_EVENT'))
+  assert.equal(btn.emit('press', undefined), true)
+  assert.equal(hits, 1)
+  assert.equal(s.getSnapshot().diagnostics.some(d => d.code === 'INVALID_EVENT'), false)
+  const phases: string[] = []
+  s.subscribe(frame => {
+    phases.push(frame.phase)
+    if (frame.state.vol === 6) s.dispose()
+  })
+  s.setState('vol', 6)
+  assert.deepEqual(phases, ['finished', 'disposed'])
+})

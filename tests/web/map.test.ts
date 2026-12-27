@@ -78,9 +78,13 @@ function mount(t: TestContext, create: (() => MapAdapter | Promise<MapAdapter>) 
   } }
 }
 
-test('wait for dimensions, clean up a late SDK and ignore repeated disposal', async t => {
+test('wait for dimensions, replay resize during async init, clean up late SDK and ignore repeated disposal', async t => {
   width = 0
   const instance = adapter()
+  let resizes = 0
+  instance.resize = () => {
+    resizes++
+  }
   let resolve!: (value: MapAdapter) => void
   let started = 0
   const { session } = mount(t, () => new Promise<MapAdapter>(done => {
@@ -90,9 +94,24 @@ test('wait for dimensions, clean up a late SDK and ignore repeated disposal', as
   assert.equal(started, 0)
   width = 250
   resize()
+  // A second resize while async create() is still pending must be replayed once mounted.
   resize()
   assert.equal(started, 1)
+  resolve(instance)
+  await tick()
+  assert.equal(resizes, 1)
   session.dispose()
+  session.dispose()
+  assert.equal(instance.destroyed, 1)
+  assert.equal(instance.listeners, 0)
+})
+
+test('late SDK resolution after disposal destroys immediately', async t => {
+  const instance = adapter()
+  let resolve!: (value: MapAdapter) => void
+  const { session } = mount(t, () => new Promise<MapAdapter>(done => {
+    resolve = done
+  }))
   session.dispose()
   resolve(instance)
   await tick()

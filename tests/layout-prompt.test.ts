@@ -131,9 +131,20 @@ for (const format of formats) {
   })
 }
 
-test('G01: omit a component with an unavailable required prop, reject unknown formats', () => {
+test('G01: omit a component with an unavailable required or model prop, reject unknown formats', () => {
   const runtime = createIntelligentMD({ layouts: false, components: {
-    Report: { component: {}, contract: { content: 'none', props: { text: { type: 'string', required: true } } }, services: ['read'], requires: { props: { text: ['read'] } } }
+    Report: { component: {}, contract: { content: 'none', props: { text: { type: 'string', required: true } } }, services: ['read'], requires: { props: { text: ['read'] } } },
+    RemoteDial: {
+      component: {},
+      contract: {
+        content: 'none',
+        props: { value: { type: 'number', default: 1 } },
+        model: { prop: 'value', event: 'change' },
+        events: { change: { type: 'number' } }
+      },
+      services: ['sync'],
+      requires: { props: { value: ['sync'] } }
+    }
   } })
   assert.deepEqual(JSON.parse(runtime.generatePrompt({ format: 'mdc' })).components, {})
   assert.throws(() => runtime.generatePrompt({ format: 'other' as 'mdx' }), TypeError)

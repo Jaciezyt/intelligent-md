@@ -20,11 +20,17 @@ const justify: Record<string, string> = {
 const width: Record<string, string> = { auto: 'auto', fit: 'fit-content', full: '100%' }
 
 // The layout root is itself the flex/grid item. No extra control wrapper around a Spacer.
-export function renderLayout(name: LayoutName, info: Pick<NodeInfo, 'props'> & { key?: string }, children: VNodeChild[]) {
+export function renderLayout(
+  name: LayoutName,
+  info: Pick<NodeInfo, 'props'> & { key?: string },
+  children: VNodeChild[],
+  extra?: Record<string, unknown>
+) {
   const p = info.props
   const gap = space[String(p.gap)]
   const style: CSSProperties = { boxSizing: 'border-box', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }
-  const attrs = { key: info.key, 'data-imd-component': name, style }
+  const mergedStyle = extra?.style ? [style, extra.style] : style
+  const attrs: Record<string, unknown> = { ...extra, key: info.key, 'data-imd-component': name, style: mergedStyle }
   switch (name) {
     case 'Row': case 'Stack':
       style.display = 'flex'
@@ -35,7 +41,8 @@ export function renderLayout(name: LayoutName, info: Pick<NodeInfo, 'props'> & {
       style.gap = gap
       break
     case 'Grid': {
-      const n = Number(p.columns)
+      const raw = Number(p.columns)
+      const n = Number.isInteger(raw) && raw >= 1 && raw <= 6 ? raw : 1
       style.display = 'grid'
       style.gap = gap
       // Bound the number of tracks by both the requested count and the available inline size.

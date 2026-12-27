@@ -90,14 +90,11 @@ importers:
       '@intelligent-md/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@intelligent-md/runtime':
-        specifier: workspace:*
-        version: link:../../packages/runtime
       '@intelligent-md/vue':
         specifier: workspace:*
         version: link:../../packages/vue
       vue:
-        specifier: ^3.5.22
+        specifier: ^3.5.0
         version: 3.5.48(typescript@5.9.3)
 
   kits/map:
@@ -105,9 +102,6 @@ importers:
       '@intelligent-md/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@intelligent-md/runtime':
-        specifier: workspace:*
-        version: link:../../packages/runtime
       '@intelligent-md/vue':
         specifier: workspace:*
         version: link:../../packages/vue
@@ -115,7 +109,7 @@ importers:
         specifier: ^1.9.4
         version: 1.9.4
       vue:
-        specifier: ^3.5.22
+        specifier: ^3.5.0
         version: 3.5.48(typescript@5.9.3)
     devDependencies:
       '@types/leaflet':

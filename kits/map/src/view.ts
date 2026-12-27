@@ -81,6 +81,7 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
       async function locate(value: string) {
         const place = value.trim()
         if (!place) {
+          cancel()
           status.value = '请输入地点'
           throw new Error('INVALID_INPUT')
         }
@@ -146,8 +147,11 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
         cancel()
         if (!place || !map) return
         // A newly restored permission must wait for an explicit click.
-        if (previous === undefined) retry.value = place.trim()
-        else initialLocation(place)
+        if (previous === undefined) {
+          const trimmed = place.trim()
+          if (trimmed) retry.value = trimmed
+          else status.value = '请输入地点'
+        } else initialLocation(place)
       })
       function ready(instance: unknown) {
         if (closed || failed.value || (map && map === instance)) return
@@ -188,7 +192,9 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
       return () => {
         const { MapCanvas, Button, Text } = required(controls, names)
         const { signal } = attempt
-        const message = failed.value ? (props.place ?? '') + ' 地图不可用' : busy.value ? '定位中…' : status.value
+        const message = failed.value
+          ? (props.place ? props.place + ' 地图不可用' : '地图不可用')
+          : busy.value ? '定位中…' : status.value
         return h('div', { class: 'imd-map', 'aria-busy': busy.value }, [
           h(MapCanvas, {
             key: generation.value,

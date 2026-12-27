@@ -188,7 +188,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
   function writable(key: string, value: Json): boolean {
     if (phase === 'disposed' || !isKey(key) || !isJson(value)) return false
     for (const c of controls.values()) {
-      if (c.node.bind === key && snapshot.nodes[c.path].available && !c.accepts(value)) return false
+      if (c.node.bind === key && snapshot.nodes[c.path]?.available && !c.accepts(value)) return false
     }
     return true
   }
@@ -239,11 +239,12 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
         }
       },
       emit(event, payload) {
-        if (!control || !current() || snapshot.nodes[control.path].disabled) return false
+        if (!control || !current() || snapshot.nodes[control.path]?.disabled) return false
         const { node, accepts, props } = control
         const { events, model } = binding(node.name).contract
         if (!events || !Object.hasOwn(events, event)) return false
-        if (node.name === 'Button' && event === 'press' && payload == null) payload = {}
+        const eventShape = events[event]
+        if (payload == null && eventShape.type === 'object' && Object.keys(eventShape.fields).length === 0) payload = {}
         const id = JSON.stringify([key, 'INVALID_EVENT', event])
         const update = model?.event === event
         if (!isJson(payload) || !matches(events[event], payload)
@@ -261,6 +262,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
             commit()
             return false
           }
+          if (resolved) commit()
           const sequence = ++actionSequence
           const complete = (ok: boolean) => {
             if (sequence === actionSequence && current() && route(control)?.ctx === action.ctx) issue('ACTION_FAILED', event, ok)
@@ -324,7 +326,9 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
         const old = controls.get(key)
         if (!old) continue
         const model = binding(control.node.name).contract.model
-        if (model && !control.node.bind) control.props[model.prop] = old.props[model.prop]
+        if (model && !control.node.bind && Object.hasOwn(old.props, model.prop)) {
+          control.props[model.prop] = old.props[model.prop]
+        }
         // Connected listeners hold the original control, not its old tree path.
         next.set(key, Object.assign(old, control))
       }
@@ -406,7 +410,9 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       reports.clear()
       for (const ctx of live.values()) ctx.dispose()
       commit()
-      listeners.clear()
+      notify(() => {
+        listeners.clear()
+      })
     }
   }
   return { session, refresh(bindingsChanged = false) {

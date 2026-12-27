@@ -166,14 +166,8 @@ function parsePrefix({ source, format, final, catalog, recoverDisplayProps = fal
       }
       const childStart = i + 1
       const close = extend ? { start: end, end } : markers[m.pair ?? i]
-      if (extend) {
-        i = until
-        // Only the opening tag remains pending, not all the text already shown.
-        if (!final && !defer(m.start, m.end)) {
-          fallback(end)
-          break
-        }
-      } else if (m.pair !== undefined) i = m.pair
+      if (extend) i = until
+      else if (m.pair !== undefined) i = m.pair
       if (m.unsupported) {
         report('UNSUPPORTED_SYNTAX', '暂不支持此组件语法', m.unsupported)
         fallback(close.end)
@@ -204,6 +198,10 @@ function parsePrefix({ source, format, final, catalog, recoverDisplayProps = fal
         const placeholder = !contract ? '组件不可用' : final ? '组件未启用' : ''
         fallback(close.end, value.trim() || placeholder)
         continue
+      }
+      if (extend && !final && !defer(m.start, m.end)) {
+        fallback(end)
+        break
       }
       const node: ComponentNode = { type: 'component', name: contract.name, props: {}, children: [] }
       const fields = new Map<string, RangeInSource>()

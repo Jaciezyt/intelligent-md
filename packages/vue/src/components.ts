@@ -45,10 +45,15 @@ function control(name: string, read: () => Source) {
         const layout = (source as Binding).builtinLayout
         if (layout) {
           const props: Record<string, Json> = {}
-          for (const [key, field] of Object.entries(spec.contract!.props)) {
+          const extra: Record<string, unknown> = {}
+          const declared = spec.contract!.props
+          for (const [key, field] of Object.entries(declared)) {
             props[key] = (attrs[key] ?? field.default) as Json
           }
-          return renderLayout(layout, { props }, slots.default?.() ?? [])
+          for (const [key, value] of Object.entries(attrs)) {
+            if (!Object.hasOwn(declared, key) && value !== undefined) extra[key] = value
+          }
+          return renderLayout(layout, { props }, slots.default?.() ?? [], extra)
         }
 
         const model = spec.contract?.model
@@ -84,9 +89,7 @@ function control(name: string, read: () => Source) {
 // Private controls live on the renderer, outside the document and prompt.
 export function provideComponents(host: { session: Session; ui?: UILibrary }, frame: ShallowRef<Snapshot>) {
   const controls = computed(() => {
-    const session = host.session
-    const registered = new Set(session.contracts.map(c => c.name))
-    const names = new Set([...registered, ...Object.keys(host.ui ?? {})])
+    const names = new Set([...host.session.contracts.map(c => c.name), ...Object.keys(host.ui ?? {})])
     const result: Record<string, Component> = Object.create(null)
     for (const name of names) {
       result[name] = control(name, () => {
@@ -94,7 +97,8 @@ export function provideComponents(host: { session: Session; ui?: UILibrary }, fr
         if (ui && Object.hasOwn(ui, name)) return ui[name]
         // Track replacements without re-rendering controls whose bindings are unchanged.
         void frame.value
-        return registered.has(name) ? session.binding(name) : { component: null }
+        const session = host.session
+        return session.contracts.some(c => c.name === name) ? session.binding(name) : { component: null }
       })
     }
     return Object.freeze(result)

@@ -33,13 +33,17 @@ export const Plot = defineComponent({
     onBeforeUnmount(() => resize?.disconnect())
 
     const values = computed(() => new Map(Object.entries(p.values)))
-    const compiled = computed(() => p.curves.map(curve => {
-      try {
-        return compileExpression(curve.expression, Object.keys(p.values))
-      } catch {
-        return undefined
-      }
-    }))
+    const paramSignature = computed(() => Object.keys(p.values).sort().join(','))
+    const compiled = computed(() => {
+      const names = paramSignature.value ? paramSignature.value.split(',') : []
+      return p.curves.map(curve => {
+        try {
+          return compileExpression(curve.expression, names)
+        } catch {
+          return undefined
+        }
+      })
+    })
     const left = 46
     const right = 19
     const top = 16
@@ -54,6 +58,7 @@ export const Plot = defineComponent({
     const move = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' && event.type === 'pointermove' && !event.buttons) return
       const rect = (event.currentTarget as SVGElement).getBoundingClientRect()
+      if (rect.width <= 0) return
       const ratio = ((event.clientX - rect.left) * width.value / rect.width - left) / plotWidth.value
       emit('cursorChange', clamp(+(p.xMin + ratio * (p.xMax - p.xMin)).toPrecision(10), p.xMin, p.xMax))
     }

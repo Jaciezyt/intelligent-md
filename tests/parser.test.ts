@@ -226,9 +226,38 @@ for (const format of ['mdx', 'mdc'] as const) {
 }
 test('unsupported namespaces, named slots, component YAML and inline extensions remain inert', () => {
   for (const source of ['<UI.Card>\n<Map />\n</UI.Card>', '::card\n#title\n:::map\n:::\n::',
-    '::card\n---\ntitle: x\n---\n:::map\n:::\n::', '正文 :badge[标签]']) {
+    '::card\n---\ntitle: x\n---\n:::map\n:::\n::', '正文 :badge[标签]', '<Card>a</Card><Card>b</Card>']) {
     const result = parse({ catalog, source, format: source.startsWith('<') ? 'mdx' : 'mdc', final: true })
     assert.deepEqual(result.diagnostics.map(d => d.code), ['UNSUPPORTED_SYNTAX'])
     assert.ok(result.tree.children.every(n => n.type !== 'component'))
   }
+})
+
+test('unclosed attribute quotes recover following headings at EOF and invalid preview containers clear pending', () => {
+  for (const format of ['mdx', 'mdc'] as const) {
+    const broken = format === 'mdx'
+      ? '<Card title="未闭合\n\n## 后文\n\n正文'
+      : '::card{title="未闭合\n\n## 后文\n\n正文'
+    const finished = parse({ catalog, source: broken, format, final: true })
+    assert.equal(finished.diagnostics[0].code, 'UNCLOSED_COMPONENT')
+    assert.deepEqual(finished.tree.children.map(n => n.type), ['text', 'heading', 'paragraph'])
+    const streaming = parse({ catalog, source: broken, format, final: false })
+    assert.equal(streaming.tree.children.some(n => n.type === 'heading'), false)
+  }
+  const previewCatalog: ComponentContract[] = [{
+    name: 'Box',
+    content: 'blocks',
+    preview: true,
+    props: { title: { type: 'string' } }
+  }]
+  const overLimit = parse({
+    catalog: previewCatalog,
+    source: '<Box title="1234567890">\n正文',
+    format: 'mdx',
+    final: false,
+    limits: { maxAttributeLength: 5 }
+  })
+  assert.deepEqual(overLimit.pending, [])
+  assert.equal(overLimit.diagnostics[0].code, 'ATTRIBUTE_LIMIT')
+  assert.equal(overLimit.tree.children[0].type, 'text')
 })

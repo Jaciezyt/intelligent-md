@@ -25,6 +25,7 @@ export function createMapCanvas(create: MapFactory) {
       let map: MapAdapter | undefined
       let closed = false
       let starting = false
+      let pendingResize = false
       function dispose() {
         if (closed) return
         closed = true
@@ -36,7 +37,11 @@ export function createMapCanvas(create: MapFactory) {
       }
       async function measure() {
         const el = root.value
-        if (closed || starting || !el?.clientWidth || !el.clientHeight) return
+        if (closed || !el?.clientWidth || !el.clientHeight) return
+        if (starting) {
+          pendingResize = true
+          return
+        }
         try {
           if (map) {
             map.resize()
@@ -49,6 +54,10 @@ export function createMapCanvas(create: MapFactory) {
             return
           }
           map = instance
+          if (pendingResize) {
+            pendingResize = false
+            instance.resize()
+          }
           emit('ready', instance)
         } catch {
           if (!closed) emit('failure')
@@ -57,8 +66,10 @@ export function createMapCanvas(create: MapFactory) {
       onMounted(() => {
         if (props.signal.aborted) return
         props.signal.addEventListener('abort', dispose, { once: true })
-        observer = new ResizeObserver(measure)
-        observer.observe(root.value!)
+        if (typeof ResizeObserver !== 'undefined') {
+          observer = new ResizeObserver(measure)
+          observer.observe(root.value!)
+        }
         void measure()
       })
       onBeforeUnmount(dispose)

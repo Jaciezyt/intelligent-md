@@ -70,8 +70,10 @@ const Attempt = defineComponent({
         const decoder = binding.decode[name]
         let value: unknown
         try {
+          const shape = binding.contract.events?.[name]
+          const emptyObject = shape?.type === 'object' && Object.keys(shape.fields).length === 0
           // A library click is an intent, not a serializable browser event.
-          value = decoder ? decoder(payload) : name === 'press' ? {} : payload
+          value = decoder ? decoder(payload) : (emptyObject ? {} : payload)
         } catch {
           ctx.report('INVALID_CONVERSION', field)
           return
@@ -79,8 +81,18 @@ const Attempt = defineComponent({
         if (ctx.emit(name, value)) ctx.resolve('INVALID_CONVERSION', field)
       }
     }
+    const fallbackMessage = () => {
+      if (typeof binding.fallback === 'string') return binding.fallback
+      if (typeof binding.fallback === 'function') {
+        try {
+          const text = binding.fallback(props.info.props, '')
+          if (typeof text === 'string' && text) return text
+        } catch { /* Fall back to default message. */ }
+      }
+      return '该控件暂时不可用。'
+    }
     const fallback = () => binding.contract.layout ? slots.default?.() ?? [] : h('div', { class: 'imd-fallback' }, [
-      h('span', { role: 'status' }, '该控件暂时不可用。'),
+      h('span', { role: 'status' }, fallbackMessage()),
       h('button', { type: 'button', onClick: () => emit('retry') }, '重试')
     ])
     return () => {
@@ -97,8 +109,11 @@ const Attempt = defineComponent({
         }
       }
       if (props.info.disabled) attrs.disabled = true
-      return h(binding.component as Component, { ...attrs, ...handlers },
-        binding.contract.content === 'none' ? undefined : { default: slots.default })
+      const view = binding.component as Component | string
+      if (binding.contract.content === 'none') return h(view, { ...attrs, ...handlers })
+      return typeof view === 'string'
+        ? h(view, { ...attrs, ...handlers }, slots.default?.())
+        : h(view, { ...attrs, ...handlers }, { default: slots.default })
     }
   }
 })
@@ -112,12 +127,14 @@ export const Control = defineComponent({
     const root = ref<HTMLElement>()
     const attempt = ref(0)
     let previous = props.info.version
+    let previousAttempt = attempt.value
     let restore = false
     onBeforeUpdate(() => {
       const el = root.value
-      if (previous !== props.info.version && el) {
+      if ((previous !== props.info.version || previousAttempt !== attempt.value) && el) {
         restore = el.contains(el.ownerDocument.activeElement)
         previous = props.info.version
+        previousAttempt = attempt.value
       }
     })
     onUpdated(() => {
@@ -126,7 +143,7 @@ export const Control = defineComponent({
       void nextTick(() => {
         const el = root.value
         if (!el || el.ownerDocument.activeElement !== el.ownerDocument.body) return
-        el.querySelector<HTMLElement>('[role="slider"],input:not(:disabled),button:not(:disabled),[tabindex="0"]')
+        el.querySelector<HTMLElement>('[role="slider"],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),button:not(:disabled),a[href],[tabindex="0"]')
           ?.focus({ preventScroll: true })
       })
     })

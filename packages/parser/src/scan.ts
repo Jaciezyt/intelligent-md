@@ -127,7 +127,7 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
           } else if (/["'{]/.test(source[cursor])) {
             cursor = endOfValue(source, cursor)
             if (cursor < 0) {
-              protectedUntil = source.length
+              protectedUntil = final ? end : source.length
               break
             }
             protectedUntil = cursor
@@ -144,10 +144,22 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
             const lineEnd = m.end + tail.length
             const closing = `</${m.name}>`
             if (!single && tail.trimEnd().endsWith(closing)) {
-              markers.push(m)
-              markers.push({ ...m, start: m.end + tail.lastIndexOf(closing), end: lineEnd, kind: 'close' })
-              m.pair = markers.length - 1
-              continue
+              const closeIndex = tail.lastIndexOf(closing)
+              const inner = tail.slice(0, closeIndex)
+              if (!inner.includes(`<${m.name}`) && !inner.includes(closing)) {
+                markers.push(m)
+                markers.push({
+                  kind: 'close',
+                  name: m.name,
+                  level: 0,
+                  start: m.end + closeIndex,
+                  end: lineEnd,
+                  raw: '',
+                  base: lineEnd
+                })
+                m.pair = markers.length - 1
+                continue
+              }
             }
             m.kind = 'unsupported'
             m.end = lineEnd
@@ -164,7 +176,7 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
       else if (m.name && rest.startsWith('{')) {
         m.base = start + head[0].length + 1
         const stop = endOfValue(source, m.base - 1)
-        protectedUntil = stop < 0 ? source.length : stop
+        protectedUntil = stop < 0 ? (final ? end : source.length) : stop
         if (stop > 0 && /^[ \t]*(?:\r|\n|$)/.test(source.slice(stop))) {
           m.kind = 'open'
           m.end = stop

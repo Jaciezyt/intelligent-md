@@ -15,15 +15,52 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.{ts,mts,mjs,js}'],
+    files: [
+      'packages/core/**/*.ts',
+      'packages/parser/**/*.ts',
+      'packages/runtime/**/*.ts',
+      'kits/*/src/contract.ts',
+      'kits/function-plot/src/expression.ts',
+      'kits/function-plot/src/plot.ts'
+    ],
     languageOptions: {
-      ecmaVersion: 2023,
-      sourceType: 'module',
+      globals: globals.es2023
+    }
+  },
+  {
+    files: [
+      'packages/vue/**/*.ts',
+      'kits/*/src/{view,canvas,leaflet,index}.ts',
+      'examples/**/*.ts',
+      'playground/**/*.ts'
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.es2023,
+        ...globals.browser
+      }
+    }
+  },
+  {
+    files: [
+      'tests/**/*.ts',
+      'playground/chat/server.ts',
+      'playground/vite.config.ts',
+      '*.{mjs,js,ts}'
+    ],
+    languageOptions: {
       globals: {
         ...globals.es2023,
         ...globals.browser,
         ...globals.node
       }
+    }
+  },
+  {
+    files: ['**/*.{ts,mts,mjs,js}'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module'
     },
     plugins: {
       '@stylistic': stylistic

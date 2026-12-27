@@ -36,7 +36,8 @@ function within(n: number, min = -Infinity, max = Infinity): boolean {
   return Number.isFinite(n) && min <= n && n <= max
 }
 
-export function matches(shape: Shape, value: unknown): boolean {
+export function matches(shape: Shape, value: unknown, depth = 0): boolean {
+  if (depth > 100) return false
   if (value === undefined) return !shape.required
   if (value === null) return shape.nullable === true
   switch (shape.type) {
@@ -50,13 +51,13 @@ export function matches(shape: Shape, value: unknown): boolean {
     case 'array':
       if (!Array.isArray(value) || !within(value.length, shape.minLength, shape.maxLength)) return false
       for (let i = 0; i < value.length; i++) {
-        if (value[i] === undefined || !Object.hasOwn(value, i) || !matches(shape.items, value[i])) return false
+        if (value[i] === undefined || !Object.hasOwn(value, i) || !matches(shape.items, value[i], depth + 1)) return false
       }
       return true
     case 'object':
       return isObject(value) && Object.keys(value).every(key => Object.hasOwn(shape.fields, key) && value[key] !== undefined)
         && Object.entries(shape.fields).every(([key, field]) => Object.hasOwn(value, key)
-          ? matches(field, value[key]) : !field.required)
+          ? matches(field, value[key], depth + 1) : !field.required)
   }
 }
 
@@ -82,19 +83,19 @@ function validateShape(s: Shape, path: string, stack: Set<Shape>) {
   check(!stack.has(s), path, 'cyclic shape')
   stack.add(s)
   for (const key of ['required', 'nullable'] as const) {
-    if (Object.hasOwn(s, key)) check(typeof s[key] === 'boolean', `${path}.${key}`)
+    if (s[key] !== undefined) check(typeof s[key] === 'boolean', `${path}.${key}`)
   }
   switch (s.type) {
     case 'number': case 'integer':
       for (const key of ['min', 'max'] as const) {
-        if (Object.hasOwn(s, key)) check(Number.isFinite(s[key]), `${path}.${key}`)
+        if (s[key] !== undefined) check(Number.isFinite(s[key]), `${path}.${key}`)
       }
       check(s.min === undefined || s.max === undefined || s.min <= s.max, `${path}.max`)
       break
     case 'array': case 'string':
       for (const key of ['minLength', 'maxLength'] as const) {
         const n = s[key]
-        if (Object.hasOwn(s, key)) check(n !== undefined && Number.isSafeInteger(n) && n >= 0, `${path}.${key}`)
+        if (n !== undefined) check(Number.isSafeInteger(n) && n >= 0, `${path}.${key}`)
       }
       check(s.minLength === undefined || s.maxLength === undefined || s.minLength <= s.maxLength, `${path}.maxLength`)
       if (s.type === 'array') validateShape(s.items, `${path}.items`, stack)
@@ -115,7 +116,7 @@ function validateShape(s: Shape, path: string, stack: Set<Shape>) {
     default: throw new ContractError(`${path}.type`, 'unknown shape')
   }
   stack.delete(s)
-  if (Object.hasOwn(s, 'default')) check(isJson(s.default) && matches(s, s.default), `${path}.default`, 'default does not match shape')
+  if (s.default !== undefined) check(isJson(s.default) && matches(s, s.default), `${path}.default`, 'default does not match shape')
 }
 
 function validateFields(fields: Record<string, Shape>, path: string, stack: Set<Shape>) {

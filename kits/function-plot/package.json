@@ -15,12 +15,10 @@
     "@intelligent-md/core": "workspace:*"
   },
   "peerDependencies": {
-    "@intelligent-md/runtime": "workspace:*",
     "@intelligent-md/vue": "workspace:*",
-    "vue": "^3.5.22"
+    "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
-    "@intelligent-md/runtime": { "optional": true },
     "@intelligent-md/vue": { "optional": true },
     "vue": { "optional": true }
   }

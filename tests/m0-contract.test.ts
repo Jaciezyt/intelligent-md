@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { createCatalog, ContractError, matches, parseLiteral, type ComponentContract, type Shape } from '@intelligent-md/core'
+import { assertShape, createCatalog, ContractError, matches, parseLiteral, type ComponentContract, type Shape } from '@intelligent-md/core'
 
 const level = { type: 'integer', min: 0, max: 8 } as const
 const reading: Shape = {
@@ -59,4 +59,20 @@ test('注册失败指出声明字段，已有别名、默认值与事件不受�
   assert.throws(() => createCatalog([meter, { ...meter, name: 'RainGauge', aliases: ['gauge'] }]), /RainGauge.aliases/)
   for (const key of ['gauge', 'air-meter', 'AirMeter']) assert.deepEqual(registry.get(key), meter)
   assert.equal(JSON.stringify(meter), before)
+})
+
+test('matches bounds recursive depth and assertShape tolerates explicit undefined optional keys', () => {
+  const cyclicShape: { type: 'object'; fields: Record<string, Shape> } = { type: 'object', fields: {} }
+  cyclicShape.fields.self = cyclicShape
+  const cyclicValue: Record<string, unknown> = {}
+  cyclicValue.self = cyclicValue
+  assert.equal(matches(cyclicShape, cyclicValue), false)
+  assert.doesNotThrow(() => assertShape({
+    type: 'number',
+    min: undefined,
+    max: undefined,
+    required: undefined,
+    nullable: undefined,
+    default: undefined
+  }))
 })

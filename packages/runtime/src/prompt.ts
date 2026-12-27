@@ -46,8 +46,9 @@ export function generatePrompt(table: ReadonlyMap<string, Binding>, services: Sc
     }
     const props = fieldsOf(contract.props, key => allowed('props', key))
     if (Object.keys(contract.props).some(key => contract.props[key].required && !Object.hasOwn(props, key))) continue
+    if (model && !Object.hasOwn(props, model.prop)) continue
     const actions = fieldsOf(contract.actions ?? {}, key => allowed('actions', key))
-    const bindable = model && Object.hasOwn(props, model.prop)
+    const bindable = !!model
     const events = fieldsOf(contract.events ?? {}, key => key !== model?.event || !!bindable)
     hasModel ||= !!bindable
     hasPress ||= Object.hasOwn(events, 'press')

@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, shallowRef, type Component, type PropType } from 'vue'
+import { defineComponent, h, ref, shallowRef, watch, type Component, type PropType } from 'vue'
 import { mathText, useComponents, type UIComponent, type UILibrary } from '@intelligent-md/vue'
 import { functionPlotContract, parameterNames } from './contract.ts'
 
@@ -35,6 +35,7 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
   checkOverrides(parts)
   const component = defineComponent({
     name: 'FunctionPlot',
+    inheritAttrs: false,
     props: {
       title: String,
       curves: { type: Array as PropType<Curve[]>, required: true },
@@ -51,6 +52,19 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
       const initialX = () => Math.min(p.xMax, Math.max(p.xMin, p.cursor ?? (p.xMin + p.xMax) / 2))
       const cursor = ref(initialX())
       const values = shallowRef(defaults())
+      watch(() => [p.xMin, p.xMax] as const, ([min, max]) => {
+        if (min < max) cursor.value = Math.min(max, Math.max(min, cursor.value))
+      })
+      watch(() => p.parameters, next => {
+        const current = values.value
+        const merged: Record<string, number> = {}
+        for (const param of next) {
+          const existing = current[param.name]
+          merged[param.name] = typeof existing === 'number' && existing >= param.min && existing <= param.max
+            ? existing : param.value
+        }
+        values.value = Object.freeze(merged)
+      })
       function reset() {
         cursor.value = initialX()
         values.value = defaults()
@@ -60,7 +74,8 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
       }
       return () => {
         const { Plot, Slider, Button, Text } = required(controls, names)
-        if (Object.keys(values.value).length !== p.parameters.length || p.parameters.some(v =>
+        const uniqueNames = new Set(p.parameters.map(v => v.name))
+        if (uniqueNames.size !== p.parameters.length || p.parameters.some(v =>
           !parameterNames.includes(v.name) || v.min >= v.max || v.value < v.min || v.value > v.max
           || (v.step !== undefined && v.step <= 0))) {
           return h(Text, { role: 'status' }, () => '请检查参数名、取值范围与步长。')

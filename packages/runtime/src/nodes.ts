@@ -27,15 +27,32 @@ function inline(child: DocNode): boolean {
   }
 }
 
+function hasNumericProp(contract: ComponentContract, name: string) {
+  const field = contract.props[name]
+  return field?.type === 'number' || field?.type === 'integer'
+}
+
 function accepts(contract: ComponentContract, props: Record<string, Json>, value: Json) {
   if (!contract.model || !matches(contract.props[contract.model.prop], value)) return false
-  if (contract.name !== 'Slider') return true
+  const modelShape = contract.props[contract.model.prop]
+  if (modelShape.type !== 'number' && modelShape.type !== 'integer') return true
+  if (typeof value !== 'number') return false
+  const hasMin = hasNumericProp(contract, 'min')
+  const hasMax = hasNumericProp(contract, 'max')
+  const hasStep = hasNumericProp(contract, 'step')
+  if (!hasMin && !hasMax && !hasStep) return true
   const { min, max, step } = props
-  if (typeof value !== 'number' || typeof min !== 'number' || typeof max !== 'number' || typeof step !== 'number'
-    || min >= max || step <= 0 || value < min || value > max) return false
-  // Allow decimal roundoff, not the library rounding a logical value onto the step grid.
-  const ticks = (value - min) / step
-  return Number.isSafeInteger(Math.round(ticks)) && Math.abs(ticks - Math.round(ticks)) <= 1e-9
+  if (hasMin && typeof min === 'number' && hasMax && typeof max === 'number' && min >= max) return false
+  if (hasMin && typeof min === 'number' && value < min) return false
+  if (hasMax && typeof max === 'number' && value > max) return false
+  if (hasStep && typeof step === 'number') {
+    if (step <= 0) return false
+    // Allow decimal roundoff, not the library rounding a logical value onto the step grid.
+    const origin = hasMin && typeof min === 'number' ? min : 0
+    const ticks = (value - origin) / step
+    return Number.isSafeInteger(Math.round(ticks)) && Math.abs(ticks - Math.round(ticks)) <= 1e-9
+  }
+  return true
 }
 
 // Never descend into an inline slot, even for a well-formed nested tag.
