@@ -1,7 +1,7 @@
 import { createApp, defineComponent, h, nextTick, onMounted, onUnmounted } from 'vue'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown, useInstanceContext } from '@intelligent-md/vue'
-import { mapContract } from '@intelligent-md/components/map-contract'
+import { mapContract } from '@intelligent-md/map/contract'
 
 type Format = 'mdx' | 'mdc'
 type Kind = 'text' | 'controls' | 'code' | 'broken'

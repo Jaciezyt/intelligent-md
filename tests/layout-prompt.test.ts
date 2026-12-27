@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { parse } from '@intelligent-md/parser'
-import { mapContract } from '../packages/components/src/map-contract.ts'
+import { mapContract } from '@intelligent-md/map/contract'
 
 const read = (format: string) => readFileSync(new URL('../docs/plan/examples/layout.' + format, import.meta.url), 'utf8')
 const formats = ['mdx', 'mdc'] as const

@@ -25,6 +25,8 @@
   },
   "devDependencies": {
     "@intelligent-md/components": "workspace:*",
+    "@intelligent-md/function-plot": "workspace:*",
+    "@intelligent-md/map": "workspace:*",
     "@intelligent-md/vue": "workspace:*",
     "@types/jsdom": "21.1.7",
     "@types/leaflet": "1.9.21",

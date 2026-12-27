@@ -1,5 +1,12 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "types": [], "lib": ["ES2023"] },
-  "include": ["packages/core/**/*.ts", "packages/parser/**/*.ts", "packages/runtime/**/*.ts"]
+  "include": [
+    "packages/core/**/*.ts",
+    "packages/parser/**/*.ts",
+    "packages/runtime/**/*.ts",
+    "kits/*/src/contract.ts",
+    "kits/function-plot/src/expression.ts",
+    "kits/function-plot/src/plot.ts"
+  ]
 }

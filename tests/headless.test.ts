@@ -6,7 +6,8 @@ import { registerHooks } from 'node:module'
 test('P04: public entries load and dispatch with browser packages unavailable', async t => {
   const hook = registerHooks({
     resolve(specifier, context, next) {
-      if (/^(?:@intelligent-md\/(?:vue|components)|@vue|vue|element-plus|reka-ui|leaflet|jsdom)(?:\/|$)/.test(specifier)) {
+      if (/^(?:@intelligent-md\/(?:vue|components)|@vue|vue|element-plus|reka-ui|leaflet|jsdom)(?:\/|$)/.test(specifier)
+        || /\/kits\/(?:map|function-plot)\/src\/(?:view|canvas|leaflet|index)\.ts$/.test(specifier)) {
         throw new Error('UI import in a headless package: ' + specifier)
       }
       return next(specifier, context)
@@ -18,6 +19,18 @@ test('P04: public entries load and dispatch with browser packages unavailable', 
   const { parse } = await import('@intelligent-md/parser')
   const { matches } = await import('@intelligent-md/core')
   assert.ok(matches({ type: 'integer' }, 9))
+  const { mapContract, mapFallback } = await import('@intelligent-md/map/contract')
+  const { functionPlotContract, expressionSyntax } = await import('@intelligent-md/function-plot/contract')
+  const { compileExpression } = await import('@intelligent-md/function-plot/expression')
+  assert.equal(compileExpression('2*x+1')(3, new Map()), 7)
+  assert.ok(expressionSyntax.unary.includes('sin'))
+  assert.equal(mapFallback({ place: '杭州' }), '杭州')
+  assert.equal(mapFallback({}), '地图不可用')
+  const custom = createIntelligentMD({ layouts: false, components: {
+    FunctionPlot: { ...functionPlotContract, component: 'host-plot' },
+    Map: { ...mapContract, fallback: mapFallback, component: 'host-map' }
+  } })
+  assert.deepEqual(custom.contracts.map(c => c.name), ['FunctionPlot', 'Map'])
   const runtime = createIntelligentMD({ components: { Slider: {}, Button: {}, Map: {
     component: {}, contract: { content: 'none', props: { place: { type: 'string' } } },
     actions: { flyTo: { type: 'object', fields: { place: { type: 'string' } } } }

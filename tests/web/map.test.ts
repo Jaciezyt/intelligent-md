@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test, { after, type TestContext } from 'node:test'
 import { JSDOM } from 'jsdom'
 import { createIntelligentMD, type Services } from '@intelligent-md/runtime'
-import type { MapAdapter } from '@intelligent-md/components/map'
-import { mapContract } from '@intelligent-md/components/map-contract'
+import type { MapAdapter } from '@intelligent-md/map'
+import { mapContract, mapFallback } from '@intelligent-md/map/contract'
 
 const { window } = new JSDOM('<!doctype html><body></body>')
 const { document, Element, HTMLElement, SVGElement, Node, Event } = window
@@ -18,7 +18,7 @@ Object.assign(globalThis, { window, document, Element, HTMLElement, SVGElement, 
 after(() => window.close())
 const { createApp, h, nextTick } = await import('vue')
 const { IntelligentMarkdown } = await import('@intelligent-md/vue')
-const { createMapView } = await import('@intelligent-md/components/map')
+const { createMapView } = await import('@intelligent-md/map')
 const tick = () => new Promise<void>(resolve => setImmediate(resolve))
 
 function adapter() {
@@ -37,7 +37,7 @@ function adapter() {
 function mount(t: TestContext, create: (() => MapAdapter | Promise<MapAdapter>) | null, services: Services = {}, extra = '', place = '杭州') {
   let authorized = true
   const runtime = createIntelligentMD({ components: {
-    Map: { ...mapContract, component: create && createMapView(create) },
+    Map: { ...mapContract, fallback: mapFallback, component: create && createMapView(create) },
     Slider: 'input', Button: { component: 'button', events: { press: 'click' } }
   }, services, authorize: () => authorized })
   const session = runtime.open({ documentId: 'map', format: 'mdx', initialState: { zoom: 8 } })
@@ -114,4 +114,44 @@ test('shorthand results, revocation and recovery do not move the map until an ex
 test('no view without a place uses a readable placeholder', t => {
   const { root } = mount(t, null, {}, '', '')
   assert.equal(root.textContent, '地图不可用')
+})
+
+test('Vue renderer uses generic registration fallbacks without hardcoded component names', t => {
+  const runtime = createIntelligentMD({
+    layouts: false,
+    components: {
+      Map: { ...mapContract, component: null },
+      Weather: {
+        component: null,
+        contract: { content: 'none', props: { city: { type: 'string' } } },
+        fallback: props => typeof props.city === 'string' ? `天气：${props.city}` : '天气不可用'
+      },
+      Banner: {
+        component: null,
+        contract: { content: 'inline', props: {} },
+        fallback: '横幅不可用'
+      },
+      BrokenFallback: {
+        component: null,
+        contract: { content: 'none', props: {} },
+        fallback: () => { throw new Error('boom') }
+      }
+    }
+  })
+  const session = runtime.open({ documentId: 'fallback', format: 'mdx', initialState: { zoom: 8 } })
+  session.append([
+    '<Map bind="zoom" place="杭州" />',
+    '<Weather city="苏州" />',
+    '<Weather />',
+    '<Banner>保留正文</Banner>',
+    '<Banner />',
+    '<BrokenFallback />'
+  ].join('\n\n'))
+  session.finish()
+  const root = document.createElement('div')
+  const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
+  app.mount(root)
+  t.after(() => { session.dispose(); app.unmount() })
+  const spans = Array.from(root.querySelectorAll('span[aria-disabled="true"]'), el => el.textContent)
+  assert.deepEqual(spans, ['8', '天气：苏州', '天气不可用', '保留正文', '横幅不可用', 'BrokenFallback 暂不可用'])
 })

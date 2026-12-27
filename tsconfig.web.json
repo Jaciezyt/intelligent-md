@@ -13,6 +13,7 @@
     "skipLibCheck": true
   },
   "include": [
+    "kits/*/**/*.ts",
     "packages/vue/**/*.ts",
     "packages/components/**/*.ts",
     "tests/web/**/*.ts",

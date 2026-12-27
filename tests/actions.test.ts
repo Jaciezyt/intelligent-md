@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createIntelligentMD, type Session } from '@intelligent-md/runtime'
-import { mapContract, placeInput, point } from '../packages/components/src/map-contract.ts'
+import { mapContract, placeInput, point } from '@intelligent-md/map/contract'
 import type { Json } from '@intelligent-md/core'
 
 const options = { documentId: 'trip', format: 'mdx' } as const
@@ -152,5 +152,30 @@ test('service schemas fail at registration, a consumer can constrain shorthand o
   session.finish()
   await assert.rejects(connect(session, 0).call('geocode', {}, { signal: new AbortController().signal, output: point }), /INVALID_RESULT/)
   assert.equal(session.getSnapshot().diagnostics[0].code, 'INVALID_RESULT')
+  session.dispose()
+})
+
+test('services pass through bounded domain error codes and mask arbitrary error messages', async () => {
+  let step = 0
+  const Widget = { component: 'widget', contract: { content: 'none', props: {} }, services: ['lookup'] } as const
+  const session = createIntelligentMD({
+    components: { Widget },
+    services: {
+      lookup: () => {
+        step++
+        if (step === 1) throw new Error('CITY_NOT_FOUND')
+        if (step === 2) throw new Error('ACTION_FAILED')
+        throw new Error('https://secret.internal/token=123')
+      }
+    }
+  }).open(options)
+  session.append('<Widget />')
+  session.finish()
+  const ctx = connect(session, 0)
+  await assert.rejects(ctx.call('lookup', {}, { signal: new AbortController().signal }), /^Error: CITY_NOT_FOUND$/)
+  assert.equal(session.getSnapshot().diagnostics[0].code, 'CITY_NOT_FOUND')
+  await assert.rejects(ctx.call('lookup', {}, { signal: new AbortController().signal }), /^Error: SERVICE_FAILED$/)
+  await assert.rejects(ctx.call('lookup', {}, { signal: new AbortController().signal }), /^Error: SERVICE_FAILED$/)
+  assert.equal(session.getSnapshot().diagnostics[0].code, 'SERVICE_FAILED')
   session.dispose()
 })

@@ -1,0 +1,5 @@
+export { functionPlotContract, parameterNames, expressionSyntax } from './contract.ts'
+export { compileExpression } from './expression.ts'
+export { samplePlot, ticks, formatNumber, type Bounds } from './plot.ts'
+export { functionPlotView, type Curve, type Parameter, type PlotProps } from './view.ts'
+export { Plot } from './canvas.ts'

@@ -24,6 +24,12 @@ importers:
       '@intelligent-md/components':
         specifier: workspace:*
         version: link:packages/components
+      '@intelligent-md/function-plot':
+        specifier: workspace:*
+        version: link:kits/function-plot
+      '@intelligent-md/map':
+        specifier: workspace:*
+        version: link:kits/map
       '@intelligent-md/vue':
         specifier: workspace:*
         version: link:packages/vue
@@ -63,6 +69,43 @@ importers:
       vue:
         specifier: 3.5.48
         version: 3.5.48(typescript@5.9.3)
+
+  kits/function-plot:
+    dependencies:
+      '@intelligent-md/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@intelligent-md/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@intelligent-md/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
+      vue:
+        specifier: ^3.5.22
+        version: 3.5.48(typescript@5.9.3)
+
+  kits/map:
+    dependencies:
+      '@intelligent-md/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@intelligent-md/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@intelligent-md/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
+      leaflet:
+        specifier: ^1.9.4
+        version: 1.9.4
+      vue:
+        specifier: ^3.5.22
+        version: 3.5.48(typescript@5.9.3)
+    devDependencies:
+      '@types/leaflet':
+        specifier: 1.9.21
+        version: 1.9.21
 
   packages/components:
     dependencies:

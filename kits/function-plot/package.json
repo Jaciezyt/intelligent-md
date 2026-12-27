@@ -1,0 +1,27 @@
+{
+  "name": "@intelligent-md/function-plot",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./view": "./src/view.ts",
+    "./canvas": "./src/canvas.ts",
+    "./contract": "./src/contract.ts",
+    "./expression": "./src/expression.ts",
+    "./plot": "./src/plot.ts"
+  },
+  "dependencies": {
+    "@intelligent-md/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@intelligent-md/runtime": "workspace:*",
+    "@intelligent-md/vue": "workspace:*",
+    "vue": "^3.5.22"
+  },
+  "peerDependenciesMeta": {
+    "@intelligent-md/runtime": { "optional": true },
+    "@intelligent-md/vue": { "optional": true },
+    "vue": { "optional": true }
+  }
+}
