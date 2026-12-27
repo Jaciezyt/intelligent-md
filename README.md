@@ -100,7 +100,7 @@ function useReka() {
 
 `runtime.generatePrompt(options)` 同步返回紧凑 JSON 字符串，直接描述可用组件、属性类型、默认值、约束、事件和动作参数。导出使用与会话相同的 `format` 和 `documentId`，按宿主授权过滤能力。UI 库字段、服务实现和当前文档内容不会写入结果。示例可用 `JSON.parse(runtime.generatePrompt(options)).components.Slider.props` 查看。见[导出格式](docs/plan/10-prompt.md)。
 
-默认提供 `Stack`、`Row`、`Grid`、`Box`、`Spacer` 和 `Divider`。支持块级子内容的组件可以包含布局。下面的卡片还需注册 `Card: 'div'`。列数为 1 到 6，容器变窄时自动减少列数。间距和对齐使用枚举。可在创建运行时时传 `layouts: false` 关闭内置布局。
+默认提供 `Stack`、`Row`、`Grid`、`Box`、`Spacer` 和 `Divider`。支持块级子内容的组件可以包含布局。下面的卡片还需注册 `Card: { component: 'div', preview: true }`。列数为 1 到 6，容器变窄时自动减少列数。间距和对齐使用枚举。可在创建运行时时传 `layouts: false` 关闭内置布局。
 
 ```mdx
 <Card>
@@ -119,6 +119,10 @@ function useReka() {
 ```
 
 [MDX 布局](docs/plan/examples/layout.mdx) 和 [MDC 布局](docs/plan/examples/layout.mdc) 覆盖六个布局组件。
+
+标准布局和开启 `preview: true` 的展示容器可以逐段显示内容。需要可见标题时，提供渲染 `title` 和默认插槽的视图。涉及服务、绑定和动作的组件在祖先闭合后启用。
+
+数学正文用 `$...$`，独立公式用两行 `$$` 包围。Vue 入口引入 `import '@intelligent-md/vue/math.css'` 即可使用本地 KaTeX 样式与字体。反引号保留代码语义。见[公式语法与容错](COMPATIBILITY.md#容错与降级)。
 
 ### 可选的地图与地名服务
 

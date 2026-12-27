@@ -17,8 +17,26 @@ export function endOfValue(text: string, start: number): number {
   return -1
 }
 
+// Only the content of a delimited inline formula can need TeX repair.
+// Repair before JSON.parse: \frac, \neq or \times would silently turn into
+// control characters. Keep valid JSON escapes and TeX row breaks intact.
+function normalizeMath(value: string, json: boolean): string {
+  if (!value.includes('\\') || !(value.includes('$') || value.includes('\\('))) return value
+  function formulas(text: string) {
+    // Match paired \(…\) with the same number of slashes on both sides.
+    // A later opening delimiter starts its own candidate.
+    const pairs = /(?<!\\)(\\{1,2})\(((?:(?!\\{1,2}\()[^$\r\n])+?)(?<!\\)\1\)/g
+    const delimited = text.replace(pairs, (_, _slashes, tex: string) => '$' + tex.trim() + '$')
+    return delimited.replace(/(?<![\\$])\$(?![\s$])(?:\\[^\r\n]|[^$\\\r\n])+(?<!\s)\$/g, math => {
+      if (json) return math.replace(/(?<!\\)\\(?!u[\da-fA-F]{4})(?=[A-Za-z]{2}|[ ,;!{}])/g, '\\\\')
+      return math.includes('\\begin{') ? math : math.replace(/(?<!\\)\\\\(?=[A-Za-z])/g, '\\')
+    })
+  }
+  return json ? value.replace(/"(?:\\.|[^"\\])*"/g, formulas) : formulas(value)
+}
+
 export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', contract: ComponentContract,
-  node: ComponentNode, fields: Map<string, RangeInSource>, diagnostics: Diagnostic[]): boolean {
+  node: ComponentNode, fields: Map<string, RangeInSource>, diagnostics: Diagnostic[], recoverDisplayProps: boolean): boolean {
   const props = new Map<string, string>()
   for (const key of Object.keys(contract.props)) {
     props.set(key, key)
@@ -58,12 +76,16 @@ export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', con
     const key = props.get(match[2]) ?? match[2]
     offset += match[0].length
     const brace = raw[offset] === '{'
-    const end = endOfValue(raw, offset)
-    if (end < 0 || !(brace && format === 'mdx' || /['"]/.test(raw[offset])) || (end < raw.length && !/\s/.test(raw[end]))) {
+    const shape = recoverDisplayProps && Object.hasOwn(contract.props, key) ? contract.props[key] : undefined
+    const scalar = shape && ['number', 'integer', 'boolean'].includes(shape.type)
+    const quoted = raw[offset] === '"' || raw[offset] === "'"
+    const bare = format === 'mdc' && scalar && !quoted && !brace
+    const end = bare ? offset + (/^\S+/.exec(raw.slice(offset))?.[0].length ?? 0) : endOfValue(raw, offset)
+    if (end <= offset || !(bare || brace && format === 'mdx' || quoted) || (end < raw.length && !/\s/.test(raw[end]))) {
       error('INVALID_ATTRIBUTE', raw.length, '属性边界不完整')
       return false
     }
-    const value = raw.slice(offset + 1, end - 1)
+    const value = bare ? raw.slice(offset, end) : raw.slice(offset + 1, end - 1)
     offset = end
     const path = reserved.includes(key) ? key : `props.${key}`
     if (fields.has(path)) {
@@ -71,8 +93,14 @@ export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', con
       continue
     }
     fields.set(path, { start: base + start, end: base + end })
+    // An MDC colon is sometimes missing on data or added to plain text.
+    // Leave explicit JSON strings and null alone.
+    const inferred = format === 'mdc' && !match[1] && (scalar || shape?.type === 'array' || shape?.type === 'object')
+    const plain = match[1] && shape && matches(shape, value) && !/^\s*(?:["[{]|null\s*$)/.test(value)
+    const json = !!(brace || (match[1] && !plain) || inferred)
+    const normalized = shape ? normalizeMath(value, json) : value
     let v: Json
-    try { v = brace || match[1] ? parseLiteral(value) : value }
+    try { v = json ? parseLiteral(normalized) : normalized }
     catch { error('INVALID_LITERAL', end, '仅支持 JSON 字面量'); continue }
     if (key === 'id' || key === 'bind') {
       if (typeof v === 'string' && isKey(v)) node[key] = v
@@ -85,7 +113,14 @@ export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', con
       else error('INVALID_ACTION', end, '动作参数需要对象')
     } else if (!Object.hasOwn(contract.props, key) || !matches(contract.props[key], v)) {
       error('INVALID_PROP', end, `未声明或类型不符的属性 ${key}`)
-    } else node.props[key] = v
+    } else {
+      node.props[key] = v
+      const syntax = bare || inferred || plain
+      if (syntax || normalized !== value) {
+        diagnostics.push({ code: 'RECOVERED_PROP', stage: 'parse', severity: 'warning', recovery: 'keep',
+          message: '已按契约修复 ' + key + ' 的' + (syntax ? '属性格式' : '公式格式'), range: fields.get(path) })
+      }
+    }
   }
   if (disable) { delete node.action; delete node.args }
   return valid

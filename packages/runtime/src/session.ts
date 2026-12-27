@@ -5,7 +5,10 @@ import { equal, freeze, type Binding } from './registration.ts'
 import { indexControls, project, type Control, type NodeInfo } from './nodes.ts'
 
 export type { NodeInfo } from './nodes.ts'
-export type OpenOptions = { documentId: string; format: 'mdx' | 'mdc'; initialState?: Record<string, Json>; limits?: ParseLimits }
+export type OpenOptions = {
+  documentId: string; format: 'mdx' | 'mdc'; initialState?: Record<string, Json>; limits?: ParseLimits
+  recoverDisplayProps?: boolean
+}
 export type Snapshot = Readonly<{
   revision: number
   inputVersion: number
@@ -44,7 +47,7 @@ function copy(value: Json): Json {
   return typeof value === 'object' && value !== null ? JSON.parse(JSON.stringify(value)) : value
 }
 
-export function openSession({ documentId, format, initialState = {}, limits }: OpenOptions,
+export function openSession({ documentId, format, initialState = {}, limits, recoverDisplayProps }: OpenOptions,
   services: Scheduler, contracts: readonly ComponentContract[], binding: Session['binding'], remove: () => void,
   onDiagnostic?: (event: DiagnosticEvent) => void) {
   const budget = parseLimits(limits)
@@ -287,7 +290,7 @@ export function openSession({ documentId, format, initialState = {}, limits }: O
     if (final) phase = 'finished'
     inputVersion++
     try {
-      const result = parse({ source, format, catalog: contracts, final, limits: budget })
+      const result = parse({ source, format, catalog: contracts, final, limits: budget, recoverDisplayProps })
       const next = indexControls(result, prefix, binding)
       for (const [key, control] of next) {
         const old = controls.get(key)

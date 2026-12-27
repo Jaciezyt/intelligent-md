@@ -21,7 +21,7 @@ export type Control = {
 
 function inline(child: DocNode): boolean {
   switch (child.type) {
-    case 'text': case 'inlineCode': case 'break': return true
+    case 'text': case 'inlineCode': case 'inlineMath': case 'break': return true
     case 'strong': case 'emphasis': return child.children.every(inline)
     default: return false
   }

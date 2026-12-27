@@ -68,5 +68,6 @@ const minimal = createIntelligentMD({ layouts: false, components: { Slider: AppS
 
 - 合法容器中越界的列数降为一列，非法间距回到默认值。未声明的展示属性只记录诊断并丢弃，重复属性保留第一项。其他自定义组件仍使用原契约的校验规则。
 - 已知布局组件的视图缺失或渲染失败时，Vue 按原顺序呈现子内容。未注册的未知标签继续按[局部容错](11-recovery.md)处理。
-- 遵守[流式规则](03-streaming.md)。未闭合容器仅预览，不激活内部控件或服务。长文档建议按独立段落使用多个布局块，前一块闭合后即可交互。连续输入无需等待整份文档结束。
+- `Stack`、`Grid`、`Row` 和 `Box` 在开始标记与属性通过校验后即可展示收到的段落、公式和嵌套布局。MDX 还接受标准布局的小写别名，如 `<stack>` 和 `</stack>`。闭合时按原始位置复用子组件。
+- 自定义块容器通过 `Card: { component: AppCard, preview: true }` 加入预览。已完整到达的本地展示组件可提前使用，状态绑定、动作和服务等到全部父容器闭合后启用。详见[流式规则](03-streaming.md)和[多层布局示例](examples/layout.mdx)。
 - 使用 `pnpm run check` 核对双格式语义树、属性恢复、换库与权限过滤。`pnpm run test:browser` 在宽窄视口检查列数、焦点和数值。运行 `pnpm run dev`，选择「内置布局」可查看完整行程。

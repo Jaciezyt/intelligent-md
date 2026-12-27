@@ -21,7 +21,7 @@ const session = runtime.open({ ...options, initialState: { zoom: 8 } })
 | 字段 | 来源 |
 | --- | --- |
 | `format` | `mdx` 或 `mdc` |
-| `syntax` | 块级标签、字符串和 JSON 属性的格式模板，`indent: 0` 表示标签从行首开始 |
+| `syntax` | 块级标签、字符串和 JSON 属性的格式模板，`indent: 0` 表示标签从行首开始。`math.inline` 是 `$...$`，`math.display` 是 `$$\n...\n$$` |
 | `attributes` | 保留属性 `id`。存在双向值时加 `bind`，同时存在 `press` 事件与可用动作时加 `action`、`args` |
 | `components` | 以对应语法的标签名为键。MDX 使用 `Grid`、`DataList`，MDC 使用 `grid`、`data-list` |
 
@@ -39,7 +39,7 @@ const session = runtime.open({ ...options, initialState: { zoom: 8 } })
 
 每项都有 `content` 和 `props`。按需增加 `model`、`events` 和 `actions`。字段使用 [Shape](01-core.md) 声明，保留必填、可空、枚举、默认值、数值范围、字符串及数组长度、数组元素和嵌套对象字段。组件按规范名排序，字段按键排序。导出逻辑名称 `value` 和 `change`，换 UI 库不会改变相同契约的输出。
 
-`runtime.contracts` 用于本地解析与检查，含完整的注册声明。给模型的 JSON 只包含公开字段，省略自然语言说明、样例、视图、映射、转换器、服务名及实现。枚举和默认值会公开，宿主应只在其中填写可提供给模型的数据。
+`runtime.contracts` 用于本地解析与检查，含完整的注册声明。给模型的 JSON 只包含公开字段，省略自然语言说明、样例、视图、`preview`、映射、转换器、服务名及实现。枚举和默认值会公开，宿主应只在其中填写可提供给模型的数据。
 
 ## 3. 能力过滤
 

@@ -4,9 +4,10 @@ import type { Scheduler } from './services.ts'
 
 export type PromptOptions = { format: 'mdx' | 'mdc'; documentId?: string }
 
+const math = { inline: '$...$', display: '$$\n...\n$$' }
 const syntax = {
-  mdx: { indent: 0, block: '<Tag>\n{children}\n</Tag>', leaf: '<Tag />', string: 'key="value"', json: 'key={JSON}' },
-  mdc: { indent: 0, block: '::tag{attrs}\n{children}\n::', nested: ':::tag{attrs}\n{children}\n:::', string: 'key="value"', json: ":key='JSON'" }
+  mdx: { indent: 0, math, block: '<Tag>\n{children}\n</Tag>', leaf: '<Tag />', string: 'key="value"', json: 'key={JSON}' },
+  mdc: { indent: 0, math, block: '::tag{attrs}\n{children}\n::', nested: ':::tag{attrs}\n{children}\n:::', string: 'key="value"', json: ":key='JSON'" }
 }
 
 // Project the type explicitly. Registration objects and arbitrary host metadata are private.

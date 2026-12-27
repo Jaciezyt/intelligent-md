@@ -149,6 +149,9 @@ function validateContract(c: ComponentContract, path: string) {
   if (c.layout !== undefined) {
     check(c.layout === true && c.content !== 'inline' && !c.model && !c.events && !c.actions && !c.services && !c.requires, `${path}.layout`)
   }
+  if (c.preview !== undefined) {
+    check(c.preview === true && !c.model && !c.events && !c.actions && !c.services && !c.requires, `${path}.preview`)
+  }
   const names = new Set(['id', 'bind', 'action', 'args'])
   for (const group of ['props', 'events', 'actions'] as const) {
     const fields = c[group]

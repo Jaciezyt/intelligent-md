@@ -15,7 +15,7 @@ export type ComponentNode = {
 
 type Leaf<T extends string> = { [K in T]: { type: K } }[T]
 export type DocNode =
-  | (Leaf<'text' | 'inlineCode'> & { value: string })
+  | (Leaf<'text' | 'inlineCode' | 'inlineMath' | 'math'> & { value: string })
   | { type: 'code'; value: string; lang?: string }
   | { type: 'heading'; depth: 1 | 2 | 3 | 4 | 5 | 6; children: DocNode[] }
   | (Leaf<'paragraph' | 'strong' | 'emphasis' | 'blockquote' | 'listItem'> & { children: DocNode[] })
@@ -56,6 +56,8 @@ export type ComponentContract = {
   content: 'none' | 'inline' | 'blocks'
   /** Reserved for the standard, presentation-only layout contracts. */
   layout?: true
+  /** Host guarantees this view is local and safe to show before its ancestors close. */
+  preview?: true
   props: Record<string, Shape>
   aliases?: readonly string[]
   description?: string

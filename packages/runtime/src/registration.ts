@@ -1,7 +1,7 @@
 import { ContractError, createCatalog, isJson, isObject, kebab, type ComponentContract } from '@intelligent-md/core'
 import { layouts, type LayoutName } from './layouts.ts'
 
-type Logical = Omit<ComponentContract, 'name' | 'actions' | 'services' | 'requires' | 'layout'>
+type Logical = Omit<ComponentContract, 'name' | 'actions' | 'services' | 'requires' | 'layout' | 'preview'>
 // Host adapters may accept a narrower input, e.g. a single number.
 type Converter = { convert(value: unknown): unknown }['convert']
 type Mappings = {
@@ -10,7 +10,7 @@ type Mappings = {
   encode: Record<string, Converter>
   decode: Record<string, Converter>
 }
-export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions' | 'services' | 'requires'> & {
+export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions' | 'services' | 'requires' | 'preview'> & {
   component: unknown
   contract?: Logical
 }
@@ -61,7 +61,7 @@ function logical(name: string, item: Registration): ComponentContract {
   }
   const contract: ComponentContract = { ...base, name }
   if (layout) contract.layout = true
-  for (const field of ['actions', 'services', 'requires'] as const) {
+  for (const field of ['actions', 'services', 'requires', 'preview'] as const) {
     if (item[field] !== undefined) Object.assign(contract, { [field]: item[field] })
   }
   if (!isJson(contract)) throw new ContractError(path, 'expected pure JSON')

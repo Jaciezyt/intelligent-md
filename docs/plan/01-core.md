@@ -34,7 +34,7 @@ type ComponentNode = {
 }
 
 type DocNode =
-  | { type: 'text' | 'inlineCode', value: string }
+  | { type: 'text' | 'inlineCode' | 'inlineMath' | 'math', value: string }
   | { type: 'code', value: string, lang?: string }
   | { type: 'heading', depth: 1 | 2 | 3 | 4 | 5 | 6, children: DocNode[] }
   | { type: 'paragraph' | 'strong' | 'emphasis' | 'blockquote' | 'listItem', children: DocNode[] }
@@ -47,6 +47,7 @@ type DocumentTree = { type: 'root', children: DocNode[] }
 ```
 
 - `root` 仅出现一次。正文顺序与输入一致。列表直属子项为 `listItem`。段落和标题内只接收允许的行内内容。
+- `inlineMath` 和 `math` 分别表示行内与块级公式。`value` 保存去掉定界符后的 TeX 字符串，视图负责数学排版。源码范围包含定界符。
 - 源码范围使用原始字符串的 UTF-16 偏移，左闭右开。`source.slice(start, end)` 必须能还原对应片段。内部合并换行时保留原始偏移映射。面向开发者的行列号从 1 开始。
 - 适配器先按树路径记录范围，运行时匹配后建立节点键到范围的索引。路径只在本次结果内有效，不能用数组下标保持组件身份。
 - 比较两种语法的输出时只比较语义树。保留数组顺序、字符串空格和换行语义。对象键顺序不影响比较。未指定字段省略，显式 `null` 与缺省不同。
@@ -66,6 +67,7 @@ type DocumentTree = { type: 'root', children: DocNode[] }
 | `description`、`examples` | 供开发者参考，模型输入中省略 | 单值缩放控件 |
 | `props` | 每个属性的类型、是否必需、上下界、默认值 | `min` 为有限数 |
 | `layout` | 标准布局契约内部标记，布局不声明状态、事件、动作或服务 | `Grid`、`Row` |
+| `preview` | 宿主声明可在祖先未闭合时展示。仅允许没有模型、事件、动作和服务依赖的本地视图，不向模型导出 | `Card: { component: AppCard, preview: true }` |
 | `content` | `none`、`inline` 或 `blocks` | 地图无子内容，卡片接收块 |
 | `model` | 单个双向值的属性和事件名称 | `{ prop: 'zoom', event: 'zoomChange' }` |
 | `events` | 事件名及其载荷类型 | `zoomChange` 携带 0 到 18 的整数 |

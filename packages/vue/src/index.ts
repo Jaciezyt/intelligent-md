@@ -1,8 +1,10 @@
 import { defineComponent, h, shallowRef, watch, type PropType, type VNodeChild } from 'vue'
 import type { DocNode } from '@intelligent-md/core'
 import type { Session, Snapshot } from '@intelligent-md/runtime'
+import { MathFormula } from './math.ts'
 import { Control } from './control.ts'
 import { renderLayout } from './layout.ts'
+export { MathFormula, mathText } from './math.ts'
 export { useInstanceContext } from './control.ts'
 
 function text(nodes: DocNode[]): string {
@@ -14,6 +16,7 @@ function inline(node: DocNode): VNodeChild {
   switch (node.type) {
     case 'text': return node.value
     case 'inlineCode': return h('code', node.value)
+    case 'inlineMath': return h(MathFormula, { tex: node.value })
     case 'break': return h('br')
     case 'strong': return h('strong', node.children.map(inline))
     case 'emphasis': return h('em', node.children.map(inline))
@@ -33,6 +36,7 @@ function blocks(session: Session, frame: Snapshot, nodes: DocNode[], parent: str
       case 'blockquote': return h('blockquote', children())
       case 'link': return h('a', { href: node.url }, children())
       case 'thematicBreak': return h('hr')
+      case 'math': return h(MathFormula, { tex: node.value, display: true })
       case 'code': return h('pre', [h('code', node.value)])
       case 'strong': case 'emphasis': return h(node.type === 'strong' ? 'strong' : 'em', children())
       case 'component': {

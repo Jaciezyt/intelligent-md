@@ -3,10 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./math.css": "./src/math.css"
+  },
   "dependencies": {
     "@intelligent-md/core": "workspace:*",
-    "@intelligent-md/runtime": "workspace:*"
+    "@intelligent-md/runtime": "workspace:*",
+    "katex": "^0.16.22"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

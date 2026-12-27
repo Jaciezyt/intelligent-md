@@ -98,6 +98,9 @@ importers:
       mdast-util-from-markdown:
         specifier: ^2.0.2
         version: 2.1.0
+      micromark-util-types:
+        specifier: ^2.0.3
+        version: 2.0.3
 
   packages/runtime:
     dependencies:
@@ -116,6 +119,9 @@ importers:
       '@intelligent-md/runtime':
         specifier: workspace:*
         version: link:../runtime
+      katex:
+        specifier: ^0.16.22
+        version: 0.16.47
       vue:
         specifier: ^3.5.0
         version: 3.5.48(typescript@5.9.3)
@@ -624,6 +630,10 @@ packages:
   character-entities@2.0.2:
     resolution: {integrity: sha512-shx7oQ0Awen/BRIdkjkvz54PnEEI/EjwXDSIZp86/KKdbafHh1Df/RYGBhn4hbe2+uKC9FnT5UCEdyPz3ai9hQ==}
 
+  commander@8.3.0:
+    resolution: {integrity: sha512-OkTL9umf+He2DZkUq8f8J9of7yL6RJKI24dVITBmNfZBmri9zYZQrKkuXiKhyfPSu8tUhnVBB1iKXevvnlR4Ww==}
+    engines: {node: '>= 12'}
+
   cssstyle@4.6.0:
     resolution: {integrity: sha512-2z+rWdzbbSZv6/rhtvzvqeZQHrBaqgogqt85sqFNbabZOuFbCVFb8kPeEtZjiKkbrm395irpNKiYeFeLiQnFPg==}
     engines: {node: '>=18'}
@@ -730,6 +740,10 @@ packages:
     peerDependenciesMeta:
       canvas:
         optional: true
+
+  katex@0.16.47:
+    resolution: {integrity: sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg==}
+    hasBin: true
 
   leaflet@1.9.4:
     resolution: {integrity: sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==}
@@ -1404,6 +1418,8 @@ snapshots:
 
   character-entities@2.0.2: {}
 
+  commander@8.3.0: {}
+
   cssstyle@4.6.0:
     dependencies:
       '@asamuzakjp/css-color': 3.2.0
@@ -1550,6 +1566,10 @@ snapshots:
       - bufferutil
       - supports-color
       - utf-8-validate
+
+  katex@0.16.47:
+    dependencies:
+      commander: 8.3.0
 
   leaflet@1.9.4: {}
 

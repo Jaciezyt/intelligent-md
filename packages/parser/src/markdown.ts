@@ -1,4 +1,5 @@
 import { fromMarkdown } from 'mdast-util-from-markdown'
+import { mathOptions } from './inline-math.ts'
 import type { Nodes } from 'mdast'
 import type { Diagnostic, DocNode, RangeInSource } from '@intelligent-md/core'
 
@@ -19,7 +20,7 @@ export function markdown(source: string, start: number, end: number, locations: 
           }
           return { type: 'text', value: n.value }
         }
-        case 'inlineCode': return { type: n.type, value: n.value }
+        case 'inlineMath': case 'inlineCode': return { type: n.type, value: n.value }
         case 'code': return { type: 'code', value: n.value, ...(n.lang ? { lang: n.lang } : {}) }
         case 'break': case 'thematicBreak': return { type: n.type }
         case 'list': return { type: 'list', ordered: !!n.ordered, ...(typeof n.start === 'number' ? { start: n.start } : {}), children: n.children.map(convert) }
@@ -41,5 +42,5 @@ export function markdown(source: string, start: number, end: number, locations: 
     locations.set(node, range)
     return node
   }
-  return fromMarkdown(source.slice(start, end)).children.map(convert)
+  return fromMarkdown(source.slice(start, end), mathOptions).children.map(convert)
 }

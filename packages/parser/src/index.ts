@@ -8,19 +8,23 @@ export { parseLimits, type ParseLimits } from './limits.ts'
 
 export type ParseInput = {
   limits?: ParseLimits
+  /** Accept common model formatting mistakes on local presentation fields only. */
+  recoverDisplayProps?: boolean
   source: string; format: 'mdx' | 'mdc'; final: boolean; catalog: readonly ComponentContract[]
 }
 export type ParseResult = {
   tree: DocumentTree; ranges: Map<string, RangeInSource>; pending: RangeInSource[]; diagnostics: Diagnostic[]
 }
 
-export function parse({ source, format, final, catalog, limits }: ParseInput): ParseResult {
-  const budget = parseLimits(limits)
+export function parse(input: ParseInput): ParseResult {
+  const { source, format } = input
+  const budget = parseLimits(input.limits)
+  if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
   if (source.length > budget.maxInputLength) {
     // Never finalize a partial token just because the input budget ended.
     let cut = budget.maxInputLength
     if (/[\uD800-\uDBFF]/.test(source[cut - 1])) cut--
-    const result = parse({ source: source.slice(0, cut), format, final: false, catalog, limits })
+    const result = parsePrefix({ ...input, source: source.slice(0, cut), final: false }, budget, true)
     const range = { start: cut, end: source.length }
     result.ranges.set('root', { start: 0, end: source.length })
     result.ranges.set(`root.children[${result.tree.children.length}]`, range)
@@ -30,9 +34,12 @@ export function parse({ source, format, final, catalog, limits }: ParseInput): P
       recovery: 'text', message: '后续内容超出解析长度限制', range })
     return result
   }
-  if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
+  return parsePrefix(input, budget, false)
+}
+
+function parsePrefix({ source, format, final, catalog, recoverDisplayProps = false }: ParseInput, budget: Required<ParseLimits>, truncated: boolean): ParseResult {
   const contracts = createCatalog(catalog)
-  const markers = scan(source, format, final)
+  const markers = scan(source, format, final, name => !!contracts.get(name)?.layout)
   const locations = new Map<DocNode, RangeInSource>()
   const attributesByNode = new Map<ComponentNode, Map<string, RangeInSource>>()
   const diagnostics: Diagnostic[] = [], pending: RangeInSource[] = []
@@ -53,7 +60,7 @@ export function parse({ source, format, final, catalog, limits }: ParseInput): P
     return true
   }
 
-  function blocks(start: number, end: number, first: number, until: number, depth: number): DocNode[] {
+  function blocks(start: number, end: number, first: number, until: number, depth: number, preview = false): DocNode[] {
     const nodes: DocNode[] = []
     let cursor = start
     function flush(to: number) {
@@ -78,10 +85,42 @@ export function parse({ source, format, final, catalog, limits }: ParseInput): P
         continue
       }
       flush(m.start)
-      if (m.kind === 'broken' || (m.kind === 'open' && m.pair === undefined)) {
+      if (m.kind === 'math') {
+        const node: DocNode = { type: 'math', value: m.raw }
+        locations.set(node, { start: m.start, end: m.end })
+        nodes.push(node)
+        cursor = m.end
+        continue
+      }
+      if (m.kind === 'unfinishedMath') {
+        if (!final && m.end === end) {
+          // Hide an equation while it is being typed, but keep a later
+          // paragraph readable as inert text if its delimiter never arrives.
+          if (defer(m.start, m.end) && !truncated && !/\r?\n[ \t]*\r?\n\S/.test(source.slice(m.start, m.end))) {
+            cursor = m.end
+            continue
+          }
+        } else report('UNCLOSED_MATH', '块级公式缺少结束标记', m)
+        fallback(m.end)
+        continue
+      }
+      const contract = contracts.get(m.name)
+      const local = !!(contract?.layout || contract?.preview)
+      const unclosed = m.kind === 'open' && m.pair === undefined
+      // A verified opening line can own a provisional subtree. Keep the real
+      // start offset and ancestry so closing it never changes a child's key.
+      const extend = unclosed && local && contract.content === 'blocks' && !m.unsupported
+        && (format === 'mdx' || m.end < end || final)
+      if (m.kind === 'broken' || (unclosed && !extend)) {
         if (!final) {
-          defer(m.start, end)
-          fallback(end)
+          const deferred = defer(m.start, end)
+          // An unfinished opening line or JSON value is not readable content.
+          // A hard input cutoff, unlike a live stream, cannot receive a suffix.
+          const waitingForClose = format === 'mdc' && local && contract.content === 'none'
+            && /^:*$/.test(source.slice(m.end, end).trim())
+          const partial = m.kind === 'broken' || (format === 'mdc' && m.end === end) || waitingForClose
+          if (deferred && !truncated && (preview || partial)) cursor = end
+          else fallback(end)
           break
         }
         report('UNCLOSED_COMPONENT', '组件缺少完整的结束标记', m)
@@ -107,9 +146,12 @@ export function parse({ source, format, final, catalog, limits }: ParseInput): P
         continue
       }
       const childStart = i + 1
-      const close = markers[m.pair ?? i]
-      if (m.pair !== undefined) i = m.pair
-      const contract = contracts.get(m.name)
+      const close = extend ? { start: end, end } : markers[m.pair ?? i]
+      if (extend) {
+        i = until
+        // Only the opening tag remains pending, not all the text already shown.
+        if (!final && !defer(m.start, m.end)) { fallback(end); break }
+      } else if (m.pair !== undefined) i = m.pair
       if (m.unsupported) {
         report('UNSUPPORTED_SYNTAX', '暂不支持此组件语法', m.unsupported)
         fallback(close.end)
@@ -125,8 +167,8 @@ export function parse({ source, format, final, catalog, limits }: ParseInput): P
         fallback(close.end)
         continue
       }
-      if (!contract) {
-        report('UNKNOWN_COMPONENT', `未注册组件 ${m.name}`, m)
+      if (!contract || (preview && !local)) {
+        if (!contract) report('UNKNOWN_COMPONENT', `未注册组件 ${m.name}`, m)
         // Extract readable content only. No recursive parsing or ID/action registration.
         let position = m.end, value = ''
         for (let j = childStart; j < i; j++) {
@@ -136,12 +178,14 @@ export function parse({ source, format, final, catalog, limits }: ParseInput): P
           position = marker.end
         }
         if (m.pair !== undefined) value += source.slice(position, close.start)
-        fallback(close.end, value.trim() || '组件不可用')
+        const placeholder = !contract ? '组件不可用' : final ? '组件未启用' : ''
+        fallback(close.end, value.trim() || placeholder)
         continue
       }
       const node: ComponentNode = { type: 'component', name: contract.name, props: {}, children: [] }
       const fields = new Map<string, RangeInSource>()
-      let valid = attributes(m.raw, m.base, format, contract, node, fields, diagnostics)
+      const before = diagnostics.length
+      let valid = attributes(m.raw, m.base, format, contract, node, fields, diagnostics, recoverDisplayProps && local)
       for (const [key, shape] of Object.entries(contract.props)) {
         if (shape.required && !fields.has(`props.${key}`)) {
           report('INVALID_PROP', `缺少必需属性 ${key}`, m)
@@ -156,10 +200,18 @@ export function parse({ source, format, final, catalog, limits }: ParseInput): P
         report('INVALID_CONTENT', '该组件不接受子内容', m)
         valid = false
       }
-      if (!valid) { fallback(close.end); continue }
+      if (!valid || (extend && !final && diagnostics.slice(before).some(d => d.severity === 'error'))
+        || ((preview || extend) && (node.bind || node.action || node.args))) {
+        if (extend && final) report('UNCLOSED_COMPONENT', '组件缺少完整的结束标记', m)
+        fallback(close.end)
+        continue
+      }
+      if (extend && final) report('UNCLOSED_COMPONENT', '展示容器缺少结束标记，已保留可预览内容', m, 'keep')
       if (node.id) ids.set(node.id, contract)
       if (node.action || node.args) buttons.push(node)
-      if (m.pair !== undefined) node.children = blocks(m.end, close.start, childStart, m.pair, depth + 1)
+      if (extend || m.pair !== undefined) {
+        node.children = blocks(m.end, close.start, childStart, m.pair ?? until, depth + 1, preview || extend)
+      }
       nodes.push(node)
       attributesByNode.set(node, fields)
       locations.set(node, { start: cursor, end: close.end })

@@ -391,6 +391,26 @@ for (const format of ['mdx', 'mdc'] as const) {
       assert.equal(lookup.mock.callCount(), 1)
     }
   })
+  test(format + ' pending layouts reveal text but never mount a map until all parents close', async t => {
+    for (const complete of [true, false]) {
+      const { session, push, root, mapMounted, lookup } = stream(t, format)
+      await push(mdx ? '<Stack>\n<Box>\n已到达\n<Map place="杭州" />\n</Box>\n'
+        : '::stack\n:::box\n已到达\n::::map{place="杭州"}\n::::\n:::\n')
+      const text = root.querySelector('[data-imd-component=Box] p')
+      assert.equal(text?.textContent, '已到达')
+      assert.equal(mapMounted.mock.callCount(), 0)
+      assert.equal(lookup.mock.callCount(), 0)
+      assert.equal(session.getSnapshot().pending.length, 1)
+      if (complete) await push(mdx ? '</Stack>\n' : '::\n')
+      session.finish()
+      session.finish()
+      await nextTick()
+      assert.equal(root.querySelector('[data-imd-component=Box] p'), text)
+      assert.equal(mapMounted.mock.callCount(), Number(complete))
+      assert.equal(lookup.mock.callCount(), Number(complete))
+      assert.deepEqual(session.getSnapshot().diagnostics.map(d => d.code), complete ? [] : ['UNCLOSED_COMPONENT'])
+    }
+  })
   test(format + ' pending parent, ID conflict and repeated finish preserve first map', async t => {
     const { session, push, root, mapMounted, lookup } = stream(t, format)
     const nested = mdx ? '<Card>\n<Map id="first" place="杭州" bind="zoom" />' :
