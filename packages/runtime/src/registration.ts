@@ -81,6 +81,22 @@ function logical(name: string, item: Registration): ComponentContract {
 }
 
 const groups = ['props', 'events', 'encode', 'decode'] as const
+type MappingGroup = typeof groups[number]
+
+function isValidTarget(group: MappingGroup, target: unknown): boolean {
+  if (group === 'encode' || group === 'decode') return typeof target === 'function'
+  return typeof target === 'string' && /^[A-Za-z_][\w:.-]*$/.test(target) && target !== '__proto__'
+}
+
+function validateUniqueTargets(fields: Record<string, unknown>, map: Record<string, unknown>, path: string) {
+  const used = new Set<string>()
+  for (const key of Object.keys(fields)) {
+    const target = Object.hasOwn(map, key) ? map[key] as string : key
+    if (used.has(target)) throw new ContractError(`${path}.${key}`, 'duplicate target')
+    used.add(target)
+  }
+}
+
 function mappings(item: Registration, contract: ComponentContract): Mappings {
   const result: Mappings = { props: {}, events: {}, encode: {}, decode: {} }
   for (const group of groups) {
@@ -90,61 +106,65 @@ function mappings(item: Registration, contract: ComponentContract): Mappings {
     if (!isObject(map)) throw new ContractError(path, 'expected mapping')
     for (const [key, target] of Object.entries(map)) {
       if (!Object.hasOwn(fields, key)) throw new ContractError(`${path}.${key}`, 'unknown logical field')
-      const valid = group === 'props' || group === 'events'
-        ? typeof target === 'string' && /^[A-Za-z_][\w:.-]*$/.test(target) && target !== '__proto__'
-        : typeof target === 'function'
-      if (!valid) throw new ContractError(`${path}.${key}`, 'invalid mapping')
+      if (!isValidTarget(group, target)) throw new ContractError(`${path}.${key}`, 'invalid mapping')
     }
-    if (group === 'props' || group === 'events') {
-      const used = new Set<string>()
-      for (const key of Object.keys(fields)) {
-        const target = Object.hasOwn(map, key) ? map[key] as string : key
-        if (used.has(target)) throw new ContractError(`${path}.${key}`, 'duplicate target')
-        used.add(target)
-      }
-    }
+    if (group === 'props' || group === 'events') validateUniqueTargets(fields, map, path)
     Object.assign(result[group], map)
   }
   return freeze(result)
 }
 
-export function register(components: ComponentRegistry, previous?: ReadonlyMap<string, Binding>, includeLayouts = true) {
-  if (!isObject(components)) throw new ContractError('components', 'expected component table')
-  const next = new Map<string, Binding>()
+function collectEntries(components: ComponentRegistry, includeLayouts: boolean) {
   const entries = Object.entries(components).map(([name, raw]) => {
     const item: Registration = isObject(raw) && Object.hasOwn(raw, 'component') ? raw as Registration : { component: raw }
     if (item.component === undefined) throw new ContractError(`components.${name}.component`, 'expected view or null')
     return { item, contract: logical(name, item) }
   })
-  if (includeLayouts) {
-    const declared = new Set(entries.flatMap(({ contract }) => [contract.name, kebab(contract.name), ...(Array.isArray(contract.aliases) ? contract.aliases : [])]))
-    for (const name of Object.keys(layouts)) {
-      // A pre-existing Grid, grid or host alias takes precedence.
-      if (declared.has(name) || declared.has(kebab(name))) continue
-      const item = { component: builtin }
-      entries.push({ item, contract: logical(name, item) })
-    }
+  if (!includeLayouts) return entries
+  const declared = new Set(entries.flatMap(({ contract }) => [
+    contract.name,
+    kebab(contract.name),
+    ...(Array.isArray(contract.aliases) ? contract.aliases : [])
+  ]))
+  for (const name of Object.keys(layouts)) {
+    // A pre-existing Grid, grid or host alias takes precedence.
+    if (declared.has(name) || declared.has(kebab(name))) continue
+    const item = { component: builtin }
+    entries.push({ item, contract: logical(name, item) })
   }
+  return entries
+}
+
+function buildBinding(item: Registration, contract: ComponentContract, old: Binding | undefined): Binding {
+  const { name } = contract
+  const maps = mappings(item, contract)
+  if (item.fallback !== undefined && typeof item.fallback !== 'string' && typeof item.fallback !== 'function') {
+    throw new ContractError(`components.${name}.fallback`, 'expected string or function')
+  }
+  const unchanged = old && old.component === item.component && old.fallback === item.fallback
+    && groups.every(k => equal(old[k], maps[k]))
+  if (unchanged) return old
+  return Object.freeze({
+    ...maps,
+    component: item.component,
+    contract: old?.contract ?? contract,
+    version: (old?.version ?? 0) + 1,
+    ...(item.fallback !== undefined ? { fallback: item.fallback } : {}),
+    ...(item.component === builtin ? { builtinLayout: name as LayoutName } : {})
+  })
+}
+
+export function register(components: ComponentRegistry, previous?: ReadonlyMap<string, Binding>, includeLayouts = true) {
+  if (!isObject(components)) throw new ContractError('components', 'expected component table')
+  const entries = collectEntries(components, includeLayouts)
   createCatalog(entries.map(entry => entry.contract))
+  const next = new Map<string, Binding>()
   for (const { item, contract } of entries) {
-    const { name } = contract
-    const old = previous?.get(name)
+    const old = previous?.get(contract.name)
     if (previous && (!old || !equal(contract, old.contract))) {
-      throw new ContractError(`components.${name}.contract`, 'new runtime required')
+      throw new ContractError(`components.${contract.name}.contract`, 'new runtime required')
     }
-    const maps = mappings(item, contract)
-    if (item.fallback !== undefined && typeof item.fallback !== 'string' && typeof item.fallback !== 'function') {
-      throw new ContractError(`components.${name}.fallback`, 'expected string or function')
-    }
-    const unchanged = old && old.component === item.component && old.fallback === item.fallback && groups.every(k => equal(old[k], maps[k]))
-    next.set(name, unchanged ? old : Object.freeze({
-      ...maps,
-      component: item.component,
-      contract: old?.contract ?? contract,
-      version: (old?.version ?? 0) + 1,
-      ...(item.fallback !== undefined ? { fallback: item.fallback } : {}),
-      ...(item.component === builtin ? { builtinLayout: name as LayoutName } : {})
-    }))
+    next.set(contract.name, buildBinding(item, contract, old))
   }
   if (previous && next.size !== previous.size) throw new ContractError('components', 'new runtime required')
   return next

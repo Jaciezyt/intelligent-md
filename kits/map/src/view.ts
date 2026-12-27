@@ -1,6 +1,8 @@
-import { defineComponent, h, ref, watch, type Component } from 'vue'
+import { defineComponent, h, ref, watch, type Component, type Ref } from 'vue'
 import { useComponents, useInstanceContext, type UIComponent, type UILibrary } from '@intelligent-md/vue'
 import { mapContract, mapFallback, point, type Point, type Bounds } from './contract.ts'
+
+type InstanceContext = ReturnType<typeof useInstanceContext>
 
 // A provider emits ready once it can accept commands. It owns the canvas,
 // listens for abort and cleans up any late resources it creates.
@@ -33,6 +35,232 @@ function required(components: Readonly<Record<string, Component>>, names: readon
   return components
 }
 
+function formatLocateError(code: string): string {
+  if (code === 'PLACE_NOT_FOUND') return '未找到地点'
+  if (code === 'SERVICE_TIMEOUT') return '定位超时'
+  return '定位失败'
+}
+
+function formatMapMessage(failed: boolean, busy: boolean, status: string, place?: string): string {
+  if (failed) return place ? place + ' 地图不可用' : '地图不可用'
+  if (busy) return '定位中…'
+  return status
+}
+
+function bindMapActions(
+  ctx: InstanceContext,
+  instance: MapController,
+  handlers: {
+    cancel(): void
+    locate(place: string): Promise<void>
+    readZoom(target: MapController): void
+    setStatus(text: string): void
+  }
+): Array<() => void> {
+  const stopZoom = instance.onZoomEnd(() => handlers.readZoom(instance))
+  if (typeof stopZoom !== 'function') throw new TypeError('Invalid onZoomEnd unsubscribe')
+  const stopBounds = ctx.handle('fitBounds', input => {
+    const { southWest: sw, northEast: ne } = input as Bounds
+    if (sw.lat >= ne.lat || sw.lng >= ne.lng) {
+      handlers.setStatus('范围无效')
+      throw new Error('INVALID_INPUT')
+    }
+    handlers.cancel()
+    try {
+      instance.fitBounds(input as Bounds)
+      handlers.readZoom(instance)
+    } catch (error) {
+      handlers.setStatus('无法调整范围')
+      throw error
+    }
+  })
+  const stopFly = ctx.handle('flyTo', input => handlers.locate((input as { place: string }).place))
+  return [stopZoom, stopBounds, stopFly]
+}
+
+type MapSessionState = {
+  status: Ref<string>
+  retry: Ref<string>
+  failed: Ref<boolean>
+  busy: Ref<boolean>
+  generation: Ref<number>
+  map: MapController | undefined
+  pending: AbortController | undefined
+  attempt: AbortController
+  closed: boolean
+  syncing: boolean
+  expected: number
+  resources: Array<() => void>
+}
+
+function createMapActions(state: MapSessionState, ctx: InstanceContext) {
+  function cancel() {
+    state.pending?.abort()
+    state.pending = undefined
+    state.busy.value = false
+    state.retry.value = state.status.value = ''
+  }
+  function disconnect() {
+    cancel()
+    state.map = undefined
+    for (const stop of state.resources.splice(0).reverse()) {
+      try {
+        stop()
+      } catch { /* Continue releasing independent resources. */ }
+    }
+  }
+  function release() {
+    disconnect()
+    state.attempt.abort()
+  }
+  function unavailable() {
+    if (state.closed || state.failed.value) return
+    state.failed.value = true
+    release()
+    ctx.report('RENDER_FAILED', 'map')
+  }
+  function syncZoom() {
+    if (!state.map || state.syncing || state.map.getZoom() === state.expected) return
+    state.syncing = true
+    try {
+      state.map.setZoom(state.expected)
+    } finally {
+      state.syncing = false
+    }
+  }
+  function readZoom(instance: MapController) {
+    if (state.map !== instance || state.syncing) return
+    try {
+      const value = instance.getZoom()
+      if (value === state.expected) return
+      if (ctx.emit('zoomChange', value)) state.expected = value
+      else syncZoom()
+    } catch {
+      unavailable()
+    }
+  }
+  return { cancel, disconnect, release, unavailable, syncZoom, readZoom }
+}
+
+function createLocator(state: MapSessionState, ctx: InstanceContext, cancel: () => void) {
+  async function locate(value: string) {
+    const place = value.trim()
+    if (!place) {
+      cancel()
+      state.status.value = '请输入地点'
+      throw new Error('INVALID_INPUT')
+    }
+    if (!state.map || state.closed || !ctx.canCall('geocode')) return
+    cancel()
+    const task = state.pending = new AbortController()
+    state.busy.value = true
+    try {
+      const result = await ctx.call('geocode', { place }, { signal: task.signal, group: 'location', output: point })
+      if (state.pending !== task || !state.map || !ctx.canCall('geocode')) return
+      state.map.panTo(result as Point)
+      state.status.value = place
+    } catch (error) {
+      if (state.pending !== task) return
+      const code = error instanceof Error ? error.message : ''
+      if (code === 'CANCELLED') return
+      state.status.value = formatLocateError(code)
+      if (code !== 'PLACE_NOT_FOUND') state.retry.value = place
+    } finally {
+      if (state.pending === task) {
+        state.busy.value = false
+        state.pending = undefined
+      }
+    }
+  }
+  function initialLocation(place: string) {
+    if (!place.trim()) state.status.value = '请输入地点'
+    else void locate(place)
+  }
+  return { locate, initialLocation }
+}
+
+function createMapLogic(props: { place?: string; zoom: number }, ctx: InstanceContext) {
+  const state: MapSessionState = {
+    status: ref(''),
+    retry: ref(''),
+    failed: ref(false),
+    busy: ref(false),
+    generation: ref(0),
+    map: undefined,
+    pending: undefined,
+    attempt: new AbortController(),
+    closed: false,
+    syncing: false,
+    expected: props.zoom,
+    resources: []
+  }
+  const actions = createMapActions(state, ctx)
+  const { locate, initialLocation } = createLocator(state, ctx, actions.cancel)
+
+  function ready(instance: unknown) {
+    if (state.closed || state.failed.value || (state.map && state.map === instance)) return
+    try {
+      if (!isController(instance)) return actions.unavailable()
+      if (state.map) actions.disconnect()
+      state.map = instance
+      actions.syncZoom()
+      state.resources.push(...bindMapActions(ctx, instance, {
+        cancel: actions.cancel,
+        locate,
+        readZoom: actions.readZoom,
+        setStatus(text) {
+          state.status.value = text
+        }
+      }))
+      ctx.resolve('RENDER_FAILED', 'map')
+      if (props.place) initialLocation(props.place)
+    } catch {
+      actions.unavailable()
+    }
+  }
+  function restart() {
+    if (state.closed || !state.failed.value) return
+    state.attempt = new AbortController()
+    state.failed.value = false
+    state.generation.value++
+  }
+
+  ctx.onDispose(() => {
+    state.closed = true
+    actions.release()
+  })
+  watch(() => props.zoom, zoom => {
+    state.expected = zoom
+    try {
+      actions.syncZoom()
+    } catch {
+      actions.unavailable()
+    }
+  })
+  watch(() => props.place, (place, previous) => {
+    actions.cancel()
+    if (!place || !state.map) return
+    if (previous === undefined) {
+      const trimmed = place.trim()
+      if (trimmed) state.retry.value = trimmed
+      else state.status.value = '请输入地点'
+    } else initialLocation(place)
+  })
+
+  return {
+    status: state.status,
+    retry: state.retry,
+    failed: state.failed,
+    busy: state.busy,
+    generation: state.generation,
+    signal: () => state.attempt.signal,
+    ready,
+    unavailable: actions.unavailable,
+    restart,
+    locate
+  }
+}
+
 const names = ['MapCanvas', 'Button', 'Text'] as const
 export function mapView(parts: Partial<Record<typeof names[number], UIComponent>> = {}) {
   checkOverrides(parts)
@@ -42,170 +270,26 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
     props: { place: String, zoom: { type: Number, required: true } },
     setup(props) {
       const controls = useComponents(parts)
-      const ctx = useInstanceContext()
-      const status = ref('')
-      const retry = ref('')
-      const failed = ref(false)
-      const busy = ref(false)
-      let map: MapController | undefined
-      let pending: AbortController | undefined
-      let closed = false
-      let syncing = false
-      const generation = ref(0)
-      let attempt = new AbortController()
-      let expected = props.zoom
-      const resources: Array<() => void> = []
-      function cancel() {
-        pending?.abort()
-        pending = undefined
-        busy.value = false
-        retry.value = status.value = ''
-      }
-      function disconnect() {
-        cancel()
-        map = undefined
-        for (const stop of resources.splice(0).reverse()) {
-          try {
-            stop()
-          } catch { /* Continue releasing independent resources. */ }
-        }
-      }
-      function release() {
-        disconnect()
-        attempt.abort()
-      }
-      ctx.onDispose(() => {
-        closed = true
-        release()
-      })
-      async function locate(value: string) {
-        const place = value.trim()
-        if (!place) {
-          cancel()
-          status.value = '请输入地点'
-          throw new Error('INVALID_INPUT')
-        }
-        if (!map || closed || !ctx.canCall('geocode')) return
-        cancel()
-        const task = pending = new AbortController()
-        busy.value = true
-        try {
-          const result = await ctx.call('geocode', { place }, { signal: task.signal, group: 'location', output: point })
-          if (pending !== task || !map || !ctx.canCall('geocode')) return
-          map.panTo(result as Point)
-          status.value = place
-        } catch (error) {
-          if (pending !== task) return
-          const code = error instanceof Error ? error.message : ''
-          if (code === 'CANCELLED') return
-          status.value = code === 'PLACE_NOT_FOUND' ? '未找到地点' : code === 'SERVICE_TIMEOUT' ? '定位超时' : '定位失败'
-          if (code !== 'PLACE_NOT_FOUND') retry.value = place
-        } finally {
-          if (pending === task) {
-            busy.value = false
-            pending = undefined
-          }
-        }
-      }
-      function unavailable() {
-        if (closed || failed.value) return
-        failed.value = true
-        release()
-        ctx.report('RENDER_FAILED', 'map')
-      }
-      function syncZoom() {
-        if (!map || syncing || map.getZoom() === expected) return
-        syncing = true
-        try {
-          map.setZoom(expected)
-        } finally {
-          syncing = false
-        }
-      }
-      function readZoom(instance: MapController) {
-        if (map !== instance || syncing) return
-        try {
-          const value = instance.getZoom()
-          if (value === expected) return
-          if (ctx.emit('zoomChange', value)) expected = value
-          else syncZoom()
-        } catch { unavailable() }
-      }
-      function initialLocation(place: string) {
-        if (!place.trim()) status.value = '请输入地点'
-        else void locate(place)
-      }
-      watch(() => props.zoom, zoom => {
-        expected = zoom
-        try {
-          syncZoom()
-        } catch {
-          unavailable()
-        }
-      })
-      watch(() => props.place, (place, previous) => {
-        cancel()
-        if (!place || !map) return
-        // A newly restored permission must wait for an explicit click.
-        if (previous === undefined) {
-          const trimmed = place.trim()
-          if (trimmed) retry.value = trimmed
-          else status.value = '请输入地点'
-        } else initialLocation(place)
-      })
-      function ready(instance: unknown) {
-        if (closed || failed.value || (map && map === instance)) return
-        try {
-          if (!isController(instance)) return unavailable()
-          if (map) disconnect()
-          map = instance
-          syncZoom()
-          const stop = instance.onZoomEnd(() => readZoom(instance))
-          if (typeof stop !== 'function') return unavailable()
-          resources.push(stop)
-          resources.push(ctx.handle('fitBounds', input => {
-            const { southWest: sw, northEast: ne } = input as Bounds
-            if (sw.lat >= ne.lat || sw.lng >= ne.lng) {
-              status.value = '范围无效'
-              throw new Error('INVALID_INPUT')
-            }
-            cancel()
-            try {
-              instance.fitBounds(input as Bounds)
-              readZoom(instance)
-            } catch (error) {
-              status.value = '无法调整范围'
-              throw error
-            }
-          }))
-          resources.push(ctx.handle('flyTo', input => locate((input as { place: string }).place)))
-          ctx.resolve('RENDER_FAILED', 'map')
-          if (props.place) initialLocation(props.place)
-        } catch { unavailable() }
-      }
-      function restart() {
-        if (closed || !failed.value) return
-        attempt = new AbortController()
-        failed.value = false
-        generation.value++
-      }
+      const logic = createMapLogic(props, useInstanceContext())
       return () => {
         const { MapCanvas, Button, Text } = required(controls, names)
-        const { signal } = attempt
-        const message = failed.value
-          ? (props.place ? props.place + ' 地图不可用' : '地图不可用')
-          : busy.value ? '定位中…' : status.value
-        return h('div', { class: 'imd-map', 'aria-busy': busy.value }, [
+        const signal = logic.signal()
+        const message = formatMapMessage(logic.failed.value, logic.busy.value, logic.status.value, props.place)
+        return h('div', { class: 'imd-map', 'aria-busy': logic.busy.value }, [
           h(MapCanvas, {
-            key: generation.value,
+            key: logic.generation.value,
             zoom: props.zoom,
             signal,
-            onReady(value: unknown) { if (!signal.aborted) ready(value) },
-            onFailure() { if (!signal.aborted) unavailable() }
+            onReady(value: unknown) {
+              if (!signal.aborted) logic.ready(value)
+            },
+            onFailure() {
+              if (!signal.aborted) logic.unavailable()
+            }
           }),
           h(Text, { role: 'status' }, () => message),
-          failed.value && h(Button, { onPress: restart }, () => '重试地图'),
-          retry.value && h(Button, { onPress: () => locate(retry.value) }, () => '重试定位')
+          logic.failed.value && h(Button, { onPress: logic.restart }, () => '重试地图'),
+          logic.retry.value && h(Button, { onPress: () => logic.locate(logic.retry.value) }, () => '重试定位')
         ])
       }
     }

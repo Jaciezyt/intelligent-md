@@ -8,6 +8,11 @@ type Formula = (x: number, values: Values) => number
 // residue (e.g. cos(π/2) ≈ 6e-17). Preserve genuinely small nonzero inputs.
 const sin = (n: number) => n % Math.PI === 0 ? 0 : Math.sin(n)
 const cos = (n: number) => Math.abs(n % Math.PI) === Math.PI / 2 ? 0 : Math.cos(n)
+function tan(n: number): number {
+  if (Math.abs(cos(n)) < 1e-14) return NaN
+  return n % Math.PI === 0 ? 0 : Math.tan(n)
+}
+
 type Syntax = typeof expressionSyntax
 type Unary = (n: number) => number
 type Binary = (a: number, b: number) => number
@@ -17,7 +22,7 @@ type Compare = (a: number, b: number) => boolean
 const unary = new Map(Object.entries({
   sin,
   cos,
-  tan: n => Math.abs(cos(n)) < 1e-14 ? NaN : n % Math.PI === 0 ? 0 : Math.tan(n),
+  tan,
   asin: Math.asin,
   acos: Math.acos,
   atan: Math.atan,
@@ -37,12 +42,14 @@ const unary = new Map(Object.entries({
   round: Math.round,
   sign: Math.sign
 } satisfies Record<Syntax['unary'][number], Unary>))
+
 const binary = new Map(Object.entries({
   min: Math.min,
   max: Math.max,
   pow: Math.pow,
   atan2: Math.atan2
 } satisfies Record<Syntax['binary'][number], Binary>))
+
 const comparisons = new Map(Object.entries({
   '<': (a, b) => a < b,
   '<=': (a, b) => a <= b,
@@ -52,10 +59,11 @@ const comparisons = new Map(Object.entries({
   '!=': (a, b) => a !== b
 } satisfies Record<Syntax['comparisons'][number], Compare>))
 
-export function compileExpression(input: string, parameters: readonly string[] = []): Formula {
-  const invalid = (): never => {
-    throw new SyntaxError('表达式不符合函数图语法')
-  }
+function invalid(): never {
+  throw new SyntaxError('表达式不符合函数图语法')
+}
+
+function tokenize(input: string, parameters: readonly string[]): string[] {
   if (input.length > 256) invalid()
   const source = input.toLowerCase().replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=\s*/, '')
     .replaceAll('π', 'pi').replaceAll('−', '-').replace(/[×·]/g, '*').replaceAll('÷', '/')
@@ -69,15 +77,42 @@ export function compileExpression(input: string, parameters: readonly string[] =
     else if (part.trim()) tokens.push(part)
     if (tokens.length > 128) invalid()
   }
+  return tokens
+}
+
+function parseCall(name: string, parseArg: () => Formula, expect: (symbol: string) => void): Formula {
+  expect('(')
+  const first = parseArg()
+  const fn = unary.get(name)
+  if (fn) {
+    expect(')')
+    return (x, values) => fn(first(x, values))
+  }
+  expect(',')
+  const second = parseArg()
+  if (name === 'if') {
+    expect(',')
+    const third = parseArg()
+    expect(')')
+    return (x, values) => first(x, values) ? second(x, values) : third(x, values)
+  }
+  const pair = binary.get(name) ?? invalid()
+  expect(')')
+  return (x, values) => pair(first(x, values), second(x, values))
+}
+
+export function compileExpression(input: string, parameters: readonly string[] = []): Formula {
+  const tokens = tokenize(input, parameters)
   let pos = 0
-  function take(symbol: string) {
+  const take = (symbol: string) => {
     if (tokens[pos] !== symbol) return false
     pos++
     return true
   }
-  function expect(symbol: string) {
+  const expect = (symbol: string) => {
     if (!take(symbol)) invalid()
   }
+
   function primary(): Formula {
     if (take('(')) {
       const inner = expression()
@@ -91,25 +126,9 @@ export function compileExpression(input: string, parameters: readonly string[] =
     if (name === 'pi') return () => Math.PI
     if (name === 'e') return () => Math.E
     if (parameters.includes(name)) return (_, values) => values.get(name) ?? NaN
-    expect('(')
-    const first = expression()
-    const fn = unary.get(name)
-    if (fn) {
-      expect(')')
-      return (x, values) => fn(first(x, values))
-    }
-    expect(',')
-    const second = expression()
-    if (name === 'if') {
-      expect(',')
-      const third = expression()
-      expect(')')
-      return (x, values) => first(x, values) ? second(x, values) : third(x, values)
-    }
-    const pair = binary.get(name) ?? invalid()
-    expect(')')
-    return (x, values) => pair(first(x, values), second(x, values))
+    return parseCall(name, expression, expect)
   }
+
   // Exponentiation associates right and binds more tightly than unary minus.
   function signed(): Formula {
     if (take('+')) return signed()
@@ -122,6 +141,7 @@ export function compileExpression(input: string, parameters: readonly string[] =
     const exponent = signed()
     return (x, values) => base(x, values) ** exponent(x, values)
   }
+
   function product(): Formula {
     let result = signed()
     while (pos < tokens.length) {
@@ -134,6 +154,7 @@ export function compileExpression(input: string, parameters: readonly string[] =
     }
     return result
   }
+
   function sum(): Formula {
     let result = product()
     while (tokens[pos] === '+' || tokens[pos] === '-') {
@@ -144,6 +165,7 @@ export function compileExpression(input: string, parameters: readonly string[] =
     }
     return result
   }
+
   function expression(): Formula {
     const left = sum()
     const compare = comparisons.get(tokens[pos])
@@ -152,6 +174,7 @@ export function compileExpression(input: string, parameters: readonly string[] =
     const right = sum()
     return (x, v) => Number(compare(left(x, v), right(x, v)))
   }
+
   const formula = expression()
   if (pos !== tokens.length) invalid()
   return formula

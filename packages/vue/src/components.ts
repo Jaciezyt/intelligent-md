@@ -8,9 +8,10 @@ import {
   toHandlerKey,
   type Component,
   type InjectionKey,
-  type ShallowRef
+  type ShallowRef,
+  type Slots
 } from 'vue'
-import type { Binding, Registration, Session, Snapshot } from '@intelligent-md/runtime'
+import type { Binding, LayoutName, Registration, Session, Snapshot } from '@intelligent-md/runtime'
 import type { Json } from '@intelligent-md/core'
 import { renderLayout } from './layout.ts'
 
@@ -23,6 +24,70 @@ const libraryKey: InjectionKey<() => Components> = Symbol('intelligent-md:compon
 function registration(source: Source): Registration {
   return source && typeof source === 'object' && Object.hasOwn(source, 'component')
     ? source as Registration : { component: source }
+}
+
+function renderLocalLayout(layout: LayoutName, spec: Registration, attrs: Record<string, unknown>, slots: Slots) {
+  const props: Record<string, Json> = {}
+  const extra: Record<string, unknown> = {}
+  const declared = spec.contract!.props
+  for (const [key, field] of Object.entries(declared)) {
+    props[key] = (attrs[key] ?? field.default) as Json
+  }
+  for (const [key, value] of Object.entries(attrs)) {
+    if (!Object.hasOwn(declared, key) && value !== undefined) extra[key] = value
+  }
+  return renderLayout(layout, { props }, slots.default?.() ?? [], extra)
+}
+
+function wrapEventHandler(
+  spec: Registration,
+  event: string,
+  listener: (...args: unknown[]) => unknown,
+  isCurrent: () => boolean
+) {
+  const decode = spec.decode?.[event]
+  return (...args: unknown[]) => {
+    if (!isCurrent()) return
+    if (!decode) return listener(...args)
+    let decoded: unknown
+    try {
+      decoded = decode(args[0])
+    } catch {
+      return
+    }
+    return listener(decoded)
+  }
+}
+
+function assignLocalAttr(
+  target: Record<string, unknown>,
+  spec: Registration,
+  key: string,
+  value: unknown,
+  isCurrent: () => boolean
+) {
+  const model = spec.contract?.model
+  if (/^on[A-Z]/.test(key) && typeof value === 'function') {
+    const event = model && key === 'onUpdate:modelValue' ? model.event : key[2].toLowerCase() + key.slice(3)
+    target[toHandlerKey(spec.events?.[event] ?? event)] = wrapEventHandler(
+      spec,
+      event,
+      value as (...args: unknown[]) => unknown,
+      isCurrent
+    )
+    return
+  }
+  const prop = model && key === 'modelValue' ? model.prop : key
+  const encode = spec.encode?.[prop]
+  target[spec.props?.[prop] ?? prop] = encode ? encode(value) : value
+}
+
+function mapLocalAttrs(spec: Registration, attrs: Record<string, unknown>, isCurrent: () => boolean) {
+  const target: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value !== undefined) assignLocalAttr(target, spec, key, value, isCurrent)
+  }
+  return target
 }
 
 // Keep a stable component for <script setup> destructuring. Only the underlying
@@ -43,43 +108,8 @@ function control(name: string, read: () => Source) {
         const view = spec.component as Component | string
         if (!view) throw new TypeError('Missing UI component: ' + name)
         const layout = (source as Binding).builtinLayout
-        if (layout) {
-          const props: Record<string, Json> = {}
-          const extra: Record<string, unknown> = {}
-          const declared = spec.contract!.props
-          for (const [key, field] of Object.entries(declared)) {
-            props[key] = (attrs[key] ?? field.default) as Json
-          }
-          for (const [key, value] of Object.entries(attrs)) {
-            if (!Object.hasOwn(declared, key) && value !== undefined) extra[key] = value
-          }
-          return renderLayout(layout, { props }, slots.default?.() ?? [], extra)
-        }
-
-        const model = spec.contract?.model
-        const target: Record<string, unknown> = {}
-        for (const [key, value] of Object.entries(attrs)) {
-          if (value === undefined) continue
-          if (/^on[A-Z]/.test(key) && typeof value === 'function') {
-            const event = model && key === 'onUpdate:modelValue' ? model.event : key[2].toLowerCase() + key.slice(3)
-            const decode = spec.decode?.[event]
-            target[toHandlerKey(spec.events?.[event] ?? event)] = (...args: unknown[]) => {
-              if (!active || read() !== source) return
-              if (!decode) return value(...args)
-              let decoded: unknown
-              try {
-                decoded = decode(args[0])
-              } catch {
-                return
-              }
-              return value(decoded)
-            }
-          } else {
-            const prop = model && key === 'modelValue' ? model.prop : key
-            const encode = spec.encode?.[prop]
-            target[spec.props?.[prop] ?? prop] = encode ? encode(value) : value
-          }
-        }
+        if (layout) return renderLocalLayout(layout, spec, attrs, slots)
+        const target = mapLocalAttrs(spec, attrs, () => active && read() === source)
         return typeof view === 'string' ? h(view, target, slots.default?.()) : h(view, target, slots)
       }
     }

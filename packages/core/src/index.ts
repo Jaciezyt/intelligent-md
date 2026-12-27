@@ -12,11 +12,13 @@ export function isJson(v: unknown, depth = 0): v is Json {
   if (isObject(v)) return Object.values(v).every(x => isJson(x, depth + 1))
   return v === null || typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v)
 }
+
 export function parseLiteral(raw: string): Json {
   const v: unknown = JSON.parse(raw)
   if (!isJson(v)) throw new TypeError('Expected finite JSON within depth 100')
   return v
 }
+
 export function isKey(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(value)
 }
@@ -36,28 +38,48 @@ function within(n: number, min = -Infinity, max = Infinity): boolean {
   return Number.isFinite(n) && min <= n && n <= max
 }
 
+function matchesArray(shape: Extract<Shape, { type: 'array' }>, value: unknown, depth: number): boolean {
+  if (!Array.isArray(value) || !within(value.length, shape.minLength, shape.maxLength)) return false
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === undefined || !Object.hasOwn(value, i) || !matches(shape.items, value[i], depth + 1)) return false
+  }
+  return true
+}
+
+function matchesObject(shape: Extract<Shape, { type: 'object' }>, value: unknown, depth: number): boolean {
+  if (!isObject(value)) return false
+  for (const key of Object.keys(value)) {
+    if (!Object.hasOwn(shape.fields, key) || value[key] === undefined) return false
+  }
+  for (const [key, field] of Object.entries(shape.fields)) {
+    const ok = Object.hasOwn(value, key) ? matches(field, value[key], depth + 1) : !field.required
+    if (!ok) return false
+  }
+  return true
+}
+
+function matchesNumber(shape: Extract<Shape, { type: 'number' | 'integer' }>, value: unknown): boolean {
+  if (typeof value !== 'number' || !within(value, shape.min, shape.max)) return false
+  return shape.type === 'number' || Number.isInteger(value)
+}
+
 export function matches(shape: Shape, value: unknown, depth = 0): boolean {
   if (depth > 100) return false
   if (value === undefined) return !shape.required
   if (value === null) return shape.nullable === true
   switch (shape.type) {
     case 'number': case 'integer':
-      return typeof value === 'number' && within(value, shape.min, shape.max)
-        && (shape.type === 'number' || Number.isInteger(value))
+      return matchesNumber(shape, value)
     case 'string':
       return typeof value === 'string' && within(value.length, shape.minLength, shape.maxLength)
-    case 'boolean': return typeof value === 'boolean'
-    case 'enum': return shape.values.some(item => item === value)
+    case 'boolean':
+      return typeof value === 'boolean'
+    case 'enum':
+      return shape.values.some(item => item === value)
     case 'array':
-      if (!Array.isArray(value) || !within(value.length, shape.minLength, shape.maxLength)) return false
-      for (let i = 0; i < value.length; i++) {
-        if (value[i] === undefined || !Object.hasOwn(value, i) || !matches(shape.items, value[i], depth + 1)) return false
-      }
-      return true
+      return matchesArray(shape, value, depth)
     case 'object':
-      return isObject(value) && Object.keys(value).every(key => Object.hasOwn(shape.fields, key) && value[key] !== undefined)
-        && Object.entries(shape.fields).every(([key, field]) => Object.hasOwn(value, key)
-          ? matches(field, value[key], depth + 1) : !field.required)
+      return matchesObject(shape, value, depth)
   }
 }
 
@@ -78,42 +100,56 @@ export function assertShape(shape: Shape, path = 'shape') {
   validateShape(shape, path, new Set())
 }
 
+function validateNumberBounds(s: Extract<Shape, { type: 'number' | 'integer' }>, path: string) {
+  if (s.min !== undefined) check(Number.isFinite(s.min), `${path}.min`)
+  if (s.max !== undefined) check(Number.isFinite(s.max), `${path}.max`)
+  check(s.min === undefined || s.max === undefined || s.min <= s.max, `${path}.max`)
+}
+
+function validateLengthBounds(s: Extract<Shape, { type: 'string' | 'array' }>, path: string) {
+  if (s.minLength !== undefined) check(Number.isSafeInteger(s.minLength) && s.minLength >= 0, `${path}.minLength`)
+  if (s.maxLength !== undefined) check(Number.isSafeInteger(s.maxLength) && s.maxLength >= 0, `${path}.maxLength`)
+  check(s.minLength === undefined || s.maxLength === undefined || s.minLength <= s.maxLength, `${path}.maxLength`)
+}
+
+function validateEnum(s: Extract<Shape, { type: 'enum' }>, path: string) {
+  const values = s.values
+  check(Array.isArray(values) && values.length > 0, `${path}.values`)
+  const seen = new Set<unknown>()
+  for (const [i, v] of values.entries()) {
+    const valid = typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v)
+    check(valid && !seen.has(v), `${path}.values[${i}]`)
+    seen.add(v)
+  }
+}
+
 function validateShape(s: Shape, path: string, stack: Set<Shape>) {
   check(isObject(s) && Object.hasOwn(s, 'type'), path, 'expected shape')
   check(!stack.has(s), path, 'cyclic shape')
   stack.add(s)
-  for (const key of ['required', 'nullable'] as const) {
-    if (s[key] !== undefined) check(typeof s[key] === 'boolean', `${path}.${key}`)
-  }
+  if (s.required !== undefined) check(typeof s.required === 'boolean', `${path}.required`)
+  if (s.nullable !== undefined) check(typeof s.nullable === 'boolean', `${path}.nullable`)
   switch (s.type) {
     case 'number': case 'integer':
-      for (const key of ['min', 'max'] as const) {
-        if (s[key] !== undefined) check(Number.isFinite(s[key]), `${path}.${key}`)
-      }
-      check(s.min === undefined || s.max === undefined || s.min <= s.max, `${path}.max`)
+      validateNumberBounds(s, path)
       break
-    case 'array': case 'string':
-      for (const key of ['minLength', 'maxLength'] as const) {
-        const n = s[key]
-        if (n !== undefined) check(Number.isSafeInteger(n) && n >= 0, `${path}.${key}`)
-      }
-      check(s.minLength === undefined || s.maxLength === undefined || s.minLength <= s.maxLength, `${path}.maxLength`)
-      if (s.type === 'array') validateShape(s.items, `${path}.items`, stack)
+    case 'string':
+      validateLengthBounds(s, path)
       break
-    case 'boolean': break
-    case 'enum': {
-      const values = s.values
-      check(Array.isArray(values) && values.length > 0, `${path}.values`)
-      const seen = new Set<unknown>()
-      for (const [i, v] of values.entries()) {
-        check((typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v)) && !seen.has(v), `${path}.values[${i}]`)
-        seen.add(v)
-      }
+    case 'array':
+      validateLengthBounds(s, path)
+      validateShape(s.items, `${path}.items`, stack)
       break
-    }
-    case 'object': validateFields(s.fields, `${path}.fields`, stack)
+    case 'boolean':
       break
-    default: throw new ContractError(`${path}.type`, 'unknown shape')
+    case 'enum':
+      validateEnum(s, path)
+      break
+    case 'object':
+      validateFields(s.fields, `${path}.fields`, stack)
+      break
+    default:
+      throw new ContractError(`${path}.type`, 'unknown shape')
   }
   stack.delete(s)
   if (s.default !== undefined) check(isJson(s.default) && matches(s, s.default), `${path}.default`, 'default does not match shape')
@@ -127,33 +163,54 @@ function validateFields(fields: Record<string, Shape>, path: string, stack: Set<
   }
 }
 
+function sameObjectDomain(a: Record<string, Shape>, b: Record<string, Shape>): boolean {
+  if (Object.keys(a).length !== Object.keys(b).length) return false
+  for (const [key, field] of Object.entries(a)) {
+    if (!Object.hasOwn(b, key)) return false
+    const other = b[key]
+    if (Boolean(field.required) !== Boolean(other.required) || !sameDomain(field, other)) return false
+  }
+  return true
+}
+
+function sameLength(a: { minLength?: number; maxLength?: number }, b: { minLength?: number; maxLength?: number }): boolean {
+  return (a.minLength ?? 0) === (b.minLength ?? 0) && a.maxLength === b.maxLength
+}
+
+function sameEnum(a: readonly (string | number | boolean)[], b: readonly (string | number | boolean)[]): boolean {
+  return a.length === b.length && a.every(v => b.includes(v))
+}
+
+function sameNumber(a: Extract<Shape, { type: 'number' | 'integer' }>, b: Shape): boolean {
+  return b.type === a.type && a.min === b.min && a.max === b.max
+}
+
 // Defaults and top-level presence do not change the domain of a model update.
 function sameDomain(a: Shape, b: Shape): boolean {
-  if (!!a.nullable !== !!b.nullable || a.type !== b.type) return false
+  if (Boolean(a.nullable) !== Boolean(b.nullable) || a.type !== b.type) return false
   switch (a.type) {
-    case 'boolean': return true
-    case 'number': case 'integer': return b.type === a.type && a.min === b.min && a.max === b.max
-    case 'enum': return b.type === 'enum' && a.values.length === b.values.length && a.values.every(v => b.values.includes(v))
-    case 'string': case 'array':
-      return b.type === a.type && (a.minLength ?? 0) === (b.minLength ?? 0) && a.maxLength === b.maxLength
-        && (a.type === 'string' || (b.type === 'array' && sameDomain(a.items, b.items)))
+    case 'boolean':
+      return true
+    case 'number': case 'integer':
+      return sameNumber(a, b)
+    case 'enum':
+      return b.type === 'enum' && sameEnum(a.values, b.values)
+    case 'string':
+      return b.type === 'string' && sameLength(a, b)
+    case 'array':
+      return b.type === 'array' && sameLength(a, b) && sameDomain(a.items, b.items)
     case 'object':
-      return b.type === 'object' && Object.keys(a.fields).length === Object.keys(b.fields).length
-        && Object.entries(a.fields).every(([key, field]) => {
-          const other = b.fields[key]
-          return Object.hasOwn(b.fields, key) && !!other && !!field.required === !!other.required && sameDomain(field, other)
-        })
+      return b.type === 'object' && sameObjectDomain(a.fields, b.fields)
   }
 }
 
-function validateContract(c: ComponentContract, path: string) {
-  check(['none', 'inline', 'blocks'].includes(c.content), `${path}.content`)
-  if (c.layout !== undefined) {
-    check(c.layout === true && c.content !== 'inline' && !c.model && !c.events && !c.actions && !c.services && !c.requires, `${path}.layout`)
-  }
-  if (c.preview !== undefined) {
-    check(c.preview === true && !c.model && !c.events && !c.actions && !c.services && !c.requires, `${path}.preview`)
-  }
+function validatePresentationFlags(c: ComponentContract, path: string) {
+  const interactive = Boolean(c.model || c.events || c.actions || c.services || c.requires)
+  if (c.layout !== undefined) check(c.layout === true && c.content !== 'inline' && !interactive, `${path}.layout`)
+  if (c.preview !== undefined) check(c.preview === true && !interactive, `${path}.preview`)
+}
+
+function validateContractGroups(c: ComponentContract, path: string) {
   const names = new Set(['id', 'bind', 'action', 'args'])
   for (const group of ['props', 'events', 'actions'] as const) {
     const fields = c[group]
@@ -170,13 +227,18 @@ function validateContract(c: ComponentContract, path: string) {
       }
     }
   }
-  if (c.model !== undefined) {
-    check(isObject(c.model), `${path}.model`)
-    const { prop, event } = c.model
-    check(isKey(prop) && Object.hasOwn(c.props, prop), `${path}.model.prop`, 'unknown prop')
-    check(isKey(event) && c.events && Object.hasOwn(c.events, event), `${path}.model.event`, 'unknown event')
-    check(sameDomain(c.props[prop]!, c.events[event]!), `${path}.model.event`, 'incompatible model shapes')
-  }
+}
+
+function validateModel(c: ComponentContract, path: string) {
+  if (c.model === undefined) return
+  check(isObject(c.model), `${path}.model`)
+  const { prop, event } = c.model
+  check(isKey(prop) && Object.hasOwn(c.props, prop), `${path}.model.prop`, 'unknown prop')
+  check(isKey(event) && c.events && Object.hasOwn(c.events, event), `${path}.model.event`, 'unknown event')
+  check(sameDomain(c.props[prop]!, c.events[event]!), `${path}.model.event`, 'incompatible model shapes')
+}
+
+function validateServicesAndRequires(c: ComponentContract, path: string) {
   const services = new Set<string>()
   check(c.services === undefined || Array.isArray(c.services), `${path}.services`)
   for (const [i, service] of (c.services ?? []).entries()) {
@@ -196,6 +258,14 @@ function validateContract(c: ComponentContract, path: string) {
       }
     }
   }
+}
+
+function validateContract(c: ComponentContract, path: string) {
+  check(['none', 'inline', 'blocks'].includes(c.content), `${path}.content`)
+  validatePresentationFlags(c, path)
+  validateContractGroups(c, path)
+  validateModel(c, path)
+  validateServicesAndRequires(c, path)
 }
 
 /** Registration is atomic: all checks run against a fresh, local index. */

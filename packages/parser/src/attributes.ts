@@ -8,8 +8,28 @@ import {
   type ComponentNode,
   type Diagnostic,
   type Json,
-  type RangeInSource
+  type RangeInSource,
+  type Shape
 } from '@intelligent-md/core'
+
+const RESERVED = ['id', 'bind', 'action', 'args']
+
+export type AttributeInput = {
+  raw: string
+  base: number
+  format: 'mdx' | 'mdc'
+  contract: ComponentContract
+  node: ComponentNode
+  fields: Map<string, RangeInSource>
+  diagnostics: Diagnostic[]
+  recoverDisplayProps: boolean
+}
+
+type AttributeState = AttributeInput & {
+  props: Map<string, string>
+  valid: boolean
+  disable: boolean
+}
 
 // Scan quoted delimiters and nested braces without interpreting their contents.
 export function endOfValue(text: string, start: number): number {
@@ -46,101 +66,150 @@ function normalizeMath(value: string, json: boolean): string {
   return json ? value.replace(/"(?:\\.|[^"\\])*"/g, formulas) : formulas(value)
 }
 
-export function attributes(raw: string, base: number, format: 'mdx' | 'mdc', contract: ComponentContract,
-  node: ComponentNode, fields: Map<string, RangeInSource>, diagnostics: Diagnostic[], recoverDisplayProps: boolean): boolean {
+function recordError(
+  state: AttributeState,
+  field: string | undefined,
+  range: RangeInSource,
+  code: string,
+  message: string
+) {
+  let recovery: Diagnostic['recovery'] = 'text'
+  let resolvedCode = code
+  if (field && code !== 'INVALID_ATTRIBUTE') {
+    const shape = Object.hasOwn(state.contract.props, field) ? state.contract.props[field] : undefined
+    if (field === 'args' || field === 'action') {
+      state.disable = true
+      recovery = 'disable'
+      resolvedCode = 'INVALID_ACTION'
+    } else if (shape && !shape.required && shape.default !== undefined && code !== 'DUPLICATE_PROP') {
+      state.node.props[field] = JSON.parse(JSON.stringify(shape.default))
+      recovery = 'default'
+    } else if (state.contract.layout && !RESERVED.includes(field) && (!shape || code === 'DUPLICATE_PROP')) {
+      // A typo in a presentation field must not turn a complete subtree into text.
+      recovery = 'keep'
+    }
+  }
+  state.diagnostics.push({ code: resolvedCode, message, stage: 'parse', severity: 'error', recovery, range })
+  if (recovery === 'text') state.valid = false
+}
+
+const SCALAR_TYPES = new Set(['number', 'integer', 'boolean'])
+const JSON_INFER_TYPES = new Set(['number', 'integer', 'boolean', 'array', 'object'])
+
+function readToken(raw: string, offset: number, format: 'mdx' | 'mdc', scalar: boolean) {
+  const ch = raw[offset]
+  const brace = ch === '{'
+  const quoted = ch === '"' || ch === "'"
+  if (quoted || (brace && format === 'mdx')) {
+    const end = endOfValue(raw, offset)
+    if (end <= offset || (end < raw.length && !/\s/.test(raw[end]))) return undefined
+    return { end, value: raw.slice(offset + 1, end - 1), brace, bare: false }
+  }
+  if (format !== 'mdc' || !scalar || brace) return undefined
+  const len = /^\S+/.exec(raw.slice(offset))?.[0].length ?? 0
+  if (!len) return undefined
+  return { end: offset + len, value: raw.slice(offset, offset + len), brace: false, bare: true }
+}
+
+function isPlainColonText(colon: boolean, value: string, shape?: Shape): boolean {
+  if (!colon || !shape) return false
+  return matches(shape, value) && !/^\s*(?:["[{]|null\s*$)/.test(value)
+}
+
+function parseValue(format: 'mdx' | 'mdc', colon: boolean, token: { value: string; brace: boolean; bare: boolean }, shape?: Shape) {
+  // An MDC colon is sometimes missing on data or added to plain text.
+  // Leave explicit JSON strings and null alone.
+  const inferred = format === 'mdc' && !colon && Boolean(shape && JSON_INFER_TYPES.has(shape.type))
+  const plain = isPlainColonText(colon, token.value, shape)
+  const json = token.brace || (colon && !plain) || inferred
+  const normalized = shape ? normalizeMath(token.value, json) : token.value
+  const parsed: Json = json ? parseLiteral(normalized) : normalized
+  return { parsed, syntaxRecovered: token.bare || inferred || plain, mathRecovered: normalized !== token.value }
+}
+
+function assignReserved(state: AttributeState, key: string, v: Json, range: RangeInSource) {
+  if (key === 'id' || key === 'bind') {
+    if (typeof v === 'string' && isKey(v)) state.node[key] = v
+    else recordError(state, key, range, 'INVALID_PROP', `${key} 需要单段键`)
+    return
+  }
+  if (key === 'action') {
+    if (typeof v === 'string' && v.split('.').length === 2 && v.split('.').every(isKey)) state.node.action = v
+    else recordError(state, key, range, 'INVALID_ACTION', '动作格式应为 ID.动作名')
+    return
+  }
+  if (isObject(v)) state.node.args = v as Record<string, Json>
+  else recordError(state, key, range, 'INVALID_ACTION', '动作参数需要对象')
+}
+
+function assignContractProp(
+  state: AttributeState,
+  key: string,
+  decoded: { parsed: Json; syntaxRecovered: boolean; mathRecovered: boolean },
+  range: RangeInSource
+) {
+  if (!Object.hasOwn(state.contract.props, key) || !matches(state.contract.props[key], decoded.parsed)) {
+    recordError(state, key, range, 'INVALID_PROP', `未声明或类型不符的属性 ${key}`)
+    return
+  }
+  state.node.props[key] = decoded.parsed
+  if (decoded.syntaxRecovered || decoded.mathRecovered) {
+    const kind = decoded.syntaxRecovered ? '属性格式' : '公式格式'
+    state.diagnostics.push({ code: 'RECOVERED_PROP', stage: 'parse', severity: 'warning', recovery: 'keep', message: `已按契约修复 ${key} 的${kind}`, range })
+  }
+}
+
+function processAttribute(state: AttributeState, start: number): number {
+  const { raw, base, format, contract, fields } = state
+  const match = /^(:?)([a-zA-Z][\w-]*)\s*=\s*/.exec(raw.slice(start))
+  if (!match || (format === 'mdx' && match[1])) {
+    recordError(state, undefined, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', '需要静态属性名和值')
+    return -1
+  }
+  const key = state.props.get(match[2]) ?? match[2]
+  const shape = state.recoverDisplayProps && Object.hasOwn(contract.props, key) ? contract.props[key] : undefined
+  const token = readToken(raw, start + match[0].length, format, Boolean(shape && SCALAR_TYPES.has(shape.type)))
+  if (!token) {
+    recordError(state, key, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', '属性边界不完整')
+    return -1
+  }
+  const range = { start: base + start, end: base + token.end }
+  const path = RESERVED.includes(key) ? key : `props.${key}`
+  if (fields.has(path)) {
+    recordError(state, key, range, 'DUPLICATE_PROP', `重复属性 ${key}`)
+    return token.end
+  }
+  fields.set(path, range)
+  let decoded
+  try {
+    decoded = parseValue(format, Boolean(match[1]), token, shape)
+  } catch {
+    recordError(state, key, range, 'INVALID_LITERAL', '仅支持 JSON 字面量')
+    return token.end
+  }
+  if (RESERVED.includes(key)) assignReserved(state, key, decoded.parsed, range)
+  else assignContractProp(state, key, decoded, range)
+  return token.end
+}
+
+export function attributes(input: AttributeInput): boolean {
   const props = new Map<string, string>()
-  for (const key of Object.keys(contract.props)) {
+  for (const key of Object.keys(input.contract.props)) {
     props.set(key, key)
     props.set(kebab(key), key)
   }
+  const state: AttributeState = { ...input, props, valid: true, disable: false }
   let offset = 0
-  let valid = true
-  let disable = false
-  const reserved = ['id', 'bind', 'action', 'args']
-  while (offset < raw.length) {
-    offset += /^\s*/.exec(raw.slice(offset))![0].length
-    if (offset === raw.length) break
-    const start = offset
-    const match = /^(:?)([a-zA-Z][\w-]*)\s*=\s*/.exec(raw.slice(start))
-    const error = (code: string, end: number, message: string) => {
-      let recovery: Diagnostic['recovery'] = 'text'
-      if (match && code !== 'INVALID_ATTRIBUTE') {
-        const field = props.get(match[2]) ?? match[2]
-        const shape = Object.hasOwn(contract.props, field) ? contract.props[field] : undefined
-        if (field === 'args' || field === 'action') {
-          disable = true
-          recovery = 'disable'
-          code = 'INVALID_ACTION'
-        } else if (shape && !shape.required && shape.default !== undefined && code !== 'DUPLICATE_PROP') {
-          node.props[field] = JSON.parse(JSON.stringify(shape.default))
-          recovery = 'default'
-        } else if (contract.layout && !reserved.includes(field) && (!shape || code === 'DUPLICATE_PROP')) {
-          // A typo in a presentation field must not turn a complete subtree into text.
-          recovery = 'keep'
-        }
-      }
-      diagnostics.push({ code, message, stage: 'parse', severity: 'error', recovery, range: { start: base + start, end: base + end } })
-      if (recovery === 'text') valid = false
-    }
-    if (!match || (format === 'mdx' && match[1])) {
-      error('INVALID_ATTRIBUTE', raw.length, '需要静态属性名和值')
-      return false
-    }
-    const key = props.get(match[2]) ?? match[2]
-    offset += match[0].length
-    const brace = raw[offset] === '{'
-    const shape = recoverDisplayProps && Object.hasOwn(contract.props, key) ? contract.props[key] : undefined
-    const scalar = shape && ['number', 'integer', 'boolean'].includes(shape.type)
-    const quoted = raw[offset] === '"' || raw[offset] === "'"
-    const bare = format === 'mdc' && scalar && !quoted && !brace
-    const end = bare ? offset + (/^\S+/.exec(raw.slice(offset))?.[0].length ?? 0) : endOfValue(raw, offset)
-    if (end <= offset || !(bare || brace && format === 'mdx' || quoted) || (end < raw.length && !/\s/.test(raw[end]))) {
-      error('INVALID_ATTRIBUTE', raw.length, '属性边界不完整')
-      return false
-    }
-    const value = bare ? raw.slice(offset, end) : raw.slice(offset + 1, end - 1)
-    offset = end
-    const path = reserved.includes(key) ? key : `props.${key}`
-    if (fields.has(path)) {
-      error('DUPLICATE_PROP', end, `重复属性 ${key}`)
-      continue
-    }
-    fields.set(path, { start: base + start, end: base + end })
-    // An MDC colon is sometimes missing on data or added to plain text.
-    // Leave explicit JSON strings and null alone.
-    const inferred = format === 'mdc' && !match[1] && (scalar || shape?.type === 'array' || shape?.type === 'object')
-    const plain = match[1] && shape && matches(shape, value) && !/^\s*(?:["[{]|null\s*$)/.test(value)
-    const json = !!(brace || (match[1] && !plain) || inferred)
-    const normalized = shape ? normalizeMath(value, json) : value
-    let v: Json
-    try {
-      v = json ? parseLiteral(normalized) : normalized
-    } catch {
-      error('INVALID_LITERAL', end, '仅支持 JSON 字面量')
-      continue
-    }
-    if (key === 'id' || key === 'bind') {
-      if (typeof v === 'string' && isKey(v)) node[key] = v
-      else error('INVALID_PROP', end, `${key} 需要单段键`)
-    } else if (key === 'action') {
-      if (typeof v === 'string' && v.split('.').length === 2 && v.split('.').every(isKey)) node.action = v
-      else error('INVALID_ACTION', end, '动作格式应为 ID.动作名')
-    } else if (key === 'args') {
-      if (isObject(v)) node.args = v as Record<string, Json>
-      else error('INVALID_ACTION', end, '动作参数需要对象')
-    } else if (!Object.hasOwn(contract.props, key) || !matches(contract.props[key], v)) {
-      error('INVALID_PROP', end, `未声明或类型不符的属性 ${key}`)
-    } else {
-      node.props[key] = v
-      const syntax = bare || inferred || plain
-      if (syntax || normalized !== value) {
-        diagnostics.push({ code: 'RECOVERED_PROP', stage: 'parse', severity: 'warning', recovery: 'keep', message: '已按契约修复 ' + key + ' 的' + (syntax ? '属性格式' : '公式格式'), range: fields.get(path) })
-      }
-    }
+  while (offset < input.raw.length) {
+    offset += /^\s*/.exec(input.raw.slice(offset))![0].length
+    if (offset === input.raw.length) break
+    const next = processAttribute(state, offset)
+    if (next < 0) return false
+    offset = next
   }
-  if (disable) {
-    delete node.action
-    delete node.args
+  if (state.disable) {
+    delete state.node.action
+    delete state.node.args
   }
-  return valid
+  return state.valid
 }

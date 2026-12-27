@@ -73,7 +73,8 @@ const Attempt = defineComponent({
           const shape = binding.contract.events?.[name]
           const emptyObject = shape?.type === 'object' && Object.keys(shape.fields).length === 0
           // A library click is an intent, not a serializable browser event.
-          value = decoder ? decoder(payload) : (emptyObject ? {} : payload)
+          if (decoder) value = decoder(payload)
+          else value = emptyObject ? {} : payload
         } catch {
           ctx.report('INVALID_CONVERSION', field)
           return

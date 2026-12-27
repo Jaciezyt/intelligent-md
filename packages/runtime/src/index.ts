@@ -42,7 +42,14 @@ export function createIntelligentMD({ components = {}, layouts = true, onDiagnos
       for (const refresh of [...sessions]) refresh()
     },
     open(options: OpenOptions) {
-      const { session, refresh } = openSession(options, services, contracts, binding, () => sessions.delete(refresh), onDiagnostic)
+      const { session, refresh } = openSession({
+        options,
+        services,
+        contracts,
+        binding,
+        remove: () => sessions.delete(refresh),
+        onDiagnostic
+      })
       sessions.add(refresh)
       return session
     },

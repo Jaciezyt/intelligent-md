@@ -32,27 +32,31 @@ function hasNumericProp(contract: ComponentContract, name: string) {
   return field?.type === 'number' || field?.type === 'integer'
 }
 
+function numericBound(contract: ComponentContract, props: Record<string, Json>, name: string): number | undefined {
+  if (!hasNumericProp(contract, name)) return undefined
+  const value = props[name]
+  return typeof value === 'number' ? value : undefined
+}
+
+function matchesNumericConstraints(contract: ComponentContract, props: Record<string, Json>, value: number): boolean {
+  const min = numericBound(contract, props, 'min')
+  const max = numericBound(contract, props, 'max')
+  const step = numericBound(contract, props, 'step')
+  if (min !== undefined && max !== undefined && min >= max) return false
+  if (min !== undefined && value < min) return false
+  if (max !== undefined && value > max) return false
+  if (step === undefined) return true
+  if (step <= 0) return false
+  // Allow decimal roundoff, not the library rounding a logical value onto the step grid.
+  const ticks = (value - (min ?? 0)) / step
+  return Number.isSafeInteger(Math.round(ticks)) && Math.abs(ticks - Math.round(ticks)) <= 1e-9
+}
+
 function accepts(contract: ComponentContract, props: Record<string, Json>, value: Json) {
   if (!contract.model || !matches(contract.props[contract.model.prop], value)) return false
   const modelShape = contract.props[contract.model.prop]
   if (modelShape.type !== 'number' && modelShape.type !== 'integer') return true
-  if (typeof value !== 'number') return false
-  const hasMin = hasNumericProp(contract, 'min')
-  const hasMax = hasNumericProp(contract, 'max')
-  const hasStep = hasNumericProp(contract, 'step')
-  if (!hasMin && !hasMax && !hasStep) return true
-  const { min, max, step } = props
-  if (hasMin && typeof min === 'number' && hasMax && typeof max === 'number' && min >= max) return false
-  if (hasMin && typeof min === 'number' && value < min) return false
-  if (hasMax && typeof max === 'number' && value > max) return false
-  if (hasStep && typeof step === 'number') {
-    if (step <= 0) return false
-    // Allow decimal roundoff, not the library rounding a logical value onto the step grid.
-    const origin = hasMin && typeof min === 'number' ? min : 0
-    const ticks = (value - origin) / step
-    return Number.isSafeInteger(Math.round(ticks)) && Math.abs(ticks - Math.round(ticks)) <= 1e-9
-  }
-  return true
+  return typeof value === 'number' && matchesNumericConstraints(contract, props, value)
 }
 
 // Never descend into an inline slot, even for a well-formed nested tag.

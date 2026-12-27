@@ -29,6 +29,50 @@ function fieldsOf(fields: Record<string, Shape>, allowed?: (key: string) => bool
     .map(key => [key, shapeOf(fields[key])]))
 }
 
+function isAllowed(
+  contract: Binding['contract'],
+  services: Scheduler,
+  documentId: string,
+  group: 'props' | 'actions',
+  key: string
+): boolean {
+  const deps = contract.requires?.[group]
+  return !deps || !Object.hasOwn(deps, key) || deps[key].every(service => services.allows(contract, documentId, service))
+}
+
+function projectComponent(binding: Binding, services: Scheduler, documentId: string) {
+  const { contract } = binding
+  const props = fieldsOf(contract.props, key => isAllowed(contract, services, documentId, 'props', key))
+  if (Object.keys(contract.props).some(key => contract.props[key].required && !Object.hasOwn(props, key))) return undefined
+  const { content, model } = contract
+  if (model && !Object.hasOwn(props, model.prop)) return undefined
+  const actions = fieldsOf(contract.actions ?? {}, key => isAllowed(contract, services, documentId, 'actions', key))
+  const events = fieldsOf(contract.events ?? {})
+  return {
+    hasModel: Boolean(model),
+    hasPress: Object.hasOwn(events, 'press'),
+    hasActions: Object.keys(actions).length > 0,
+    entry: {
+      content,
+      props,
+      ...(model && { model: { prop: model.prop, event: model.event } }),
+      ...(Object.keys(events).length && { events }),
+      ...(Object.keys(actions).length && { actions })
+    }
+  }
+}
+
+function buildPromptAttributes(hasModel: boolean, hasActions: boolean, hasPress: boolean) {
+  return {
+    id: { type: 'string', unique: true },
+    ...(hasModel && { bind: { type: 'string', requires: 'model' } }),
+    ...(hasActions && hasPress && {
+      action: { type: 'string', pattern: '<id>.<action>', requires: 'events.press' },
+      args: { type: 'object', schema: '<target>.actions.<action>' }
+    })
+  }
+}
+
 export function generatePrompt(table: ReadonlyMap<string, Binding>, services: Scheduler,
   { format, documentId = '' }: PromptOptions): string {
   if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
@@ -37,37 +81,16 @@ export function generatePrompt(table: ReadonlyMap<string, Binding>, services: Sc
   let hasActions = false
   let hasPress = false
   for (const name of [...table.keys()].sort()) {
-    const { contract, component } = table.get(name)!
-    if (component === null || (format === 'mdx' && !/^[A-Z]/.test(name))) continue
-    const { content, model, requires } = contract
-    const allowed = (group: 'props' | 'actions', key: string) => {
-      const deps = requires?.[group]
-      return !deps || !Object.hasOwn(deps, key) || deps[key].every(service => services.allows(contract, documentId, service))
-    }
-    const props = fieldsOf(contract.props, key => allowed('props', key))
-    if (Object.keys(contract.props).some(key => contract.props[key].required && !Object.hasOwn(props, key))) continue
-    if (model && !Object.hasOwn(props, model.prop)) continue
-    const actions = fieldsOf(contract.actions ?? {}, key => allowed('actions', key))
-    const bindable = !!model
-    const events = fieldsOf(contract.events ?? {}, key => key !== model?.event || !!bindable)
-    hasModel ||= !!bindable
-    hasPress ||= Object.hasOwn(events, 'press')
-    hasActions ||= Object.keys(actions).length > 0
-    components[format === 'mdx' ? name : kebab(name)] = {
-      content,
-      props,
-      ...(bindable && { model: { prop: model.prop, event: model.event } }),
-      ...(Object.keys(events).length && { events }),
-      ...(Object.keys(actions).length && { actions })
-    }
+    const binding = table.get(name)!
+    if (binding.component === null || (format === 'mdx' && !/^[A-Z]/.test(name))) continue
+    const projected = projectComponent(binding, services, documentId)
+    if (!projected) continue
+    hasModel ||= projected.hasModel
+    hasPress ||= projected.hasPress
+    hasActions ||= projected.hasActions
+    components[format === 'mdx' ? name : kebab(name)] = projected.entry
   }
-  const attributes = {
-    id: { type: 'string', unique: true },
-    ...(hasModel && { bind: { type: 'string', requires: 'model' } }),
-    ...(hasActions && hasPress && {
-      action: { type: 'string', pattern: '<id>.<action>', requires: 'events.press' },
-      args: { type: 'object', schema: '<target>.actions.<action>' }
-    })
-  }
-  return JSON.stringify({ format, ...(Object.keys(components).length && { syntax: syntax[format], attributes }), components })
+  const attributes = buildPromptAttributes(hasModel, hasActions, hasPress)
+  const hasComponents = Object.keys(components).length > 0
+  return JSON.stringify({ format, ...(hasComponents && { syntax: syntax[format], attributes }), components })
 }
