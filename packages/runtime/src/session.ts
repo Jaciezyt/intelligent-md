@@ -30,6 +30,7 @@ export type InstanceContext = Pick<ReturnType<Scheduler['scope']>, 'call' | 'can
   onDispose(fn: () => void): void
 }
 export type Session = {
+  readonly contracts: readonly ComponentContract[]
   append(chunk: string): void | 'SESSION_FINISHED' | 'SESSION_DISPOSED'
   flush(): void
   finish(): void
@@ -98,7 +99,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
   function safe(fn: () => void) {
     try { fn() } catch { /* A host callback must not interrupt teardown or other listeners. */ }
   }
-  function commit() {
+  function commit(bindingsChanged = false) {
     const nodes: Record<string, NodeInfo> = {}
     const issues = new Map(reports)
     const stale: InstanceContext[] = []
@@ -148,7 +149,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
     for (const [id, diagnostic] of issues) {
       if (previous.get(id)?.code !== diagnostic.code) changes.push({ documentId, revision, kind: 'added', diagnostic })
     }
-    if (snapshot.inputVersion === inputVersion && !changes.length && phase === snapshot.phase && equal(state, snapshot.state) && equal(nodes, snapshot.nodes)) return
+    if (!bindingsChanged && snapshot.inputVersion === inputVersion && !changes.length && phase === snapshot.phase && equal(state, snapshot.state) && equal(nodes, snapshot.nodes)) return
     active = issues
     const next: Snapshot = freeze({ revision, inputVersion, pending: ranges, phase, tree, nodes, state: { ...state }, diagnostics: [...issues.values()] })
     snapshot = next
@@ -326,7 +327,7 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
   }
 
   const session: Session = {
-    binding, connect,
+    contracts, binding, connect,
     append(chunk) {
       if (phase !== 'open') return phase === 'finished' ? 'SESSION_FINISHED' : 'SESSION_DISPOSED'
       if (typeof chunk !== 'string') throw new TypeError('Expected a decoded string')
@@ -370,5 +371,5 @@ export function openSession({ documentId, format, initialState = {}, limits, rec
       listeners.clear()
     }
   }
-  return { session, refresh() { if (phase !== 'disposed') commit() } }
+  return { session, refresh(bindingsChanged = false) { if (phase !== 'disposed') commit(bindingsChanged) } }
 }

@@ -19,7 +19,8 @@ export type Policy = {
   timeoutMs?: number
   maxActive?: number
 }
-export type ServiceCode = 'SERVICE_DENIED' | 'SERVICE_TIMEOUT' | 'INVALID_RESULT' | 'INVALID_INPUT' | 'PLACE_NOT_FOUND' | 'SERVICE_FAILED'
+const serviceErrorCode = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/
+export type ServiceCode = 'SERVICE_DENIED' | 'SERVICE_TIMEOUT' | 'INVALID_RESULT' | 'INVALID_INPUT' | 'SERVICE_FAILED' | (string & {})
 export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActive = 32 }: Policy) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647 || !Number.isSafeInteger(maxActive) || maxActive < 1) throw new RangeError('Invalid service limits')
   const table = new Map(Object.entries(services))
@@ -89,7 +90,8 @@ export function scheduler({ services = {}, authorize, timeoutMs = 10000, maxActi
       } catch (error) {
         if (!current() || (controller.signal.aborted && (!timeout || groups.has(group)))) throw new Error('CANCELLED')
         const code = error instanceof Error ? error.message : ''
-        return fail(timeout ? 'SERVICE_TIMEOUT' : code === 'INVALID_RESULT' || code === 'PLACE_NOT_FOUND' || code === 'SERVICE_DENIED' ? code : 'SERVICE_FAILED')
+        const allowed = code.length <= 64 && code !== 'ACTION_FAILED' && serviceErrorCode.test(code)
+        return fail(timeout ? 'SERVICE_TIMEOUT' : allowed ? code : 'SERVICE_FAILED')
       } finally {
         if (groups.get(group) === cancel) release()
       }

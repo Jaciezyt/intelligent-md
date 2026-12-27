@@ -1,4 +1,4 @@
-import { ContractError, createCatalog, isJson, isObject, kebab, type ComponentContract } from '@intelligent-md/core'
+import { ContractError, createCatalog, isJson, isObject, kebab, type ComponentContract, type Json } from '@intelligent-md/core'
 import { layouts, type LayoutName } from './layouts.ts'
 
 type Logical = Omit<ComponentContract, 'name' | 'actions' | 'services' | 'requires' | 'layout' | 'preview'>
@@ -10,12 +10,20 @@ type Mappings = {
   encode: Record<string, Converter>
   decode: Record<string, Converter>
 }
+export type Fallback = string | ((props: Readonly<Record<string, Json>>, content: string) => string)
 export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions' | 'services' | 'requires' | 'preview'> & {
   component: unknown
   contract?: Logical
+  fallback?: Fallback
 }
 export type ComponentRegistry = Record<string, Registration | object | string | null>
-export type Binding = Readonly<Mappings & { contract: ComponentContract; component: unknown; version: number; builtinLayout?: LayoutName }>
+export type Binding = Readonly<Mappings & {
+  contract: ComponentContract
+  component: unknown
+  fallback?: Fallback
+  version: number
+  builtinLayout?: LayoutName
+}>
 
 const builtin = Symbol('builtin layout')
 
@@ -121,9 +129,13 @@ export function register(components: ComponentRegistry, previous?: ReadonlyMap<s
       throw new ContractError(`components.${name}.contract`, 'new runtime required')
     }
     const maps = mappings(item, contract)
-    const unchanged = old && old.component === item.component && groups.every(k => equal(old[k], maps[k]))
+    if (item.fallback !== undefined && typeof item.fallback !== 'string' && typeof item.fallback !== 'function') {
+      throw new ContractError(`components.${name}.fallback`, 'expected string or function')
+    }
+    const unchanged = old && old.component === item.component && old.fallback === item.fallback && groups.every(k => equal(old[k], maps[k]))
     next.set(name, unchanged ? old : Object.freeze({
       ...maps, component: item.component, contract: old?.contract ?? contract, version: (old?.version ?? 0) + 1,
+      ...(item.fallback !== undefined ? { fallback: item.fallback } : {}),
       ...(item.component === builtin ? { builtinLayout: name as LayoutName } : {})
     }))
   }

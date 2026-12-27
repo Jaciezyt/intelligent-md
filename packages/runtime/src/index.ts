@@ -7,7 +7,7 @@ import type { ComponentContract, DiagnosticEvent } from '@intelligent-md/core'
 import { register, type Binding, type ComponentRegistry } from './registration.ts'
 import { openSession, type OpenOptions, type Session } from './session.ts'
 
-export type { Binding, ComponentRegistry, Registration } from './registration.ts'
+export type { Binding, ComponentRegistry, Fallback, Registration } from './registration.ts'
 export type { InstanceContext, NodeInfo, OpenOptions, Session, Snapshot } from './session.ts'
 
 export type Runtime = {
@@ -27,7 +27,7 @@ export function createIntelligentMD({ components = {}, layouts = true, onDiagnos
   const services = scheduler(policy)
   let table = register(components, undefined, layouts)
   const contracts = Object.freeze(Array.from(table.values(), b => b.contract))
-  const sessions = new Set<() => void>()
+  const sessions = new Set<(bindingsChanged?: boolean) => void>()
   function binding(name: string): Binding {
     const entry = table.get(name)
     if (!entry) throw new RangeError(`Unknown component: ${name}`)
@@ -50,7 +50,8 @@ export function createIntelligentMD({ components = {}, layouts = true, onDiagnos
       const candidate = register(next, table, layouts)
       if (Array.from(candidate).every(([name, entry]) => entry === table.get(name))) return
       table = candidate
-      for (const refresh of [...sessions]) refresh()
+      // A view can use a registered control even when it has no node of its own.
+      for (const refresh of [...sessions]) refresh(true)
     }
   })
 }

@@ -11,7 +11,7 @@ const justify: Record<string, string> = {
 const width: Record<string, string> = { auto: 'auto', fit: 'fit-content', full: '100%' }
 
 // The layout root is itself the flex/grid item. No extra control wrapper around a Spacer.
-export function renderLayout(name: LayoutName, info: NodeInfo, children: VNodeChild[]) {
+export function renderLayout(name: LayoutName, info: Pick<NodeInfo, 'props'> & { key?: string }, children: VNodeChild[]) {
   const p = info.props
   const gap = space[String(p.gap)]
   const style: CSSProperties = { boxSizing: 'border-box', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }

@@ -47,8 +47,27 @@ test('U04: invalid replacement leaves every implementation and version intact', 
   }
   assert.throws(() => runtime.replaceComponents({ Slider: view }))
   assert.throws(() => runtime.replaceComponents({ Card: view, Slider: { component: view, contract: { content: 'none', props: {} } } }))
+  assert.throws(() => runtime.replaceComponents({ Card: { component: view, fallback: 123 as unknown as string }, Slider: array }), /Card\.fallback/)
   assert.equal(session.binding('Card'), card)
   assert.equal(session.binding('Slider'), slider)
   assert.deepEqual(slider.encode.value(9), [9])
+  session.dispose()
+})
+
+test('fallback stays host-side, never enters contracts or prompts, and tracks replacement identity', () => {
+  const summary = () => 'PRIVATE_FALLBACK'
+  const runtime = createIntelligentMD({
+    layouts: false,
+    components: { Card: { component: view, fallback: summary } }
+  })
+  assert.doesNotMatch(JSON.stringify(runtime.contracts), /fallback|PRIVATE_FALLBACK/)
+  assert.doesNotMatch(runtime.generatePrompt({ format: 'mdx' }), /fallback|PRIVATE_FALLBACK/)
+  const session = runtime.open({ documentId: 'fb', format: 'mdx' })
+  const first = session.binding('Card')
+  runtime.replaceComponents({ Card: { component: view, fallback: summary } })
+  assert.equal(session.binding('Card'), first)
+  runtime.replaceComponents({ Card: { component: view, fallback: '卡片不可用' } })
+  assert.equal(session.binding('Card').version, first.version + 1)
+  assert.equal(session.binding('Card').fallback, '卡片不可用')
   session.dispose()
 })
