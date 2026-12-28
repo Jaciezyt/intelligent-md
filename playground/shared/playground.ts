@@ -1,0 +1,52 @@
+import type { OpenOptions } from '@intelligent-md/runtime'
+import type { LibraryId } from './prompt.ts'
+
+export { libraryFor, type LibraryId } from './prompt.ts'
+
+type Format = OpenOptions['format']
+type Sample = readonly [label: string, question: string, slug: string]
+
+export const libraries = [
+  { id: 'element', label: 'Element Plus', framework: 'Vue 3', query: 'element' },
+  { id: 'reka', label: 'Reka UI', framework: 'Vue 3', query: 'reka' },
+  { id: 'astra', label: 'AstraFoundry', framework: 'React 19', query: 'astra' }
+] as const
+
+export function demoHref(id: LibraryId, options?: { example?: string; chat?: boolean; format?: Format; stream?: boolean }) {
+  const parts: string[] = [id]
+  if (options?.example) parts.push('example=' + encodeURIComponent(options.example))
+  if (options?.chat) parts.push('chat')
+  if (options?.format === 'mdc') parts.push('mdc')
+  if (options?.stream) parts.push('stream')
+  return '?' + parts.join('&')
+}
+
+export function createSamples(samples: readonly Sample[], example: (index: number, format: Format) => string) {
+  const query = new URLSearchParams(location.search)
+  const preset = samples.findIndex(([, , slug]) => slug === query.get('example'))
+  const edits = new Map<string, string>()
+
+  function navigate(index: number, format: Format, live: boolean) {
+    const url = new URL(location.href)
+    url.searchParams.set('example', samples[index][2])
+    url.searchParams.delete('stream')
+    for (const [key, active] of [['chat', live], ['mdc', format === 'mdc']] as const) {
+      if (active) url.searchParams.set(key, '')
+      else url.searchParams.delete(key)
+    }
+    history.replaceState(null, '', url)
+  }
+
+  return {
+    preset,
+    format: query.has('mdc') ? 'mdc' as const : 'mdx' as const,
+    live: query.has('chat'),
+    stream: query.has('stream') || query.get('example') === 'stream',
+    navigate,
+    read: (index: number, format: Format) => edits.get(format + index) ?? example(index, format),
+    write(index: number, format: Format, source?: string) {
+      if (source === undefined) edits.delete(format + index)
+      else edits.set(format + index, source)
+    }
+  }
+}

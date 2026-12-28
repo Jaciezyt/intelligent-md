@@ -6,8 +6,8 @@ import { registerHooks } from 'node:module'
 test('P04: public entries load and dispatch with browser packages unavailable', async t => {
   const hook = registerHooks({
     resolve(specifier, context, next) {
-      if (/^(?:@intelligent-md\/(?:vue|components)|@vue|vue|element-plus|reka-ui|leaflet|jsdom)(?:\/|$)/.test(specifier)
-        || /\/kits\/(?:map|function-plot)\/src\/(?:view|canvas|leaflet|index)\.ts$/.test(specifier)) {
+      if (/^(?:@intelligent-md\/(?:vue|react|components)|@vue|vue|react|react-dom|element-plus|reka-ui|leaflet|jsdom)(?:\/|$)/.test(specifier)
+        || /\/kits\/(?:map|function-plot)\/src\/(?:view|canvas|leaflet|index|react|react-canvas)\.ts$/.test(specifier)) {
         throw new Error('UI import in a headless package: ' + specifier)
       }
       return next(specifier, context)
@@ -37,8 +37,8 @@ test('P04: public entries load and dispatch with browser packages unavailable', 
     actions: { flyTo: { type: 'object', fields: { place: { type: 'string' } } } }
   } } })
   for (const format of ['mdx', 'mdc'] as const) {
-    const source = readFileSync(new URL('../docs/plan/examples/hangzhou.' + format, import.meta.url), 'utf8')
-    const expected = JSON.parse(readFileSync(new URL('../docs/plan/examples/hangzhou.tree.json', import.meta.url), 'utf8'))
+    const source = readFileSync(new URL('../docs/examples/hangzhou.' + format, import.meta.url), 'utf8')
+    const expected = JSON.parse(readFileSync(new URL('../docs/examples/hangzhou.tree.json', import.meta.url), 'utf8'))
     assert.deepEqual(parse({ source, format, final: true, catalog: runtime.contracts }).tree, expected)
     const session = runtime.open({ format, documentId: 'headless', initialState: { zoom: 8 } })
     session.append(source)

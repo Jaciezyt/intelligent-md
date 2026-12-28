@@ -1,0 +1,93 @@
+@import "tailwindcss" source(none);
+@import "@astrafoundry/design/styles.css";
+@import "@intelligent-md/react/math.css";
+@source "./";
+
+.astra-page { margin: 0; background: var(--background); color: var(--foreground) }
+.astra-page button:enabled { cursor: pointer }
+.astra-page :is(button, fieldset):disabled { opacity: .5 }
+.astra-shell { width: min(100%, 1440px); height: 100dvh; margin: auto; padding-inline: clamp(16px, 3vw, 48px); display: flex; flex-direction: column }
+.astra-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; flex: none }
+.astra-bar { min-height: 76px; padding-block: 14px; border-bottom: 1px solid var(--border) }
+.workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 28px }
+.astra-toolbar { padding-block: 20px }
+.astra-grid { flex: 1; min-height: 440px; display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); grid-template-rows: minmax(0, 1fr); gap: 20px }
+.astra-pane { min-width: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden }
+.pane-header { min-height: 60px; padding: 10px 18px 10px 22px; border-bottom: 1px solid var(--border) }
+.pane-header h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 550 }
+.astra-page pre, .astra-editor { font: 14px/1.8 var(--font-stack-mono); white-space: pre-wrap; overflow-wrap: anywhere }
+.astra-page pre { font-size: 13px }
+.astra-editor { flex: 1; min-height: 0; field-sizing: fixed; resize: none; padding: 22px; color: var(--foreground); background: transparent; border: 0; border-radius: 0; box-shadow: none }
+.astra-editor:focus-visible { outline-offset: -2px }
+.astra-preview { min-height: 0; overflow: auto; padding: clamp(18px, 2.2vw, 32px) }
+.astra-page .intelligent-markdown { display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.7; overflow-wrap: anywhere }
+.astra-page article :is(h1, h2, h3, h4) { line-height: 1.4; font-weight: 600 }
+.astra-page article h1 { font-size: 1.8em }
+.astra-page article h2 { font-size: 1.55em; letter-spacing: -.025em }
+.astra-page article > h3 { font-size: 1.15em; margin-top: 6px }
+.astra-page article p { white-space: pre-wrap; text-wrap: pretty }
+.astra-page article ol { list-style: decimal }
+.astra-page article ul { list-style: disc }
+.astra-page article :is(ol, ul) { padding-inline-start: 1.4em }
+.astra-page article a { text-decoration: underline; text-underline-offset: 3px }
+.astra-page article blockquote { padding-inline-start: 1em; border-left: 3px solid var(--border); color: var(--muted-foreground) }
+.astra-page article :is(code, pre) { background: var(--muted); padding: .15em .3em; border-radius: 5px }
+.astra-page article pre { padding: .85em }
+.astra-page article [data-imd-component="Checkbox"] + [data-imd-component="Checkbox"] { margin-top: -5px }
+.astra-page article [data-imd-component="Badge"] > span { white-space: normal }
+.astra-page article [data-imd-component="Slider"] { padding-inline: 2px }
+.astra-page .imd-function {
+  --imd-plot-surface: var(--card);
+  --imd-plot-grid: color-mix(in srgb, var(--card-foreground) 12%, transparent);
+  --imd-plot-axis: color-mix(in srgb, var(--card-foreground) 45%, transparent);
+  --imd-plot-cursor: var(--muted-foreground);
+  --imd-plot-curve-1: light-dark(var(--info), #80baff);
+  --imd-plot-curve-2: color-mix(in srgb, var(--success) 78%, var(--card-foreground));
+  --imd-plot-curve-3: light-dark(var(--yellow-700), var(--yellow-300));
+  --imd-plot-curve-4: light-dark(#8341b2, #ce92ff);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  background: var(--imd-plot-surface);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.astra-page .imd-function figcaption { gap: 10px }
+.astra-page .imd-function figcaption strong { min-width: 0 }
+.astra-page .imd-function figcaption button { flex: none }
+.astra-page .imd-function svg[role="slider"] {
+  width: 100%;
+  fill: var(--muted-foreground);
+  font-size: 12px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: 12px;
+}
+.astra-page .imd-function svg[role="slider"]:focus-visible { outline: 2px solid var(--ring) }
+.astra-page .if-values {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 10px 2px 0;
+  font-size: 14px;
+  border-top: 1px solid var(--border);
+}
+.astra-page .if-values > div { display: flex; min-width: 0; flex: 1 1 10em; align-items: baseline; justify-content: space-between; gap: 8px }
+.astra-page .if-values > div > span { min-width: 0 }
+.astra-page .if-values output { font-weight: 600 }
+.astra-page .imd-function .imd-skel-text { display: inline-block; height: .8em; border-radius: 4px; background: color-mix(in srgb, currentColor 15%, transparent) }
+.conversation { width: min(100%, 880px); margin-inline: auto }
+.astra-thread { flex: 1; min-height: 120px; overflow-y: auto; overflow-wrap: anywhere; padding: 2px }
+
+@media (max-width: 800px) {
+  .astra-bar, .astra-toolbar { justify-content: center; gap: 10px; padding-block: 12px }
+  .astra-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 38dvh) auto; gap: 14px; padding-bottom: 16px }
+  .astra-pane { overflow: clip }
+  .astra-preview { overflow: visible }
+  .pane-header { padding: 8px 12px 8px 16px; min-height: 50px }
+  .astra-editor { padding: 16px; font-size: 13px }
+}

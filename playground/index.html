@@ -3,37 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>杭州一日游 · intelligent-md</title>
+    <title>intelligent-md · 流式 Markdown 交互式组件引擎</title>
   </head>
   <body>
-    <main>
-      <header><strong>intelligent-md</strong><span><a href="?minimal">最小接入</a> · <a href="?maps">地图与流式调试 →</a></span></header>
-      <h1>文档预览</h1>
-      <nav aria-label="文档选项">
-        <div role="group" aria-label="文档格式">
-          <button id="mdx">MDX</button><button id="mdc">MDC</button>
-        </div>
-        <div role="group" aria-label="示例">
-          <button id="tour">杭州行程</button><button id="stream">流式行程</button><button id="layout">内置布局</button><button id="recovery">局部容错</button>
-        </div>
-      </nav>
-      <section aria-label="交互预览">
-        <div class="tools">
-          <div><span>缩放值</span> <output id="zoom" aria-live="polite"></output></div>
-          <button id="library" aria-keyshortcuts="Alt+L" title="切换滑块库 (Alt + L)"></button>
-        </div>
-        <button id="step" aria-keyshortcuts="Alt+N" hidden>追加下一段 (Alt + N)</button>
-        <div id="reader"></div>
-        <aside id="faults" hidden>
-          <button id="fault" aria-keyshortcuts="Alt+E">触发渲染异常</button>
-          <small>按 Alt + E 触发，再在文中重试。</small>
-        </aside>
-      </section>
-      <p class="hint">用 ← → 调节滑块，按 Alt + L 换库。切换文档或格式会新建会话。</p>
-      <p id="map-note">此示例只显示地图地名，定位按钮不可用。</p>
-      <details><summary>当前文档与诊断</summary><pre id="source"></pre><ul id="issues"></ul></details>
-      <details><summary>模型输入 · 组件契约 JSON</summary><pre id="prompt"></pre></details>
-    </main>
+    <main id="app"></main>
     <script type="module" src="./entry.ts"></script>
   </body>
 </html>

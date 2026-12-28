@@ -1,6 +1,11 @@
+export {}
 const query = new URLSearchParams(location.search)
-if (query.has('minimal') || query.has('maps')) {
-  document.querySelector('main')!.replaceChildren()
-  if (query.has('minimal')) void import('./minimal.ts')
-  else void import('./maps.ts')
-} else void import('./main.ts')
+if (query.has('element') || (!query.has('astra') && !query.has('reka') && query.has('chat'))) {
+  void import('./element/main.ts')
+} else if (query.has('reka')) {
+  void import('./reka/main.ts')
+} else if (query.has('astra')) {
+  void import('./astra/main.tsx')
+} else {
+  void import('./site/main.tsx')
+}

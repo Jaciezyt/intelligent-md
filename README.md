@@ -1,14 +1,25 @@
 # intelligent-md
 
-把流式生成的 Markdown 和声明式组件渲染成 Vue 3 页面。读者可以在回复结束前调节滑块、缩放地图、点击定位按钮。MDX 和 MDC 使用同一份组件契约。一个组件出错时，周围的正文和正常控件仍然可用。
+把流式生成的 Markdown 和声明式组件（MDX / MDC 子集）渲染成 **Vue 3** 或 **React 18 / 19** 页面。读者可以在回复结束前调节滑块、缩放地图、点击定位按钮；单个组件语法损坏或渲染异常时，周围正文与正常控件仍可继续交互。
 
-当前交付为 **Web 首版源码**。仓库使用私有 pnpm 工作区，包入口指向 TypeScript 源文件。下文示例在本仓库的 Vite 环境运行。尚未向 npm 发布。
+当前为私有 pnpm 工作区源码（各包入口直接指向 TypeScript 源文件，尚未发布至 npm）。
 
-[语法兼容表](COMPATIBILITY.md) · [15 个模块的设计](docs/plan/README.md) · [发布与验收记录](docs/plan/release.md) · [性能数据](docs/plan/benchmark.md)
+## 文档导航
+
+| 文档 | 内容 |
+| --- | --- |
+| [快速上手](docs/getting-started.md) | 包架构、Vue 3 / React 18+ 接入、MDX / MDC 切换、流式会话与数学公式 |
+| [组件注册与 UI 库适配](docs/components.md) | `ComponentContract`、`Shape` 校验、第三方库映射、内置布局、`useComponents` 与热换库 |
+| [流式渲染、预览与容错](docs/streaming.md) | 默认 `preview`、`partial` / `atomic` / `require`、骨架占位、逐字动效、错误边界与诊断码 |
+| [状态、动作、服务与模型集成](docs/actions-services.md) | `bind` 联动、`id` / `action` 路由、外部服务权限与调度、`generatePrompt` 对接大模型 |
+| [官方套件指南](docs/kits.md) | `@intelligent-md/function-plot` 与 `@intelligent-md/map` 的 Vue / React / SDK 接入 |
+| [API 参考](docs/api.md) | `core`、`parser`、`runtime`、`vue`、`react` 全部公开接口与类型签名 |
+| [语法兼容表](COMPATIBILITY.md) | MDX / MDC 输入约定、解析额度与容错降级边界 |
+| [Playground 与对话联调](docs/chat.md) | 本地模拟对话、连接 OpenAI 兼容接口与各演示页说明 |
 
 ## 运行演示
 
-需要 Node.js 22.18.0 或更高版本和 pnpm 11.8.0。在仓库根目录执行以下命令，打开 Vite 输出的本地地址。使用演示无需模型账户、地图密钥或外部地名服务。
+需要 Node.js 22.18.0 或更高版本与 pnpm 11.8.0。使用本地演示无需模型密钥或外部地名服务：
 
 ```sh
 pnpm install --frozen-lockfile
@@ -17,21 +28,20 @@ pnpm run dev
 
 | 地址后缀 | 可以验证的行为 |
 | --- | --- |
-| `?minimal` 或 `?minimal&mdc` | 原生滑块，按一次右方向键，数值从 8 变成 9 |
-| `/` | 切换 Element Plus 和 Reka UI，选择「内置布局」并缩窄窗口，检查导出的组件 JSON |
-| `?maps&stream` | 在「单步」之前修改缩放，观察地图在属性完整后首次挂载 |
-| `?maps&leaflet&stream&mdc` | 使用真实 Leaflet 和本地示意图，验证拖拽、缩放、双地图路由和关闭清理 |
-
-[分步操作与故障重现](docs/plan/12-playground.md) 包括超时、乱序响应、缺失服务、缺少视图和语法错误。
+| `/` | 官网首页（React 19 + `@astrafoundry/design`）：内置实时交互式预览舞台、3 个现成 UI 库入口、快速接入代码与包架构总览 |
+| `?element` 或 `?element&chat` | [Element Plus Playground](docs/chat.md#element-plus-playground)：Vue 3 + Element Plus + Vue ECharts，17 个可编辑示例、精准骨架占位与多轮对话 |
+| `?astra` 或 `?astra&chat` | [AstraFoundry Playground](docs/chat.md#astrafoundry-playground)：React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`，9 个可编辑示例、明暗主题与多轮对话 |
+| `?reka` 或 `?reka&chat` | [Reka UI Playground](docs/chat.md#reka-ui-playground)：Vue 3 + `reka-ui` + `@intelligent-md/function-plot` + Leaflet 离线地图，8 个可编辑示例、内置响应式布局与运行时热换库 |
 
 ## 最小接入
 
-把以下代码放在仓库内由 Vite 加载的 TypeScript 入口，页面提供 `<main></main>`。完整的双格式版本见 [playground/minimal.ts](playground/minimal.ts)。
+### Vue 3
 
 ```ts
 import { createApp, defineComponent, h } from 'vue'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/vue'
+import '@intelligent-md/vue/math.css'
 
 const AppSlider = defineComponent({
   props: { value: Number, label: String, min: Number, max: Number, step: Number },
@@ -40,130 +50,60 @@ const AppSlider = defineComponent({
     return () => h('input', {
       type: 'range', 'aria-label': props.label, value: props.value,
       min: props.min, max: props.max, step: props.step,
-      onInput: (event: Event) => emit('change', (event.target as HTMLInputElement).valueAsNumber)
+      onInput: (e: Event) => emit('change', (e.target as HTMLInputElement).valueAsNumber)
     })
   }
 })
 
-const components = { Slider: AppSlider }
-const runtime = createIntelligentMD({
-  components,
-  onDiagnostic: ({ kind, diagnostic }) => console.log(kind, diagnostic.code, diagnostic.range)
-})
-const options = { format: 'mdx', documentId: 'tour' } as const
-const session = runtime.open({ ...options, initialState: { zoom: 8 } })
-const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
-app.mount('main')
+const runtime = createIntelligentMD({ components: { Slider: AppSlider } })
+const session = runtime.open({ format: 'mdx', documentId: 'tour', initialState: { zoom: 8 } })
+createApp({ render: () => h(IntelligentMarkdown, { session }) }).mount('main')
 
-session.append('## 杭州一日游\n\n')
-session.append('<Slider label="缩放" bind="zoom" max={18} />')
+session.append('## 杭州一日游\n\n<Slider label="缩放" bind="zoom" max={18} />')
+session.finish()
+```
+
+### React 18 / 19
+
+```tsx
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import { IntelligentMarkdown } from '@intelligent-md/react'
+import '@intelligent-md/react/math.css'
+
+function AppSlider({ value = 0, label, min = 0, max = 100, step = 1, onChange }: {
+  value?: number; label?: string; min?: number; max?: number; step?: number; onChange?: (n: number) => void
+}) {
+  return <input type="range" aria-label={label} value={value} min={min} max={max} step={step}
+    onChange={e => onChange?.(e.currentTarget.valueAsNumber)} />
+}
+
+const runtime = createIntelligentMD({ components: { Slider: AppSlider } })
+const session = runtime.open({ format: 'mdx', documentId: 'tour', initialState: { zoom: 8 } })
+session.append('## 杭州一日游\n\n<Slider label="缩放" bind="zoom" max={18} />')
 session.finish()
 
-window.addEventListener('pagehide', event => {
-  if (!event.persisted) {
-    app.unmount()
-    session.dispose()
-  }
-})
+createRoot(document.querySelector('main')!).render(
+  <StrictMode><IntelligentMarkdown session={session} /></StrictMode>
+)
 ```
 
-切换到 MDC 时，将 `options.format` 改成 `'mdc'`，第二段输入改成 `'::slider{label="缩放" bind="zoom" :max="18"}\n::'`。在单页应用中，页面组件卸载时也要释放自己创建的会话。
+> 切换到 MDC 只需把 `format` 改为 `'mdc'`，标签写为 `'::slider{label="缩放" bind="zoom" :max="18"}\n::'`。页面或组件卸载时请由会话拥有者调用 `session.dispose()`。完整接入示例见 [docs/getting-started.md](docs/getting-started.md)。
 
-### 组件、绑定和服务分别管什么
+## 仓库目录
 
-| 配置 | 负责的事 | 例子 |
-| --- | --- | --- |
-| `components.Slider` | 把文档里的逻辑组件接到宿主控件，按需转换属性和事件 | `value` 传给 `modelValue`，`update:modelValue` 转成 `change` |
-| 文档里的 `bind="zoom"` | 在会话里读写名为 `zoom` 的值 | 滑块和地图共享数字。更换滑块后数值保留 |
-| `components.Map.actions` | 规定指定实例可接收的动作与参数 | `action="travel-map.flyTo"` 只路由到该 ID 的就绪地图 |
-| `services.geocode` | 宿主提供可选的外部查询和输入输出校验 | 把「西湖」解析为坐标。普通滑块无需服务 |
-
-`Slider`、`Card`、`Button` 已有逻辑契约，仍需提供视图。接口匹配时直接注册控件。其他组件可用 `{ component, contract }` 声明属性、内容、事件和模型。详见[组件注册与转换器](docs/plan/05-components.md)。
-
-换库时只有 `Slider` 的实现需要改变。`replaceComponents` 接受**完整的宿主组件表**，要求名称集合与逻辑契约保持一致。以下代码接上面的最小示例。地图等未变化的实现保持原引用，不会跟着滑块重建。
-
-```ts
-import { elementSlider } from '@intelligent-md/components/element'
-import { rekaSlider } from '@intelligent-md/components/reka'
-import 'element-plus/theme-chalk/el-slider.css'
-import 'element-plus/theme-chalk/el-tooltip.css'
-import '@intelligent-md/components/reka.css'
-
-runtime.replaceComponents({ ...components, Slider: elementSlider })
-// 点击切换按钮时调用
-function useReka() {
-  runtime.replaceComponents({ ...components, Slider: rekaSlider })
-}
-```
-
-### 模型输入与布局
-
-`runtime.generatePrompt(options)` 同步返回紧凑 JSON 字符串，直接描述可用组件、属性类型、默认值、约束、事件和动作参数。导出使用与会话相同的 `format` 和 `documentId`，按宿主授权过滤能力。UI 库字段、服务实现和当前文档内容不会写入结果。示例可用 `JSON.parse(runtime.generatePrompt(options)).components.Slider.props` 查看。见[导出格式](docs/plan/10-prompt.md)。
-
-默认提供 `Stack`、`Row`、`Grid`、`Box`、`Spacer` 和 `Divider`。支持块级子内容的组件可以包含布局。下面的卡片还需注册 `Card: { component: 'div', preview: true }`。列数为 1 到 6，容器变窄时自动减少列数。间距和对齐使用枚举。可在创建运行时时传 `layouts: false` 关闭内置布局。
-
-```mdx
-<Card>
-<Grid columns={2} gap="md">
-<Box padding="sm">
-### 上午
-断桥
-</Box>
-<Box padding="sm">
-### 下午
-西湖
-</Box>
-</Grid>
-<Slider bind="zoom" label="缩放" max={18} />
-</Card>
-```
-
-[MDX 布局](docs/plan/examples/layout.mdx) 和 [MDC 布局](docs/plan/examples/layout.mdc) 覆盖六个布局组件。
-
-标准布局和开启 `preview: true` 的展示容器可以逐段显示内容。需要可见标题时，提供渲染 `title` 和默认插槽的视图。涉及服务、绑定和动作的组件在祖先闭合后启用。
-
-数学正文用 `$...$`，独立公式用两行 `$$` 包围。Vue 入口引入 `import '@intelligent-md/vue/math.css'` 即可使用本地 KaTeX 样式与字体。反引号保留代码语义。见[公式语法与容错](COMPATIBILITY.md#容错与降级)。
-
-### 可选的地图与地名服务
-
-下面的独立配置使用 [playground/adapters.ts](playground/adapters.ts) 的离线地图。将代码放在 `playground/` 目录，配合上面的 `AppSlider` 和会话挂载方式，使用 `mapRuntime.open` 输入[杭州行程](docs/plan/examples/hangzhou.mdx)。
-
-```ts
-import { createMapView } from '@intelligent-md/components/map'
-import { mapContract, placeInput, point } from '@intelligent-md/components/map-contract'
-import { localMap, places } from './adapters.ts'
-
-const mapRuntime = createIntelligentMD({
-  components: {
-    Slider: AppSlider,
-    Button: { component: 'button', events: { press: 'click' } },
-    Map: { ...mapContract, component: createMapView(localMap) }
-  },
-  services: {
-    geocode: {
-      input: placeInput,
-      output: point,
-      run(input, { signal }) {
-        signal.throwIfAborted()
-        const location = places.get((input as { place: string }).place)
-        if (!location) throw new Error('PLACE_NOT_FOUND')
-        return location
-      }
-    }
-  }
-})
-```
-
-- `createMapView(factory)` 接收同步或异步地图工厂。每个实例独立管理缩放、平移、尺寸监听和清理。换 SDK 时实现 [MapAdapter](packages/components/src/map.ts)，参考 [Leaflet 适配器](playground/leaflet.ts)。
-- 省略 `services` 后仍能缩放并按坐标执行 `fitBounds`。设为 `Map: { ...mapContract, component: null }` 可保留地点摘要并禁用地图动作。完全省略地图注册项时按未知组件处理。
-- `authorize(service, component, documentId)` 控制服务权限。策略变化后调用 `runtime.refreshPermissions()`，取消已经失去权限的调用，并为下一轮生成重新导出 JSON。默认超时 10 秒，每个运行时最多 32 个在途请求。见[服务调度](docs/plan/08-services.md)。
-
-## 流式输入、诊断和边界
-
-1. 每个交互视图单独 `open` 一个会话。用同一 `TextDecoder` 连续解码字节，`append` 只传新增文字。分块会合批处理，调试单步可调用 `flush()` 同步提交。最终一次 `finish()` 结束输入，已挂载控件继续工作。
-2. 用 `getSnapshot()` 获取当前帧，`subscribe(listener)` 订阅后续变化并取得取消函数。`setState('zoom', 12)` 可从宿主改值。`instances()` 返回当前实例键、代次与已登记动作。会话拥有者离开时调用 `dispose()` 取消请求并释放实例。
-3. 不完整的组件先等待，错误组件在本地降级。`onDiagnostic` 报告新增和解除的诊断，`getSnapshot().diagnostics` 保存当前问题。源码范围可直接用 `source.slice(start, end)` 定位。解析额度和恢复行为见[兼容表](COMPATIBILITY.md)。
-4. 首版支持按尾部追加的声明式子集。任意中间编辑需另开会话并按需迁移已验证的状态。暂未提供其他渲染器、原生框架、任意 JSX 执行或具名插槽。100 KiB 密集控件仍可能掉帧，详见[基线和测量范围](docs/plan/benchmark.md)。
+| 路径 | 说明 |
+| --- | --- |
+| `packages/core` | 契约、语义树、诊断类型与校验原语（无框架、无 DOM 依赖） |
+| `packages/parser` | Markdown / MDX / MDC 增量解析、流式预览与容错恢复 |
+| `packages/runtime` | 注册表、会话、共享状态、动作路由、服务调度与 `generatePrompt` |
+| `packages/vue` | Vue 3 渲染器（`@intelligent-md/vue`） |
+| `packages/react` | React 18/19 渲染器（`@intelligent-md/react`） |
+| `kits/map` | 可选地图套件（`@intelligent-md/map`，提供 Vue 与 React 入口） |
+| `kits/function-plot` | 可选通用函数图套件（`@intelligent-md/function-plot`，提供 Vue 与 React 入口） |
+| `docs/examples` | 双格式标准输入、期望语义树与故障恢复样例（[说明](docs/examples/README.md)） |
+| `playground/`、`tests/` | 官网与三套现成 UI 库演示（Element Plus / AstraFoundry / Reka UI）、单元测试与 Playwright 浏览器验收 |
 
 ## 检查与构建
 
@@ -176,4 +116,4 @@ pnpm run build:playground
 pnpm run preview
 ```
 
-已有 Chromium 时可设置 `CHROMIUM_PATH` 指向可执行文件并跳过浏览器安装。`check` 包含类型检查、无 DOM 测试与 jsdom 测试。浏览器验收与性能测试需另行运行。`preview` 使用已构建的演示页面，开发检查区仅在 `pnpm run dev` 中显示。
+已有 Chromium 时可设置 `CHROMIUM_PATH` 指向可执行文件并跳过浏览器安装。`check` 包含类型检查、ESLint、无 DOM 测试与 Vue/React jsdom 测试；浏览器验收与性能基准需单独运行。

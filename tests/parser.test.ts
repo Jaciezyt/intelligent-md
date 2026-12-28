@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createCatalog, type ComponentContract, type DocNode, type Shape } from '@intelligent-md/core'
 import { parse } from '@intelligent-md/parser'
 
-const read = (name: string) => readFileSync(new URL('../docs/plan/examples/' + name, import.meta.url), 'utf8')
+const read = (name: string) => readFileSync(new URL('../docs/examples/' + name, import.meta.url), 'utf8')
 const expected = JSON.parse(read('hangzhou.tree.json'))
 const recovery: Array<{
   id: string;

@@ -6,7 +6,7 @@ import { createServer, type ViteDevServer } from 'vite'
 let server: ViteDevServer
 let browser: Browser
 before(async () => {
-  server = await createServer({ root: 'playground', logLevel: 'error', server: { host: '127.0.0.1', port: 0 } })
+  server = await createServer({ root: 'tests/web/fixtures', logLevel: 'error', server: { host: '127.0.0.1', port: 0 } })
   await server.listen()
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
   console.log('Chromium', browser.version())
@@ -17,7 +17,6 @@ after(async () => {
 })
 
 async function checkValue(page: Page, value: number, count = 1, focus = 0) {
-  // Verify real widgets and session output independently; never set their values here.
   await page.waitForFunction(({ value, count, focus }) => {
     const thumbs = [...document.querySelectorAll('[role=slider]')]
     const output = document.querySelector('#zoom')
@@ -60,9 +59,10 @@ for (const format of ['mdx', 'mdc']) {
     assert.ok(await original!.evaluate(el => document.activeElement === el))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     await page.keyboard.press('Alt+l')
-    await layout('Slider').locator('.imd-thumb').waitFor()
+    await layout('Slider').locator('.rk-slider-thumb').waitFor()
     await checkValue(page, 9)
   })
+
   for (const first of ['element', 'reka']) {
     test(format + ' ' + first + ' U01/U02/S02: focus, swap, retry, stream and recovery', async t => {
       const page = await browser.newPage()
@@ -81,10 +81,9 @@ for (const format of ['mdx', 'mdc']) {
       const original = await button.elementHandle()
       assert.match(await reader.innerText(), /杭州/)
       const sliders = reader.getByRole('slider')
-      const implementation = (reka: boolean) => reka ? '.imd-thumb' : '.el-slider__button-wrapper'
+      const implementation = (reka: boolean) => reka ? '.rk-slider-thumb' : '.el-slider__button-wrapper'
       await checkValue(page, 8, 1, -1)
       await reader.locator(implementation(first === 'reka')).waitFor()
-      // A library swap must not move focus from a host control to the document.
       const host = page.locator('#library')
       await host.focus()
       for (const reka of [first !== 'reka', first === 'reka']) {
@@ -175,18 +174,3 @@ for (const format of ['mdx', 'mdc']) {
     })
   }
 }
-
-test('minimal custom slider accepts both formats without a UI kit, map or service', async t => {
-  const page = await browser.newPage()
-  t.after(() => page.close())
-  const loaded: string[] = []
-  page.on('request', request => loaded.push(request.url()))
-  for (const query of ['?minimal', '?minimal&mdc']) {
-    await page.goto(server.resolvedUrls!.local[0] + query)
-    const slider = page.getByRole('slider', { name: '缩放' })
-    assert.equal(await slider.inputValue(), '8')
-    await slider.press('ArrowRight')
-    assert.equal(await page.locator('output').innerText(), '9')
-  }
-  assert.doesNotMatch(loaded.join('\n'), /element-plus|reka-ui|leaflet|components\/src\/map/)
-})

@@ -110,6 +110,49 @@ for (const format of ['mdx', 'mdc'] as const) {
     assert.equal(source.slice(range.start, range.end), tex)
   })
 
+  test(format + ' streaming withholds unclosed trailing inline math and releases prices on newline or finish', () => {
+    for (const partial of ['当 $', '当 $a>0', '当 $a + ', '当 $a*b*c', '当 $\\frac{1}{2}']) {
+      const frame = run(partial, false)
+      assert.deepEqual(frame.diagnostics, [], partial)
+      assert.equal(frame.pending.length, 1, partial)
+      assert.deepEqual(frame.tree.children, [{ type: 'paragraph', children: [{ type: 'text', value: '当' }] }], partial)
+    }
+    const closed = run('当 $a>0$', false)
+    assert.deepEqual(closed.pending, [])
+    assert.deepEqual(closed.tree.children, [{
+      type: 'paragraph',
+      children: [{ type: 'text', value: '当 ' }, { type: 'inlineMath', value: 'a>0' }]
+    }])
+
+    // Second unclosed formula preserves earlier completed math on the same line.
+    const second = run('当 $a>0$ 且 $b<0', false)
+    assert.equal(second.pending.length, 1)
+    assert.deepEqual(second.tree.children, [{
+      type: 'paragraph',
+      children: [{ type: 'text', value: '当 ' }, { type: 'inlineMath', value: 'a>0' }, { type: 'text', value: ' 且' }]
+    }])
+
+    // Works in headings, lists, blockquotes, leading display-math `$`, and open preview containers.
+    assert.deepEqual(run('## 标题 $y=ax', false).tree.children, [{ type: 'heading', depth: 2, children: [{ type: 'text', value: '标题' }] }])
+    assert.deepEqual(run('$', false).tree.children, [])
+    assert.equal(run('$', false).pending.length, 1)
+    const inCard = run((mdx ? '<Card>\n' : '::card\n') + '当 $a>0', false)
+    assert.ok(inCard.tree.children[0].type === 'component')
+    assert.deepEqual(inCard.tree.children[0].children, [{ type: 'paragraph', children: [{ type: 'text', value: '当' }] }])
+
+    // Escaped, spaced, double `$`, code spans, fenced blocks, links and completed math after a price are never withheld.
+    for (const literal of ['费用 \\$100', '当 $ ', '费用 $$100', '看 `$a', '```\n$a>0', '看 [点](https://a.com/$x)', '价格 $100 和 $a>0$']) {
+      const frame = run(literal, false)
+      assert.ok(JSON.stringify(frame.tree).includes('$') || literal.endsWith('$a>0$'), literal)
+      if (!literal.includes('`')) assert.deepEqual(frame.pending, [], literal)
+    }
+
+    // Literal prices release immediately on newline or final finish.
+    assert.deepEqual(run('预算 $100', false).tree.children, [{ type: 'paragraph', children: [{ type: 'text', value: '预算' }] }])
+    assert.deepEqual(run('预算 $100\n', false).tree.children, [{ type: 'paragraph', children: [{ type: 'text', value: '预算 $100' }] }])
+    assert.deepEqual(run('预算 $100', true).tree.children, [{ type: 'paragraph', children: [{ type: 'text', value: '预算 $100' }] }])
+  })
+
   test(format + ' streaming markup is withheld until the opening line is complete', () => {
     const opening = mdx ? '<stack gap="md">' : '::stack{gap="md"}\n'
     for (let i = 1; i < opening.length; i++) {

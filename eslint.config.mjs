@@ -29,10 +29,10 @@ export default tseslint.config(
   },
   {
     files: [
+      'packages/react/**/*.ts',
       'packages/vue/**/*.ts',
-      'kits/*/src/{view,canvas,leaflet,index}.ts',
-      'examples/**/*.ts',
-      'playground/**/*.ts'
+      'kits/*/src/{view,canvas,leaflet,index,react,react-canvas}.ts',
+      'playground/**/*.{ts,tsx}'
     ],
     languageOptions: {
       globals: {
@@ -44,7 +44,8 @@ export default tseslint.config(
   {
     files: [
       'tests/**/*.ts',
-      'playground/chat/server.ts',
+      'playground/shared/server.ts',
+      'playground/shared/fixture.ts',
       'playground/vite.config.ts',
       '*.{mjs,js,ts}'
     ],
@@ -57,7 +58,7 @@ export default tseslint.config(
     }
   },
   {
-    files: ['**/*.{ts,mts,mjs,js}'],
+    files: ['**/*.{ts,tsx,mts,mjs,js}'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'module'

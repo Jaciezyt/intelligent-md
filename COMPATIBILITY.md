@@ -2,7 +2,7 @@
 
 宿主显式选择 `'mdx'` 或 `'mdc'`。本项目支持两者的**声明式块级子集**。解析器读取注册契约，不编译文档、不执行 JavaScript、不加载 UI 库。两种格式生成同一类语义树。原文位置单独保存，偏移量以原始字符串的 UTF-16 码元计，范围为左闭右开。
 
-[快速接入](README.md) · [双格式输入与手写期望树](docs/plan/examples/README.md) · [故障输入](docs/plan/examples/recovery.json) · [回归矩阵](docs/plan/13-testing.md)
+[快速上手](docs/getting-started.md) · [双格式输入与手写期望树](docs/examples/README.md) · [故障输入](docs/examples/recovery.json) · [流式与容错指南](docs/streaming.md)
 
 ## 输入约定
 
@@ -25,9 +25,9 @@
 | 缺失闭合 | 缺 `</Card>` | 缺结束行 `::` | 输入期间待定，结束后局部回退并尝试恢复后续独立标题 |
 
 - MDX 使用大写开头的组件名。已注册的标准布局也可写成 `<stack>`、`<grid>` 等小写别名，开始和结束标签保持一致。MDC 使用短横线名称，每层容器增加一个冒号。字段可按规范名或短横线形式匹配。`id`、`bind`、`action` 和 `args` 由运行时处理。
-- `content` 的值为 `none`、`inline` 或 `blocks`。按钮使用单段行内内容，内嵌链接和控件不会在按钮内再挂载。卡片和布局容器可包含块级子内容。[布局属性](docs/plan/15-layout.md)有显式取值范围。
+- `content` 的值为 `none`、`inline` 或 `blocks`。按钮使用单段行内内容，内嵌链接和控件不会在按钮内再挂载。卡片和布局容器可包含块级子内容。[布局属性](docs/components.md#5-内置布局layouts)有显式取值范围。
 - 原始 HTML 按静态内容处理，不通过 `innerHTML` 注入。支持 HTTP(S) 与相对链接，拒绝协议相对地址和不支持的协议。未映射的 Markdown 节点保留原文。
-- 不支持任意 JSX、导入模块、命名空间、展开属性、函数、变量求值、MDC 组件 YAML、具名插槽或内联组件扩展。文档无需编写脚本。`generatePrompt` 导出当前可用的[字段和类型](docs/plan/10-prompt.md)。
+- 不支持任意 JSX、导入模块、命名空间、展开属性、函数、变量求值、MDC 组件 YAML、具名插槽或内联组件扩展。文档无需编写脚本。`generatePrompt` 导出当前可用的[字段和类型](docs/actions-services.md#4-导出组件契约与大模型流式集成)。
 
 ## 解析与流式额度
 
@@ -48,8 +48,8 @@
 - MDX 和 MDC 中不声明外部 `services`、`actions`、`requires` 的组件也可进一步开启 `preview: 'partial'`（或 `{ partial: true, atomic?: string[], require?: string[] }`）进行开始标签内的全字段渐进预览：无需等待必填属性全部到达或特定顺序，安全解析已闭合属性、`bind` 与未闭合字符串/数组/对象前缀，并在标签闭合前透传 `streaming` 状态（不提前写入共享状态或误报 `INVALID_BINDING`）；指定 `require` 时，在最小就绪属性到达前自动走 `placeholders`/`skeleton`，满足后再挂载真实组件。也兼容既有的 `preview: { items: 'steps' }` 逐项预览。
 - 带 `services`、`actions`、`requires` 或自身标签尚未闭合的组件在边界确认前不会挂载真实实例或调用服务；解析器在 `Snapshot.placeholders` 中保留精确插入位置与安全的展示属性，宿主可通过注册项 `skeleton` 或 `<IntelligentMarkdown :skeleton="true" />` 在原位渲染骨架占位。
 - 在未闭合的内置布局或开启 `preview` 的容器内，自身已完整闭合且不声明外部服务/动作的本地控件可按源码顺序提前挂载并保持身份稳定；带 `services`、`actions`、`requires` 的组件仍等待所有祖先闭合。未开启预览的容器仍等待完整边界。未知组件提取可读静态内容。非法布局展示属性尽可能回退到默认值并保留子内容。
-- `parse` 和 `runtime.open` 可显式传入 `recoverDisplayProps: true`，仅为内置布局及开启 `preview` 的组件的展示属性修复常见 MDC 类型标记和行内公式转义错误。默认关闭。修复后仍校验类型和取值范围，并保留原始偏移与 `RECOVERED_PROP` 警告。`id`、`bind`、`action`、`args` 不参与修复。详见[解析规范](docs/plan/02-parser.md#可选的展示属性容错)。
-- 行内公式不跨行，定界符内侧无空格。转义美元符号用 `\$`。缺少结束行的块级公式在输入结束后保留原文并报告 `UNCLOSED_MATH`。Vue 端加载失败或无效 TeX 仅影响该公式。详见[公式接入](docs/chat.md#数学公式和流式布局)。
+- `parse` 和 `runtime.open` 可显式传入 `recoverDisplayProps: true`，仅为纯展示组件修复常见 MDC 类型标记和行内公式转义错误。默认关闭。修复后仍校验类型和取值范围，并保留原始偏移与 `RECOVERED_PROP` 警告。`id`、`bind`、`action`、`args` 不参与修复。详见[展示属性容错](docs/streaming.md#4-展示属性容错recoverdisplayprops)。
+- 行内公式不跨行，定界符内侧无空格。转义美元符号用 `\$`。缺少结束行的块级公式在输入结束后保留原文并报告 `UNCLOSED_MATH`。渲染端加载失败或无效 TeX 仅影响该公式。详见[公式接入](docs/getting-started.md#6-数学公式样式)。
 - 重复 ID 不覆盖已确认的实例。找不到目标、动作参数错误或依赖缺失时禁用相应操作。按钮文本、相邻控件与后续标题继续显示。
 - 已注册地图但 `component: null` 时保留地点摘要。只有地名服务缺失时仍能手动缩放、执行 `fitBounds`。失败的定位不改变当前视野，重试只重发该次查询。
-- 单个自定义组件渲染失败时局部回退。订阅、诊断、清理回调相互隔离。错误通过 `onDiagnostic` 和快照暴露，详见[恢复规则](docs/plan/11-recovery.md)。
+- 单个自定义组件渲染失败时局部回退。订阅、诊断、清理回调相互隔离。错误通过 `onDiagnostic` 和快照暴露，详见[错误隔离与诊断](docs/streaming.md#5-错误隔离重试与诊断)。

@@ -5,7 +5,7 @@ import { createIntelligentMD } from '@intelligent-md/runtime'
 import { parse } from '@intelligent-md/parser'
 import { mapContract } from '@intelligent-md/map/contract'
 
-const read = (format: string) => readFileSync(new URL('../docs/plan/examples/layout.' + format, import.meta.url), 'utf8')
+const read = (format: string) => readFileSync(new URL('../docs/examples/layout.' + format, import.meta.url), 'utf8')
 const formats = ['mdx', 'mdc'] as const
 const components = { Slider: 'input', Button: 'button' }
 

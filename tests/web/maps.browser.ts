@@ -7,7 +7,7 @@ import { createServer, type ViteDevServer } from 'vite'
 let server: ViteDevServer
 let browser: Browser
 before(async () => {
-  server = await createServer({ root: 'playground', logLevel: 'error', server: { host: '127.0.0.1', port: 0 } })
+  server = await createServer({ root: 'tests/web/fixtures', logLevel: 'error', server: { host: '127.0.0.1', port: 0 } })
   await server.listen()
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
 })
@@ -67,7 +67,7 @@ for (const format of ['mdx', 'mdc']) {
     await first.locator('.leaflet-control-zoom-in').click()
     await zoom(page, 13)
     await click('换库')
-    await page.locator('.imd-thumb').waitFor()
+    await page.locator('.rk-slider-thumb').waitFor()
     await zoom(page, 13)
     await click('单步')
     await expectCounts({ queries: 1, mounts: 1 })

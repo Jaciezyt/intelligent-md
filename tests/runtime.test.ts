@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import type { DiagnosticEvent } from '@intelligent-md/core'
 import { createIntelligentMD, type Registration, type Runtime, type Session } from '../packages/runtime/src/index.ts'
 
-const read = (name: string) => readFileSync(new URL('../docs/plan/examples/' + name, import.meta.url), 'utf8')
+const read = (name: string) => readFileSync(new URL('../docs/examples/' + name, import.meta.url), 'utf8')
 const map: Registration = {
   component: {},
   contract: {

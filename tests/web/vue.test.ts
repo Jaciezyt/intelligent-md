@@ -12,8 +12,22 @@ after(() => window.close())
 // runtime-dom captures document at import time.
 const { createApp, defineComponent, h, nextTick, onMounted, shallowRef } = await import('vue')
 const { IntelligentMarkdown, useInstanceContext } = await import('../../packages/vue/src/index.ts')
-const { rekaSlider } = await import('@intelligent-md/components/reka')
 const { createIntelligentMD } = await import('../../packages/runtime/src/index.ts')
+
+const rekaSlider = {
+  component: null,
+  props: { value: 'modelValue' },
+  events: { change: 'update:modelValue' },
+  encode: { value: (n: number) => [n] },
+  decode: {
+    change(xs: unknown): number {
+      if (!Array.isArray(xs) || xs.length !== 1 || !Number.isFinite(xs[0])) {
+        throw new TypeError('Expected one finite number')
+      }
+      return xs[0]
+    }
+  }
+} satisfies Registration
 
 function open(runtime: Runtime, source: string, format: 'mdx' | 'mdc' = 'mdx') {
   const session = runtime.open({ documentId: 'trip', format, initialState: { zoom: 8 } })
@@ -22,10 +36,10 @@ function open(runtime: Runtime, source: string, format: 'mdx' | 'mdc' = 'mdx') {
   return session
 }
 
-function mount(t: TestContext, session: Session) {
+function mount(t: TestContext, session: Session, slots?: Record<string, (props: Record<string, unknown>) => unknown>) {
   const current = shallowRef(session)
   const root = document.body.appendChild(document.createElement('div'))
-  const app = createApp({ render: () => h(IntelligentMarkdown, { session: current.value }) })
+  const app = createApp({ render: () => h(IntelligentMarkdown, { session: current.value }, slots) })
   const unmount = () => {
     if (root.isConnected) app.unmount()
     root.remove()
@@ -91,6 +105,32 @@ test('blocks share state; inline and none slots enforce content and attribute bo
   assert.equal(root.querySelector('button p, button a, button button, [id], [bind], [action], [args], img, [onerror]'), null)
   assert.deepEqual([...root.querySelectorAll('a')].map(a => a.href), ['https://example.org/'])
   assert.ok(session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_CONTENT'))
+})
+
+test('#math slot wraps inline and block math without touching control labels and caches KaTeX sync render', async t => {
+  const runtime = createIntelligentMD({ components: { Button } })
+  const seen: Array<{ tex: string; display: boolean }> = []
+  const session = open(runtime, '当 $a>0$ 时\n\n$$\ny=ax^2\n$$\n\n<Button>\n公式 $x$\n</Button>')
+  const { root } = mount(t, session, {
+    math: ({ tex, display, node }) => {
+      seen.push({ tex: tex as string, display: display as boolean })
+      return h('span', { class: 'math-wrap', 'data-display': String(display) }, [node as never])
+    }
+  })
+  assert.deepEqual(seen, [{ tex: 'a>0', display: false }, { tex: 'y=ax^2', display: true }])
+  assert.equal(root.querySelectorAll('.math-wrap[data-display="false"] .imd-inline-math').length, 1)
+  assert.equal(root.querySelectorAll('.math-wrap[data-display="true"] .imd-equation').length, 1)
+  assert.equal(root.querySelector('button .math-wrap'), null)
+  assert.ok(root.querySelector('button .imd-inline-math'))
+
+  for (let i = 0; i < 40 && !root.querySelector('.katex'); i++) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+  assert.ok(root.querySelector('.katex'))
+  const second = open(runtime, '同步 $b<0$')
+  const { root: secondRoot } = mount(t, second)
+  await nextTick()
+  assert.ok(secondRoot.querySelector('.imd-inline-math .katex'))
 })
 
 for (const format of ['mdx', 'mdc'] as const) {
@@ -224,7 +264,7 @@ for (const code of ['INVALID_CONVERSION', 'RENDER_FAILED']) {
   })
 }
 
-const read = (file: string) => readFileSync(new URL('../../docs/plan/examples/' + file, import.meta.url), 'utf8')
+const read = (file: string) => readFileSync(new URL('../../docs/examples/' + file, import.meta.url), 'utf8')
 type Recovery = { id: string; mdx: string | string[]; mdc: string | string[]; expect: {
   textInOrder?: string[];
   topLevelHeading?: string;
