@@ -14,7 +14,9 @@ export type { RendererMessages } from './messages.ts'
 export type { SkeletonOption } from './skeleton.ts'
 
 type TextSlot = Slot<{ value: string }>
-type RenderContext = { session: Session; frame: Snapshot; text?: TextSlot; messages?: RendererMessages; skeleton?: SkeletonOption }
+type MathSlot = Slot<{ tex: string; display: boolean; node: VNodeChild }>
+type InlineSlots = { text?: TextSlot; math?: MathSlot }
+type RenderContext = { session: Session; frame: Snapshot; text?: TextSlot; math?: MathSlot; messages?: RendererMessages; skeleton?: SkeletonOption }
 
 const emptyProps: Readonly<Record<string, Json>> = Object.freeze({})
 
@@ -32,12 +34,17 @@ function renderText(value: string, slot?: TextSlot) {
   return slot?.({ value }) ?? value
 }
 
-// Inline control labels never mount links, nested controls, or host text slots.
-function inline(node: DocNode, slot?: TextSlot): VNodeChild {
+function renderMath(tex: string, display: boolean, slot?: MathSlot): VNodeChild {
+  const node = h(MathFormula, { tex, display })
+  return slot?.({ tex, display, node }) ?? node
+}
+
+// Inline control labels never mount links, nested controls, or host text/math slots.
+function inline(node: DocNode, slots?: InlineSlots): VNodeChild {
   switch (node.type) {
-    case 'text': return renderText(node.value, slot)
-    case 'inlineCode': return h('code', renderText(node.value, slot))
-    case 'inlineMath': return h(MathFormula, { tex: node.value })
+    case 'text': return renderText(node.value, slots?.text)
+    case 'inlineCode': return h('code', renderText(node.value, slots?.text))
+    case 'inlineMath': return renderMath(node.value, false, slots?.math)
     case 'break': return h('br')
     case 'strong': return h('strong', node.children.map(child => inline(child)))
     case 'emphasis': return h('em', node.children.map(child => inline(child)))
@@ -97,12 +104,12 @@ function renderBlock(ctx: RenderContext, node: DocNode, path: string): VNodeChil
     case 'blockquote': return h('blockquote', children())
     case 'link': return h('a', { href: node.url }, children())
     case 'thematicBreak': return h('hr')
-    case 'math': return h(MathFormula, { tex: node.value, display: true })
+    case 'math': return renderMath(node.value, true, ctx.math)
     case 'code': return h('pre', [h('code', renderText(node.value, ctx.text))])
     case 'strong': return h('strong', children())
     case 'emphasis': return h('em', children())
     case 'component': return renderComponentNode(ctx, node, path)
-    default: return inline(node, ctx.text)
+    default: return inline(node, ctx)
   }
 }
 
@@ -146,7 +153,7 @@ function blocks(ctx: RenderContext, nodes: DocNode[], parent: string): VNodeChil
 
 export const IntelligentMarkdown = defineComponent({
   name: 'IntelligentMarkdown',
-  slots: Object as SlotsType<{ text?: TextSlot }>,
+  slots: Object as SlotsType<{ text?: TextSlot; math?: MathSlot }>,
   props: {
     session: { type: Object as PropType<Session>, required: true },
     ui: Object as PropType<UILibrary>,
@@ -169,6 +176,7 @@ export const IntelligentMarkdown = defineComponent({
         session: props.session,
         frame: frame.value,
         text: slots.text,
+        math: slots.math,
         messages: props.messages,
         skeleton: props.skeleton
       }, frame.value.tree.children, 'root'))

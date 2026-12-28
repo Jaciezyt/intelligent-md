@@ -1,33 +1,51 @@
-import { createElement as h, useEffect, useRef, type ReactNode } from 'react'
+import { createElement as h, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 export type MathFormulaProps = {
   tex: string
   display?: boolean
 }
 
+type KatexRender = (tex: string, el: HTMLElement, options: Record<string, unknown>) => void
+
+const katexOptions = (display: boolean) => ({
+  displayMode: display,
+  throwOnError: true,
+  trust: false,
+  strict: 'ignore',
+  maxExpand: 500,
+  maxSize: 20
+})
+
+let cachedRender: KatexRender | undefined
+let loadingKatex: Promise<KatexRender> | undefined
+
+function loadKatex(): Promise<KatexRender> {
+  if (!loadingKatex) {
+    loadingKatex = import('katex').then(mod => {
+      cachedRender = mod.render as KatexRender
+      return cachedRender
+    }, error => {
+      loadingKatex = undefined
+      throw error
+    })
+  }
+  return loadingKatex
+}
+
 // Only KaTeX owns the contents of this span. Raw model output always uses
 // textContent, including the loading and failure paths.
 export function MathFormula({ tex, display }: MathFormulaProps) {
   const root = useRef<HTMLSpanElement | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = root.current
     if (!el) return
     let current = true
     let observer: ResizeObserver | undefined
     const delimiter = display ? '$$' : '$'
     const raw = delimiter + tex + delimiter
-    el.textContent = raw
-    if (tex.length <= 8192) {
-      void import('katex').then(({ render }) => {
-        if (!current) return
-        render(tex, el, {
-          displayMode: Boolean(display),
-          throwOnError: true,
-          trust: false,
-          strict: 'ignore',
-          maxExpand: 500,
-          maxSize: 20
-        })
+    const apply = (render: KatexRender) => {
+      try {
+        render(tex, el, katexOptions(Boolean(display)))
         // KaTeX sub/superscripts can overhang their box by a fraction of a
         // pixel. Compare layout widths, not scrollWidth or the glyph bounds.
         const formula = el.firstElementChild
@@ -40,7 +58,19 @@ export function MathFormula({ tex, display }: MathFormulaProps) {
           observer.observe(el)
           observer.observe(formula)
         }
-      }).catch(() => {
+      } catch {
+        if (current) el.textContent = raw
+      }
+    }
+    if (tex.length > 8192) {
+      el.textContent = raw
+    } else if (cachedRender) {
+      apply(cachedRender)
+    } else {
+      el.textContent = raw
+      void loadKatex().then(render => {
+        if (current) apply(render)
+      }, () => {
         if (current) el.textContent = raw
       })
     }

@@ -25,6 +25,7 @@ export type { RendererMessages } from './messages.ts'
 export type { SkeletonOption, SkeletonProps } from './skeleton.ts'
 
 export type RenderText = (value: string) => ReactNode
+export type RenderMath = (node: ReactNode, info: { tex: string; display: boolean }) => ReactNode
 
 export type IntelligentMarkdownProps = {
   session: Session
@@ -32,12 +33,19 @@ export type IntelligentMarkdownProps = {
   messages?: RendererMessages
   skeleton?: SkeletonOption
   renderText?: RenderText
+  renderMath?: RenderMath
+}
+
+type InlineRenderers = {
+  renderText?: RenderText
+  renderMath?: RenderMath
 }
 
 type RenderContext = {
   session: Session
   frame: Snapshot
   renderText?: RenderText
+  renderMath?: RenderMath
   messages?: RendererMessages
   skeleton?: SkeletonOption
 }
@@ -58,12 +66,17 @@ function renderTextNode(value: string, renderText?: RenderText): ReactNode {
   return renderText ? renderText(value) : value
 }
 
-// Inline control labels never mount links, nested controls, or host text renderers.
-function inline(node: DocNode, key: string, renderText?: RenderText): ReactNode {
+function renderMathNode(tex: string, display: boolean, key: string, renderMath?: RenderMath): ReactNode {
+  if (!renderMath) return h(MathFormula, { key, tex, display })
+  return h(Fragment, { key }, renderMath(h(MathFormula, { tex, display }), { tex, display }))
+}
+
+// Inline control labels never mount links, nested controls, or host text/math renderers.
+function inline(node: DocNode, key: string, renderers?: InlineRenderers): ReactNode {
   switch (node.type) {
-    case 'text': return renderText ? h(Fragment, { key }, renderText(node.value)) : node.value
-    case 'inlineCode': return h('code', { key }, renderTextNode(node.value, renderText))
-    case 'inlineMath': return h(MathFormula, { key, tex: node.value })
+    case 'text': return renderers?.renderText ? h(Fragment, { key }, renderers.renderText(node.value)) : node.value
+    case 'inlineCode': return h('code', { key }, renderTextNode(node.value, renderers?.renderText))
+    case 'inlineMath': return renderMathNode(node.value, false, key, renderers?.renderMath)
     case 'break': return h('br', { key })
     case 'strong': return h('strong', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
     case 'emphasis': return h('em', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
@@ -131,12 +144,12 @@ function renderBlock(ctx: RenderContext, node: DocNode, path: string): ReactNode
     case 'blockquote': return h('blockquote', { key: path }, children())
     case 'link': return h('a', { key: path, href: node.url }, children())
     case 'thematicBreak': return h('hr', { key: path })
-    case 'math': return h(MathFormula, { key: path, tex: node.value, display: true })
+    case 'math': return renderMathNode(node.value, true, path, ctx.renderMath)
     case 'code': return h('pre', { key: path }, h('code', null, renderTextNode(node.value, ctx.renderText)))
     case 'strong': return h('strong', { key: path }, children())
     case 'emphasis': return h('em', { key: path }, children())
     case 'component': return renderComponentNode(ctx, node, path)
-    default: return inline(node, path, ctx.renderText)
+    default: return inline(node, path, ctx)
   }
 }
 
@@ -180,7 +193,7 @@ function blocks(ctx: RenderContext, nodes: DocNode[], parent: string): ReactNode
   return out
 }
 
-export function IntelligentMarkdown({ session, ui, messages, skeleton, renderText }: IntelligentMarkdownProps) {
+export function IntelligentMarkdown({ session, ui, messages, skeleton, renderText, renderMath }: IntelligentMarkdownProps) {
   const subscribe = useCallback((listener: () => void) => session.subscribe(() => listener()), [session])
   const getSnapshot = useCallback(() => session.getSnapshot(), [session])
   const frame = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
@@ -200,7 +213,7 @@ export function IntelligentMarkdown({ session, ui, messages, skeleton, renderTex
     h(
       'article',
       { className: 'intelligent-markdown' },
-      blocks({ session, frame, renderText, messages, skeleton }, frame.tree.children, 'root')
+      blocks({ session, frame, renderText, renderMath, messages, skeleton }, frame.tree.children, 'root')
     )
   )
 }
