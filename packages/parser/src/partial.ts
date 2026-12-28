@@ -1,4 +1,5 @@
 import {
+  isKey,
   kebab,
   matches,
   type ComponentContract,
@@ -39,6 +40,7 @@ export type PartialAttributeInput = {
 export type PartialAttributeResult = {
   props: Record<string, Json>
   fields: Map<string, RangeInSource>
+  bind?: string
 }
 
 function decodePlainPartialString(raw: string, shape: Shape, recoverMath: boolean, isAtomic: boolean): PartialJsonResult {
@@ -102,13 +104,43 @@ function assignCompleteAttr(
   }
 }
 
+function assignPartialBind(
+  input: PartialAttributeInput,
+  attr: { colon: boolean; offset: number; valueStart: number },
+  out: PartialAttributeResult
+): number | 'stop' | 'fail' {
+  const { raw, base, format } = input
+  const token = readToken(raw, attr.valueStart, format, false)
+  if (!token) return 'stop'
+  try {
+    const decoded = parseValue(format, attr.colon, token)
+    if (typeof decoded.parsed !== 'string' || !isKey(decoded.parsed) || out.bind !== undefined) return 'fail'
+    out.bind = decoded.parsed
+    out.fields.set('bind', { start: base + attr.offset, end: base + token.end })
+    return token.end
+  } catch {
+    return 'fail'
+  }
+}
+
+function handleReservedAttr(
+  input: PartialAttributeInput,
+  attr: { key: string; colon: boolean; offset: number; valueStart: number },
+  out: PartialAttributeResult
+): number | 'stop' | 'fail' {
+  if (attr.key === 'bind' && input.contract.model) return assignPartialBind(input, attr, out)
+  if (!input.allowReserved) return 'fail'
+  const token = readToken(input.raw, attr.valueStart, input.format, false)
+  return token ? token.end : 'stop'
+}
+
 function handlePartialAttr(
   input: PartialAttributeInput,
   offset: number,
   propNames: Map<string, string>,
   out: PartialAttributeResult
 ): number | 'stop' | 'fail' {
-  const { raw, base, format, contract, allowReserved } = input
+  const { raw, base, format, contract } = input
   const tail = raw.slice(offset)
   const match = /^(:?)([a-zA-Z][\w-]*)\s*=\s*/.exec(tail)
   if (!match) return /^(?:\/|:?[a-zA-Z]?[\w-]*\s*)$/.test(tail) ? 'stop' : 'fail'
@@ -116,11 +148,7 @@ function handlePartialAttr(
   const colon = Boolean(match[1])
   const key = propNames.get(match[2]) ?? match[2]
   const valueStart = offset + match[0].length
-  if (RESERVED.includes(key)) {
-    if (!allowReserved) return 'fail'
-    const token = readToken(raw, valueStart, format, false)
-    return token ? token.end : 'stop'
-  }
+  if (RESERVED.includes(key)) return handleReservedAttr(input, { key, colon, offset, valueStart }, out)
   if (!Object.hasOwn(contract.props, key) || out.fields.has(`props.${key}`)) return 'fail'
   const shape = contract.props[key]
   const done = assignCompleteAttr(input, { key, colon, offset, valueStart, shape }, out)

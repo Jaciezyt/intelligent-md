@@ -7,16 +7,22 @@ const runtime = createIntelligentMD({ components: {
   Card: { component: {}, preview: true },
   Slider: {},
   Button: {},
-  Plot: { component: {}, preview: true, contract: { content: 'none', props: { a: { type: 'number' } } } }
+  Plot: { component: {}, preview: true, contract: { content: 'none', props: { a: { type: 'number' } } } },
+  Map: {
+    component: {},
+    contract: { content: 'none', props: { place: { type: 'string' }, zoom: { type: 'number', default: 8 } }, model: { prop: 'zoom', event: 'change' }, events: { change: { type: 'number' } } },
+    actions: { flyTo: { type: 'object', fields: { place: { type: 'string', required: true } } } }
+  }
 } })
 
-test('preview requires a presentation-only registration and is not a model prop', () => {
+test('preview rejects external services/actions while allowing local model controls and staying private', () => {
   const invalid: ComponentRegistry[] = [
-    { Slider: { component: {}, preview: true } },
     { Card: { component: {}, preview: true, services: ['read'] } },
-    { Card: { component: {}, preview: true, actions: { start: { type: 'object', fields: {} } } } }
+    { Card: { component: {}, preview: true, actions: { start: { type: 'object', fields: {} } } } },
+    { Card: { component: {}, preview: true, requires: { props: { title: ['read'] } } } }
   ]
   for (const components of invalid) assert.throws(() => createIntelligentMD({ components }), /preview/)
+  assert.doesNotThrow(() => createIntelligentMD({ components: { Slider: { component: {}, preview: 'partial' } } }))
   assert.doesNotMatch(runtime.generatePrompt({ format: 'mdx' }), /preview/)
 })
 
@@ -168,7 +174,7 @@ for (const format of ['mdx', 'mdc'] as const) {
     }
   })
 
-  test(format + ' interrupted props, unknown containers and nested bindings never become active in preview', () => {
+  test(format + ' interrupted props, unknown containers and external-effect children stay withheld while local controls mount in order', () => {
     const opening = mdx ? '<stack>\n' : '::stack\n'
     const prefix = opening + '已确认\n'
     const cut = run(prefix + (mdx ? '<Plot a={' : ':::plot{:a="'), false)
@@ -177,11 +183,34 @@ for (const format of ['mdx', 'mdc'] as const) {
     assert.equal(cut.pending.length, 2)
     const unknown = run((mdx ? '<Unknown>\n' : '::unknown\n') + prefix, false)
     assert.equal(unknown.tree.children[0].type, 'text')
-    const session = runtime.open({ documentId: 'stop', format })
-    session.append(prefix + (mdx ? '<Slider bind="zoom" />' : ':::slider{bind="zoom"}\n:::\n'))
-    session.finish()
-    assert.deepEqual(session.getSnapshot().state, {})
-    assert.deepEqual(Object.values(session.getSnapshot().nodes).map(n => n.key.split(':').at(-1)), ['Stack'])
-    session.dispose()
+
+    // Components with external actions/services stay withheld until ancestors close.
+    const withheld = runtime.open({ documentId: 'stop-map', format })
+    withheld.append(prefix + (mdx ? '<Map place="杭州" bind="zoom" />' : ':::map{place="杭州" bind="zoom"}\n:::\n'))
+    withheld.finish()
+    assert.deepEqual(withheld.getSnapshot().state, {})
+    assert.deepEqual(Object.values(withheld.getSnapshot().nodes).map(n => n.key.split(':').at(-1)), ['Stack'])
+    withheld.dispose()
+
+    // Completed local controls without external services/actions mount in source order
+    // inside open preview containers and keep stable identity when the parent closes.
+    const local = runtime.open({ documentId: 'local-order', format })
+    const sliderTag = mdx ? '<Slider bind="zoom" value={12} />\n' : ':::slider{bind="zoom" :value="12"}\n:::\n'
+    const plotTag = mdx ? '<Plot a={1} />\n' : ':::plot{:a="1"}\n:::\n'
+    local.append(prefix + sliderTag + plotTag)
+    local.flush()
+    const mid = local.getSnapshot()
+    const sliderPath = 'root.children[0].children[1]'
+    const plotPath = 'root.children[0].children[2]'
+    assert.equal(mid.state.zoom, 12)
+    assert.ok(mid.nodes[sliderPath]?.key.endsWith(':Slider'))
+    assert.ok(mid.nodes[plotPath]?.key.endsWith(':Plot'))
+    local.append(mdx ? '</stack>' : '::\n')
+    local.finish()
+    const done = local.getSnapshot()
+    assert.equal(done.nodes[sliderPath]?.key, mid.nodes[sliderPath]?.key)
+    assert.equal(done.nodes[plotPath]?.key, mid.nodes[plotPath]?.key)
+    assert.deepEqual(done.diagnostics, [])
+    local.dispose()
   })
 }

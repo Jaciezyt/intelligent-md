@@ -44,10 +44,10 @@
 
 ## 容错与降级
 
-- `Stack`、`Row`、`Grid`、`Box` 和注册时开启 `preview` 的块容器（及行内容器）通过开始标签校验后即可展示已收到的子内容。`pending` 只记录此类容器的开始标记。闭合时保留视图和局部状态。流被截断时，`UNCLOSED_COMPONENT` 的恢复方式为 `keep`。
-- MDX 和 MDC 的纯展示组件可用 `preview: 'partial'`（或 `{ partial: true, atomic?: string[] }`）进行全字段渐进预览：无需等待必填属性全部到达或特定顺序，安全解析已闭合属性与未闭合字符串/数组/对象前缀，并在闭合前透传 `streaming` 状态，视图可在原地展示骨架与增量内容。也兼容既有的 `preview: { items: 'steps' }` 逐项预览。
-- 带 `services`、`actions` 或未开启部分预览的组件在标签或祖先闭合前不会挂载真实实例或调用服务；解析器在 `Snapshot.placeholders` 中保留精确插入位置与安全的展示属性，宿主可通过注册项 `skeleton` 或 `<IntelligentMarkdown :skeleton="true" />` 在原位渲染骨架占位。
-- 预览中只允许已验证的本地展示视图。共享状态、事件、服务和动作等待祖先闭合。未开启预览的容器仍等待完整边界。未知组件提取可读静态内容。非法布局展示属性尽可能回退到默认值并保留子内容。
+- `Stack`、`Row`、`Grid`、`Box` 与通过 `createIntelligentMD` 注册且不声明 `services`、`actions`、`requires` 的组件**默认开启 `preview: true`**（可显式传 `preview: false` 关闭）。块容器与行内容器通过开始标签校验后即可展示已收到的子内容；`pending` 只记录此类容器的开始标记，闭合时保留视图和局部状态，流被截断时 `UNCLOSED_COMPONENT` 的恢复方式为 `keep`。
+- MDX 和 MDC 中不声明外部 `services`、`actions`、`requires` 的组件也可进一步开启 `preview: 'partial'`（或 `{ partial: true, atomic?: string[], require?: string[] }`）进行开始标签内的全字段渐进预览：无需等待必填属性全部到达或特定顺序，安全解析已闭合属性、`bind` 与未闭合字符串/数组/对象前缀，并在标签闭合前透传 `streaming` 状态（不提前写入共享状态或误报 `INVALID_BINDING`）；指定 `require` 时，在最小就绪属性到达前自动走 `placeholders`/`skeleton`，满足后再挂载真实组件。也兼容既有的 `preview: { items: 'steps' }` 逐项预览。
+- 带 `services`、`actions`、`requires` 或自身标签尚未闭合的组件在边界确认前不会挂载真实实例或调用服务；解析器在 `Snapshot.placeholders` 中保留精确插入位置与安全的展示属性，宿主可通过注册项 `skeleton` 或 `<IntelligentMarkdown :skeleton="true" />` 在原位渲染骨架占位。
+- 在未闭合的内置布局或开启 `preview` 的容器内，自身已完整闭合且不声明外部服务/动作的本地控件可按源码顺序提前挂载并保持身份稳定；带 `services`、`actions`、`requires` 的组件仍等待所有祖先闭合。未开启预览的容器仍等待完整边界。未知组件提取可读静态内容。非法布局展示属性尽可能回退到默认值并保留子内容。
 - `parse` 和 `runtime.open` 可显式传入 `recoverDisplayProps: true`，仅为内置布局及开启 `preview` 的组件的展示属性修复常见 MDC 类型标记和行内公式转义错误。默认关闭。修复后仍校验类型和取值范围，并保留原始偏移与 `RECOVERED_PROP` 警告。`id`、`bind`、`action`、`args` 不参与修复。详见[解析规范](docs/plan/02-parser.md#可选的展示属性容错)。
 - 行内公式不跨行，定界符内侧无空格。转义美元符号用 `\$`。缺少结束行的块级公式在输入结束后保留原文并报告 `UNCLOSED_MATH`。Vue 端加载失败或无效 TeX 仅影响该公式。详见[公式接入](docs/chat.md#数学公式和流式布局)。
 - 重复 ID 不覆盖已确认的实例。找不到目标、动作参数错误或依赖缺失时禁用相应操作。按钮文本、相邻控件与后续标题继续显示。

@@ -95,7 +95,7 @@ export function reconcileControls(host: InstanceHost, next: Map<string, Control>
     const old = host.controls.get(key)
     if (!old) continue
     const model = host.binding(control.node.name).contract.model
-    if (model && !control.node.bind && Object.hasOwn(old.props, model.prop)) {
+    if (model && !control.node.bind && !old.node.streaming && Object.hasOwn(old.props, model.prop)) {
       control.props[model.prop] = old.props[model.prop]
     }
     // Connected listeners hold the original control, not its old tree path.

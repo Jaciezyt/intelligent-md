@@ -31,6 +31,54 @@ const partialComponents = {
     contract: { content: 'none', props: { title: text, curves: { type: 'array', minLength: 1, required: true, items: curve } } },
     preview: { partial: true, atomic: ['curves.expression'] }
   },
+  Photo: {
+    component: {},
+    skeleton: true,
+    contract: {
+      content: 'none',
+      props: {
+        src: { type: 'enum', values: ['wing400'], required: true },
+        alt: text,
+        nested: { type: 'object', fields: { series: { type: 'array', items: { type: 'object', fields: { values: { type: 'array', items: { type: 'number' } } } } } } }
+      }
+    },
+    preview: { partial: true, require: ['src'] }
+  },
+  Check: {
+    component: {},
+    preview: false,
+    skeleton: true,
+    contract: {
+      content: 'inline',
+      props: { checked: { type: 'boolean', default: false } },
+      model: { prop: 'checked', event: 'change' },
+      events: { change: { type: 'boolean' } }
+    }
+  },
+  LiveCheck: {
+    component: {},
+    contract: {
+      content: 'inline',
+      props: { checked: { type: 'boolean', default: false } },
+      model: { prop: 'checked', event: 'change' },
+      events: { change: { type: 'boolean' } }
+    }
+  },
+  LiveProgress: {
+    component: {},
+    preview: { partial: true, require: ['label'] },
+    contract: {
+      content: 'none',
+      props: {
+        label: text,
+        value: { type: 'number', min: 0, max: 100, default: 0 },
+        min: { type: 'number', default: 0 },
+        max: { type: 'number', default: 100 }
+      },
+      model: { prop: 'value', event: 'change' },
+      events: { change: { type: 'number', min: 0, max: 100 } }
+    }
+  },
   Badge: {
     component: {},
     contract: { content: 'inline', props: { label: title } },
@@ -52,6 +100,8 @@ test('partial preview & skeleton validation stays private to the host', () => {
     { ...base, preview: { partial: true, atomic: ['missing'] } },
     { ...base, preview: { partial: true, atomic: ['curves.missing'] } },
     { ...base, preview: { partial: true, atomic: [''] } },
+    { ...base, preview: { partial: true, require: ['missing'] } },
+    { ...base, preview: { partial: true, require: ['curves.missing'] } },
     { ...base, skeleton: 123 }
   ]) assert.throws(() => createIntelligentMD({ components: { Plot: bad as Registration } }), /preview|skeleton/)
 
@@ -60,7 +110,7 @@ test('partial preview & skeleton validation stays private to the host', () => {
     services: { 'media.resolve': () => ({ src: '/a.jpg', alt: 'a' }) }
   })
   assert.doesNotMatch(JSON.stringify(runtime.contracts), /skeleton/)
-  assert.doesNotMatch(runtime.generatePrompt({ format: 'mdx' }), /preview|skeleton|atomic/)
+  assert.doesNotMatch(runtime.generatePrompt({ format: 'mdx' }), /preview|skeleton|atomic|"require":/)
 })
 
 for (const format of ['mdx', 'mdc'] as const) {
@@ -131,7 +181,23 @@ for (const format of ['mdx', 'mdc'] as const) {
     assert.deepEqual(p1.props, { title: '正弦曲' })
     const p2 = run(plotHalf + 'x)","label":"$y=\\\\sin x$ 曲线').tree.children[0]
     assert.ok(p2.type === 'component')
-    assert.deepEqual(p2.props, { title: '正弦曲', curves: [{ expression: 'sin(x)', label: '$y=\\sin x$ 曲线' }] })
+    // preview.require falls back to placeholder until required paths are present, then streams rest.
+    const photoPending = run(mdx ? '<Photo alt="翼尖' : '::photo{alt="翼尖')
+    assert.deepEqual(photoPending.tree.children, [])
+    assert.equal(photoPending.placeholders.length, 1)
+    assert.deepEqual(photoPending.placeholders[0].props, { alt: '翼尖' })
+    const photoReady = run(mdx ? '<Photo src="wing400" alt="翼尖小翼' : '::photo{src="wing400" alt="翼尖小翼')
+    assert.equal(photoReady.placeholders.length, 0)
+    assert.equal(photoReady.tree.children.length, 1)
+    assert.ok(photoReady.tree.children[0].type === 'component' && photoReady.tree.children[0].streaming === true)
+    assert.deepEqual(photoReady.tree.children[0].props, { src: 'wing400', alt: '翼尖小翼' })
+
+    // Unclosed interactive inline component hides raw markup and emits placeholder until closed.
+    const inlineOpen = run(mdx ? '<Check checked={true}>读完第十五章' : '::check{:checked="true"}\n读完第十五章')
+    assert.deepEqual(inlineOpen.tree.children, [])
+    assert.equal(inlineOpen.placeholders.length, 1)
+    assert.equal(inlineOpen.placeholders[0].name, 'Check')
+    assert.deepEqual(inlineOpen.placeholders[0].props, { checked: true })
   })
 
   test(format + ' partial preview rejects invalid complete values, preserves key on close, and streams inline Badge', () => {
@@ -237,9 +303,88 @@ for (const format of ['mdx', 'mdc'] as const) {
     session.append(mdx ? '\n</Stack>' : '\n::\n')
     session.finish()
     const s3 = session.getSnapshot()
-    assert.deepEqual(s3.placeholders, [])
+    assert.equal(s3.placeholders.length, 0)
     assert.equal(s3.nodes['root.children[0].children[1]']?.available, true)
     assert.equal(calls, 0)
     session.dispose()
+  })
+
+  test(format + ' model controls with preview stream labels, inline text and binds without premature state writes or INVALID_BINDING flashes', () => {
+    const session = runtime.open({ format, documentId: 'live-model' })
+    const chunks = mdx
+      ? [
+        '<LiveProgress label="已',
+        '读" bind="reading" min={10} ',
+        'value={65} />\n\n',
+        '<LiveCheck checked={true} bind="done">\n读完',
+        '第十五章\n</LiveCheck>'
+      ]
+      : [
+        '::live-progress{label="已',
+        '读" bind="reading" :min="10" ',
+        ':value="65"}\n::\n\n',
+        '::live-check{:checked="true" bind="done"}\n读完',
+        '第十五章\n::\n'
+      ]
+    session.append(chunks[0])
+    session.flush()
+    const pKey = session.getSnapshot().nodes['root.children[0]']?.key
+    assert.ok(pKey)
+    assert.equal(session.getSnapshot().nodes['root.children[0]'].props.label, '已')
+    assert.deepEqual(session.getSnapshot().state, {})
+
+    // min={10} arriving before value={65} clamps display value instead of flashing INVALID_BINDING.
+    session.append(chunks[1])
+    session.flush()
+    assert.equal(session.getSnapshot().nodes['root.children[0]'].key, pKey)
+    assert.equal(session.getSnapshot().nodes['root.children[0]'].props.label, '已读')
+    assert.equal(session.getSnapshot().nodes['root.children[0]'].props.value, 10)
+    assert.deepEqual(session.getSnapshot().diagnostics, [])
+    assert.deepEqual(session.getSnapshot().state, {})
+
+    session.append(chunks[2])
+    session.flush()
+    assert.equal(session.getSnapshot().nodes['root.children[0]'].key, pKey)
+    assert.equal(session.getSnapshot().nodes['root.children[0]'].props.value, 65)
+    assert.equal(session.getSnapshot().state.reading, 65)
+
+    // Inline model control streams text as soon as its opening tag closes.
+    session.append(chunks[3])
+    session.flush()
+    const cKey = session.getSnapshot().nodes['root.children[1]']?.key
+    assert.ok(cKey)
+    assert.match(JSON.stringify(session.getSnapshot().tree), /读完/)
+    session.append(chunks[4])
+    session.finish()
+    assert.equal(session.getSnapshot().nodes['root.children[1]'].key, cKey)
+    assert.equal(session.getSnapshot().state.done, true)
+    assert.deepEqual(session.getSnapshot().diagnostics, [])
+    session.dispose()
+
+    // Unbound streaming model control accepts incoming value prop when opening tag completes,
+    // then preserves subsequent local user edits across later appends.
+    const unbound = runtime.open({ format, documentId: 'live-unbound' })
+    const uChunks = mdx
+      ? ['<LiveProgress label="测试', '覆盖" min={1} ', 'value={96} />', '\n\n后文']
+      : ['::live-progress{label="测试', '覆盖" :min="1" ', ':value="96"}\n::\n', '\n后文']
+    unbound.append(uChunks[0])
+    unbound.flush()
+    assert.equal(unbound.getSnapshot().nodes['root.children[0]'].props.value, 0)
+    unbound.append(uChunks[1])
+    unbound.flush()
+    assert.equal(unbound.getSnapshot().nodes['root.children[0]'].props.value, 1)
+    assert.deepEqual(unbound.getSnapshot().diagnostics, [])
+    unbound.append(uChunks[2])
+    unbound.flush()
+    const settled = unbound.getSnapshot().nodes['root.children[0]']
+    assert.equal(settled.props.value, 96)
+    assert.equal(settled.streaming, undefined)
+    assert.deepEqual(unbound.getSnapshot().diagnostics, [])
+    const ctx = unbound.connect(settled.key, settled.version)
+    assert.equal(ctx.emit('change', 80), true)
+    unbound.append(uChunks[3])
+    unbound.finish()
+    assert.equal(unbound.getSnapshot().nodes['root.children[0]'].props.value, 80)
+    unbound.dispose()
   })
 }

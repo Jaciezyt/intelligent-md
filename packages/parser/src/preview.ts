@@ -1,4 +1,4 @@
-import type { ComponentContract, ComponentNode, DocNode } from '@intelligent-md/core'
+import { isObject, type ComponentContract, type ComponentNode, type DocNode, type Json } from '@intelligent-md/core'
 import { parsePartialAttributes } from './partial.ts'
 import type { Marker } from './scan.ts'
 import { checkComponentBoundaries, validateComponentNode, type ParseState } from './validate.ts'
@@ -28,6 +28,19 @@ function atomicFields(preview: ComponentContract['preview']): ReadonlySet<string
   return emptySet
 }
 
+function hasValueAtPath(value: unknown, segments: string[], index: number): boolean {
+  if (value === undefined) return false
+  if (index === segments.length) return true
+  if (Array.isArray(value)) return value.some(item => hasValueAtPath(item, segments, index))
+  if (isObject(value)) return Object.hasOwn(value, segments[index]) && hasValueAtPath(value[segments[index]], segments, index + 1)
+  return false
+}
+
+function satisfiesRequired(props: Record<string, Json>, preview: ComponentContract['preview']): boolean {
+  if (typeof preview !== 'object' || !('partial' in preview) || !preview.require?.length) return true
+  return preview.require.every(fieldPath => hasValueAtPath(props, fieldPath.split('.'), 0))
+}
+
 function isTagNameConfirmed(state: ParseState, m: Marker, slice: PreviewSlice): boolean {
   if (!m.name) return false
   if (state.format === 'mdx') return m.base > m.start && (m.kind !== 'broken' || slice.end > m.base)
@@ -37,6 +50,7 @@ function isTagNameConfirmed(state: ParseState, m: Marker, slice: PreviewSlice): 
 function resolvePendingRaw(state: ParseState, m: Marker, contract: ComponentContract, slice: PreviewSlice): string | undefined {
   if (!isTagNameConfirmed(state, m, slice) || slice.end !== state.source.length) return undefined
   if (m.kind === 'open') {
+    if (contract.content === 'inline' && !/\r?\n[ \t]*\r?\n/.test(state.source.slice(m.end))) return m.raw
     if (state.format !== 'mdc') return undefined
     const atLineEnd = m.end === slice.end
     const waitingClose = contract.content === 'none' && /^:*$/.test(state.source.slice(m.end).trim())
@@ -44,6 +58,10 @@ function resolvePendingRaw(state: ParseState, m: Marker, contract: ComponentCont
     return m.raw
   }
   return m.base > m.start ? state.source.slice(m.base) : ''
+}
+
+function isDisplayOnly(contract: ComponentContract): boolean {
+  return !contract.model && !contract.events && !contract.actions && !contract.services && !contract.requires
 }
 
 export function previewPartial(state: ParseState, m: Marker, contract: ComponentContract, slice: PreviewSlice, out: PreviewTarget): boolean {
@@ -57,12 +75,19 @@ export function previewPartial(state: ParseState, m: Marker, contract: Component
     base: m.base,
     format: state.format,
     contract,
-    recoverDisplayProps: state.recoverDisplayProps,
+    recoverDisplayProps: state.recoverDisplayProps && isDisplayOnly(contract),
     atomic: atomicFields(contract.preview),
     allowReserved: false
   })
-  if (!parsed) return false
-  const node: ComponentNode = { type: 'component', name: contract.name, props: parsed.props, children: [], streaming: true }
+  if (!parsed || !satisfiesRequired(parsed.props, contract.preview)) return false
+  const node: ComponentNode = {
+    type: 'component',
+    name: contract.name,
+    props: parsed.props,
+    children: [],
+    streaming: true,
+    ...(parsed.bind ? { bind: parsed.bind } : {})
+  }
   out.nodes.push(node)
   state.attributesByNode.set(node, parsed.fields)
   state.locations.set(node, { start: m.start, end: slice.end })
@@ -103,7 +128,7 @@ export function recordPlaceholder(state: ParseState, m: Marker, contract: Compon
     base: m.base,
     format: state.format,
     contract,
-    recoverDisplayProps: state.recoverDisplayProps && Boolean(contract.layout || contract.preview),
+    recoverDisplayProps: state.recoverDisplayProps && isDisplayOnly(contract) && Boolean(contract.layout || contract.preview),
     atomic: emptySet,
     allowReserved: true
   })

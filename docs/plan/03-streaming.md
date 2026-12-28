@@ -23,7 +23,7 @@
 
 1. `append` 只接收解码后的字符串。使用已有缓冲区和本次输入更新词法上下文。跨块保留换行、转义、引号、JSON 深度、代码围栏及组件栈。
 2. 开始行及属性通过校验后，标准布局和 `preview: true` 的块容器可以按层展开。`pending` 记录每个这类容器的开始标记，已显示正文不占用该标记的待定长度。MDC 的组件开始行和结束行需等换行或输入结束才能确定冒号数与属性。
-3. 预览期间允许正文、列表、公式、内置布局与显式声明的本地视图。叶组件默认等完整标记，也可以按下文的规则逐项预览。控件若涉及事件、共享状态、服务或动作，则等自身和所有祖先确认闭合后才启用。普通宿主容器、未知容器及代码中的伪标签不能借此挂载后代。
+3. 预览期间允许正文、列表、公式、内置布局、显式声明的预览视图，以及自身已完整闭合且不声明 `services`、`actions`、`requires` 的本地控件。叶组件默认等自身完整标记，也可以按下文的规则逐项或部分属性预览。声明了外部服务、动作或依赖的组件仍等自身和所有祖先确认闭合后才启用。普通宿主容器、未知容器及代码中的伪标签不能借此挂载后代。
 4. 先生成本批节点及诊断，匹配已有实例，再一次性发布快照。新组件在真正挂载后启动其声明的初始查询，语法解析本身不触发查询。
 5. 收到 `finish` 后强制提交最后一批。缺失结束标记时按 [局部容错](11-recovery.md) 查找后文。相同输入重复结束不会重复挂载或重发请求。
 
@@ -31,12 +31,13 @@
 
 ### 部分属性流式预览与骨架占位（`preview: 'partial'` 与 `skeleton`）
 
-对于属性较多的展示组件，除了按完整对象条目预览的 `preview: { items: 'steps' }`，还支持更通用的 `preview: 'partial'`（或 `{ partial: true, atomic?: string[] }`）：
+对于属性较多的展示组件，除了按完整对象条目预览的 `preview: { items: 'steps' }`，还支持更通用的 `preview: 'partial'`（或 `{ partial: true, atomic?: string[], require?: string[] }`）：
 
 - 一旦开始标签名确认（MDX 的 `<Tag ` / 换行，或 MDC 的 `::tag{` / 换行），即可在流中提前挂载同一组件实例，并通过 `NodeInfo.streaming` / `@intelligent-md/vue` 的 `useStreaming()` 感知流式状态。
+- 对于直接注册的第三方组件（如 Element Plus、ECharts 等无需修改组件源码的库），可通过 `require` 指定最小就绪属性路径（如 `['src']`、`['title']`、`['data.labels', 'data.series.values']`）：在 `require` 满足前自动回落到 `placeholders` / `skeleton`，满足后再挂载真实组件并继续流式更新其余字段，避免向第三方组件或 `encode` 传入不完整必需值。
 - 不依赖必填属性的书写顺序：已闭合属性立即可用；未闭合的字符串、数组和对象字段按契约类型安全输出前缀，自动裁剪未闭合的行内数学定界符（`$...$` / `\(...\)`）与半截转义；数字与枚举等待定界符后提交；通过 `atomic` 可将表达式或需整体生效的字段（如 `curves.expression`、`parameters`）标记为闭合后再提交。
 - 带有 `preview` 的 `content: 'inline'` 组件（如 `Badge`）也可在闭合前流式输出行内内容。
-- 对于声明了 `services`、`actions`、`model` 或未开启 `preview: 'partial'` 的组件（如 `FeatureCard`、`ImageGallery`、`Map`），解析器在不改变语义树 `tree`、不触发服务和挂载真实实例的前提下，在 `Snapshot.placeholders` 记录其精确位置与已通过权限过滤的展示属性；宿主可在注册项提供 `skeleton`（自定义骨架组件或 `true`，设为 `false` 可显式关闭）或在 `<IntelligentMarkdown :skeleton="true" />` 开启默认骨架，标签与父容器闭合后原地切换为真实视图。内置布局（`layout: true`）不会生成默认占位或闪出通用骨架。
+- 对于声明了 `services`、`actions`、`requires` 或未开启 `preview: 'partial'` 的组件（如 `FeatureCard`、`ImageGallery`、`Map`），解析器在不改变语义树 `tree`、不触发服务和挂载真实实例的前提下，在 `Snapshot.placeholders` 记录其精确位置与已通过权限过滤的展示属性；宿主可在注册项提供 `skeleton`（自定义骨架组件或 `true`，设为 `false` 可显式关闭）或在 `<IntelligentMarkdown :skeleton="true" />` 开启默认骨架，标签与父容器闭合后原地切换为真实视图。内置布局（`layout: true`）不会生成默认占位或闪出通用骨架。
 
 ### 对象数组属性的逐项预览
 

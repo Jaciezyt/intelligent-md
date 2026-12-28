@@ -216,15 +216,23 @@ function resolvePropPath(props: Record<string, Shape>, fieldPath: string): Shape
   return current
 }
 
-function validatePartialPreview(c: ComponentContract, preview: { partial: true; atomic?: readonly string[] }, path: string) {
-  const keys = Object.keys(preview)
-  check(keys.every(k => k === 'partial' || k === 'atomic') && preview.partial === true, path)
-  if (preview.atomic === undefined) return
-  check(Array.isArray(preview.atomic), `${path}.atomic`)
-  for (const [i, fieldPath] of preview.atomic.entries()) {
+function validatePropPathList(c: ComponentContract, list: unknown, path: string) {
+  check(Array.isArray(list), path)
+  for (const [i, fieldPath] of list.entries()) {
     check(typeof fieldPath === 'string' && fieldPath.length > 0 && Boolean(resolvePropPath(c.props, fieldPath)),
-      `${path}.atomic[${i}]`)
+      `${path}[${i}]`)
   }
+}
+
+function validatePartialPreview(
+  c: ComponentContract,
+  preview: { partial: true; atomic?: readonly string[]; require?: readonly string[] },
+  path: string
+) {
+  const keys = Object.keys(preview)
+  check(keys.every(k => k === 'partial' || k === 'atomic' || k === 'require') && preview.partial === true, path)
+  if (preview.atomic !== undefined) validatePropPathList(c, preview.atomic, `${path}.atomic`)
+  if (preview.require !== undefined) validatePropPathList(c, preview.require, `${path}.require`)
 }
 
 function validateItemPreview(c: ComponentContract, preview: { items: string }, path: string) {
@@ -237,7 +245,8 @@ function validatePresentationFlags(c: ComponentContract, path: string) {
   const interactive = Boolean(c.model || c.events || c.actions || c.services || c.requires)
   if (c.layout !== undefined) check(c.layout === true && c.content !== 'inline' && !interactive, `${path}.layout`)
   if (c.preview === undefined) return
-  check(!interactive, `${path}.preview`)
+  const external = Boolean(c.actions || c.services || c.requires)
+  check(!external, `${path}.preview`)
   if (c.preview === true || c.preview === 'partial') return
   check(isObject(c.preview), `${path}.preview`)
   if ('partial' in c.preview) validatePartialPreview(c, c.preview, `${path}.preview`)

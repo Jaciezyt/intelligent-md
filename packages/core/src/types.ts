@@ -64,7 +64,7 @@ export type PreviewConfig =
   | true
   | 'partial'
   | { items: string }
-  | { partial: true; atomic?: readonly string[] }
+  | { partial: true; atomic?: readonly string[]; require?: readonly string[] }
 
 export type ComponentContract = {
   name: string

@@ -93,22 +93,53 @@ export function indexControls(result: ParseResult, prefix: string, binding: (nam
   return controls
 }
 
-export function project(control: Control, binding: Binding, state: Record<string, Json>, issues: Map<string, Diagnostic>): NodeInfo {
-  const { node, key, disabled, accepts } = control
-  const { version, component, contract: { model } } = binding
-  const props = { ...control.props }
+function clampStreamingNumeric(contract: ComponentContract, props: Record<string, Json>, value: unknown) {
+  if (!contract.model || typeof value !== 'number') return
+  const min = numericBound(contract, props, 'min')
+  const max = numericBound(contract, props, 'max')
+  if (min !== undefined && max !== undefined && min >= max) return
+  let next = value
+  if (min !== undefined && next < min) next = min
+  if (max !== undefined && next > max) next = max
+  props[contract.model.prop] = next
+}
+
+function projectModelBinding(
+  control: Control,
+  contract: ComponentContract,
+  props: Record<string, Json>,
+  state: Record<string, Json>,
+  issues: Map<string, Diagnostic>
+): boolean {
+  const { node, key, accepts } = control
+  const { model } = contract
   const bind = node.bind
+  if (model && bind && Object.hasOwn(state, bind) && (!node.streaming || accepts(state[bind]))) {
+    props[model.prop] = state[bind]
+  }
+  if (!bind && !model) return true
+  const value = model && props[model.prop]
+  if (value !== undefined && accepts(value)) {
+    if (bind && !node.streaming) state[bind] = value
+    return true
+  }
+  if (node.streaming) {
+    clampStreamingNumeric(contract, props, value)
+    return true
+  }
+  issues.set(key, { nodeKey: key, range: control.range, code: 'INVALID_BINDING', stage: 'state', severity: 'error', recovery: 'disable', message: `${node.name} cannot represent the current value` })
+  return false
+}
+
+export function project(control: Control, binding: Binding, state: Record<string, Json>, issues: Map<string, Diagnostic>): NodeInfo {
+  const { node, key, disabled } = control
+  const { version, component, contract } = binding
+  const props = { ...control.props }
   let available = component !== null
   if (!available) {
     issues.set(key, { nodeKey: key, range: control.range, code: 'UNAVAILABLE_COMPONENT', stage: 'validate', severity: 'warning', recovery: 'text', message: `${node.name} has no view implementation` })
-  }
-  if (model && bind && Object.hasOwn(state, bind)) props[model.prop] = state[bind]
-  if (available && (bind || model)) {
-    const value = model && props[model.prop]
-    if (value === undefined || !accepts(value)) {
-      available = false
-      issues.set(key, { nodeKey: key, range: control.range, code: 'INVALID_BINDING', stage: 'state', severity: 'error', recovery: 'disable', message: `${node.name} cannot represent the current value` })
-    } else if (bind) state[bind] = value
+  } else {
+    available = projectModelBinding(control, contract, props, state, issues)
   }
   return { key, version, available, props, disabled: disabled || !available, ...(node.streaming ? { streaming: true as const } : {}) }
 }

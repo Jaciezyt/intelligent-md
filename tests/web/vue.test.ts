@@ -252,7 +252,7 @@ function stream(t: TestContext, format: 'mdx' | 'mdc') {
       return () => h('button', { class: 'map', onClick: () => emit('change', 13) }, String(attrs.zoom))
     } })
   }
-  const runtime = createIntelligentMD({ components: { Map, Button, Slider: wrapper('output'), Card: wrapper('section', cardMounted) } })
+  const runtime = createIntelligentMD({ components: { Map, Button, Slider: wrapper('output'), Card: { component: wrapper('section', cardMounted), preview: false } } })
   const session = runtime.open({ documentId: 'stream', format, initialState: { zoom: 8 } })
   const view = mount(t, session)
   async function push(chunk: string) {

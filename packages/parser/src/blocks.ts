@@ -77,9 +77,12 @@ function resolvePlaceholder(contract: ComponentContract | undefined, final: bool
 }
 
 function shouldHidePending(state: ParseState, m: Marker, contract: ComponentContract | undefined, slice: BlockSlice): boolean {
+  const tail = state.source.slice(m.end, slice.end)
   const waitingForClose = state.format === 'mdc' && Boolean(contract) && contract!.content === 'none'
-    && /^:*$/.test(state.source.slice(m.end, slice.end).trim())
-  const partial = m.kind === 'broken' || (state.format === 'mdc' && m.end === slice.end) || waitingForClose
+    && /^:*$/.test(tail.trim())
+  const pendingInline = m.kind === 'open' && Boolean(contract) && contract!.content === 'inline'
+    && !/\r?\n[ \t]*\r?\n/.test(tail)
+  const partial = m.kind === 'broken' || (state.format === 'mdc' && m.end === slice.end) || waitingForClose || pendingInline
   return !state.truncated && (slice.preview || partial)
 }
 
@@ -193,6 +196,14 @@ function resolveComponentSpan(state: ParseState, m: Marker, index: number, exten
   }
 }
 
+function hasExternalEffects(contract: ComponentContract): boolean {
+  return Boolean(
+    contract.services?.length
+    || (contract.actions && Object.keys(contract.actions).length > 0)
+    || contract.requires
+  )
+}
+
 function handleValidComponent(
   state: ParseState,
   m: Marker,
@@ -206,7 +217,9 @@ function handleValidComponent(
     out.fallback(close.end)
     return { nextIndex }
   }
-  const allowed = Boolean(contract) && (!slice.preview || Boolean(contract?.layout || contract?.preview))
+  // Inside an unclosed preview/layout container, keep withholding components that
+  // declare external services or actions so side effects wait for confirmed bounds.
+  const allowed = contract !== undefined && (!slice.preview || !hasExternalEffects(contract))
   if (!allowed || !contract) {
     fallbackUnknownComponent(state, m, contract, { childStart, endIndex: nextIndex, close, slice }, out)
     return { nextIndex }

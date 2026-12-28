@@ -11,9 +11,10 @@ type Mappings = {
   decode: Record<string, Converter>
 }
 export type Fallback = string | ((props: Readonly<Record<string, Json>>, content: string) => string)
-export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions' | 'services' | 'requires' | 'preview'> & {
+export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions' | 'services' | 'requires'> & {
   component: unknown
   contract?: Logical
+  preview?: ComponentContract['preview'] | false
   fallback?: Fallback
   skeleton?: unknown
 }
@@ -62,6 +63,15 @@ export function equal(a: unknown, b: unknown): boolean {
     && Object.keys(a).every(k => Object.hasOwn(b, k) && equal(a[k], b[k]))
 }
 
+function applyDefaultPreview(item: Registration, layout: boolean, contract: ComponentContract) {
+  if (item.preview !== undefined) {
+    if (item.preview !== false) contract.preview = item.preview
+    return
+  }
+  const external = Boolean(contract.actions || contract.services?.length || contract.requires)
+  if (!layout && !external) contract.preview = true
+}
+
 function logical(name: string, item: Registration): ComponentContract {
   const layout = item.contract === undefined && Object.hasOwn(layouts, name)
   const fallback = layout ? layouts[name as LayoutName] : standard.get(name)
@@ -75,9 +85,10 @@ function logical(name: string, item: Registration): ComponentContract {
   }
   const contract: ComponentContract = { ...base, name }
   if (layout) contract.layout = true
-  for (const field of ['actions', 'services', 'requires', 'preview'] as const) {
+  for (const field of ['actions', 'services', 'requires'] as const) {
     if (item[field] !== undefined) Object.assign(contract, { [field]: item[field] })
   }
+  applyDefaultPreview(item, layout, contract)
   if (!isJson(contract)) throw new ContractError(path, 'expected pure JSON')
   return freeze(JSON.parse(JSON.stringify(contract)))
 }

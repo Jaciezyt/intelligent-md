@@ -69,10 +69,20 @@ function hasForbiddenBody(state: ParseState, m: Marker, contract: ComponentContr
   return true
 }
 
-function canAcceptPreview(state: ParseState, node: ComponentNode, before: number, opts: { extend: boolean; preview: boolean }): boolean {
+function canAcceptPreview(
+  state: ParseState,
+  node: ComponentNode,
+  before: number,
+  opts: { extend: boolean; preview: boolean; previewItems?: string }
+): boolean {
   if (opts.extend && !state.final && state.diagnostics.slice(before).some(d => d.severity === 'error')) return false
-  const interactive = Boolean(node.bind || node.action || node.args)
-  return !((opts.preview || opts.extend) && interactive)
+  if (opts.previewItems) return !node.bind && !node.action && !node.args
+  if (opts.extend) return !node.action && !node.args
+  return true
+}
+
+function isDisplayOnly(contract: ComponentContract): boolean {
+  return !contract.model && !contract.events && !contract.actions && !contract.services && !contract.requires
 }
 
 export function validateComponentNode(
@@ -93,7 +103,7 @@ export function validateComponentNode(
     fields,
     diagnostics: state.diagnostics,
     previewItems: opts.previewItems,
-    recoverDisplayProps: state.recoverDisplayProps && Boolean(contract.layout || contract.preview)
+    recoverDisplayProps: state.recoverDisplayProps && isDisplayOnly(contract) && Boolean(contract.layout || contract.preview)
   })
   const propsOk = checkComponentProps(state, m, contract, node, fields)
   const bodyForbidden = hasForbiddenBody(state, m, contract, opts.closeStart)
