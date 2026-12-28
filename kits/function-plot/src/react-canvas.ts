@@ -25,7 +25,9 @@ export type PlotProps = {
   onCursorChange?: (value: number) => void
 }
 
+// Keep the same series color for the curve, cursor point and numeric readout.
 const colors = ['#62abff', '#41d5a0', '#f6b554', '#ce92ff']
+  .map((fallback, i) => `var(--imd-plot-curve-${i + 1}, ${fallback})`)
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 const LEFT = 46
 const RIGHT = 19
@@ -44,7 +46,8 @@ function curveLabel(curve: Curve): string {
 
 function renderGridLine(key: string, coords: readonly [number, number, number, number], axis: boolean) {
   const [x1, y1, x2, y2] = coords
-  return h('line', { key, x1, y1, x2, y2, stroke: axis ? '#858d9b' : '#ffffff19' })
+  const stroke = axis ? 'var(--imd-plot-axis, #858d9b)' : 'var(--imd-plot-grid, #ffffff19)'
+  return h('line', { key, x1, y1, x2, y2, stroke })
 }
 
 type SvgRenderInput = {
@@ -101,13 +104,13 @@ function renderSvgPlot({ width, plotWidth: w, height: hgt, props: p, data, compi
         strokeLinejoin: 'round',
         strokeLinecap: 'round'
       }) : null),
-      h('line', { key: 'cursor', x1: X(x), x2: X(x), y1: 0, y2: hgt, stroke: '#e2e7ef97', strokeDasharray: '4 4' }),
+      h('line', { key: 'cursor', x1: X(x), x2: X(x), y1: 0, y2: hgt, stroke: 'var(--imd-plot-cursor, #e2e7ef97)', strokeDasharray: '4 4' }),
       ...ys.map((y, i) => y >= yMin && y <= yMax ? h('circle', {
         key: 'c:' + i,
         cx: X(x),
         cy: Y(y),
         r: 5.5,
-        stroke: '#191b1e',
+        stroke: 'var(--imd-plot-surface, #191b1e)',
         strokeWidth: 2.5,
         fill: colors[i]
       }) : null)

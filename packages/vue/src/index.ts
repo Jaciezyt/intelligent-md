@@ -1,4 +1,4 @@
-import { defineComponent, h, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
+import { defineComponent, h, shallowRef, watch, type Component, type PropType, type Slot, type SlotsType, type VNodeChild } from 'vue'
 import type { ComponentNode, DocNode, Json, PendingPlaceholder } from '@intelligent-md/core'
 import type { Binding, NodeInfo, Session, Snapshot } from '@intelligent-md/runtime'
 import { MathFormula } from './math.ts'
@@ -13,7 +13,8 @@ export { useInstanceContext, useStreaming } from './control.ts'
 export type { RendererMessages } from './messages.ts'
 export type { SkeletonOption } from './skeleton.ts'
 
-type RenderContext = { session: Session; frame: Snapshot; messages?: RendererMessages; skeleton?: SkeletonOption }
+type TextSlot = Slot<{ value: string }>
+type RenderContext = { session: Session; frame: Snapshot; text?: TextSlot; messages?: RendererMessages; skeleton?: SkeletonOption }
 
 const emptyProps: Readonly<Record<string, Json>> = Object.freeze({})
 
@@ -27,15 +28,19 @@ function text(nodes: DocNode[]): string {
   return nodes.map(nodeText).join('')
 }
 
-// Inline slots never mount links, nested controls, or block-level elements.
-function inline(node: DocNode): VNodeChild {
+function renderText(value: string, slot?: TextSlot) {
+  return slot?.({ value }) ?? value
+}
+
+// Inline control labels never mount links, nested controls, or host text slots.
+function inline(node: DocNode, slot?: TextSlot): VNodeChild {
   switch (node.type) {
-    case 'text': return node.value
-    case 'inlineCode': return h('code', node.value)
+    case 'text': return renderText(node.value, slot)
+    case 'inlineCode': return h('code', renderText(node.value, slot))
     case 'inlineMath': return h(MathFormula, { tex: node.value })
     case 'break': return h('br')
-    case 'strong': return h('strong', node.children.map(inline))
-    case 'emphasis': return h('em', node.children.map(inline))
+    case 'strong': return h('strong', node.children.map(child => inline(child)))
+    case 'emphasis': return h('em', node.children.map(child => inline(child)))
     default: return text([node])
   }
 }
@@ -77,7 +82,7 @@ function renderComponentNode(ctx: RenderContext, node: ComponentNode, path: stri
     if (content === 'blocks') return children()
     const [first] = node.children
     return first?.type === 'paragraph' && node.children.length === 1
-      ? first.children.map(inline) : text(node.children)
+      ? first.children.map(child => inline(child)) : text(node.children)
   }
   return h(Control, { key: info.key, session, info, binding, messages }, content === 'none' ? {} : { default: slot })
 }
@@ -93,11 +98,11 @@ function renderBlock(ctx: RenderContext, node: DocNode, path: string): VNodeChil
     case 'link': return h('a', { href: node.url }, children())
     case 'thematicBreak': return h('hr')
     case 'math': return h(MathFormula, { tex: node.value, display: true })
-    case 'code': return h('pre', [h('code', node.value)])
+    case 'code': return h('pre', [h('code', renderText(node.value, ctx.text))])
     case 'strong': return h('strong', children())
     case 'emphasis': return h('em', children())
     case 'component': return renderComponentNode(ctx, node, path)
-    default: return inline(node)
+    default: return inline(node, ctx.text)
   }
 }
 
@@ -141,13 +146,14 @@ function blocks(ctx: RenderContext, nodes: DocNode[], parent: string): VNodeChil
 
 export const IntelligentMarkdown = defineComponent({
   name: 'IntelligentMarkdown',
+  slots: Object as SlotsType<{ text?: TextSlot }>,
   props: {
     session: { type: Object as PropType<Session>, required: true },
     ui: Object as PropType<UILibrary>,
     messages: Object as PropType<RendererMessages>,
     skeleton: { type: [Boolean, Object, Function] as PropType<SkeletonOption>, default: undefined }
   },
-  setup(props) {
+  setup(props, { slots }) {
     const frame = shallowRef<Snapshot>(props.session.getSnapshot())
     provideComponents(props, frame)
     watch(() => props.session, (session, _, cleanup) => {
@@ -162,6 +168,7 @@ export const IntelligentMarkdown = defineComponent({
       blocks({
         session: props.session,
         frame: frame.value,
+        text: slots.text,
         messages: props.messages,
         skeleton: props.skeleton
       }, frame.value.tree.children, 'root'))
