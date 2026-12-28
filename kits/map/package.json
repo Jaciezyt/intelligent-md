@@ -8,18 +8,23 @@
     "./view": "./src/view.ts",
     "./canvas": "./src/canvas.ts",
     "./contract": "./src/contract.ts",
-    "./leaflet": "./src/leaflet.ts"
+    "./leaflet": "./src/leaflet.ts",
+    "./react": "./src/react.ts"
   },
   "dependencies": {
     "@intelligent-md/core": "workspace:*"
   },
   "peerDependencies": {
+    "@intelligent-md/react": "workspace:*",
     "@intelligent-md/vue": "workspace:*",
+    "react": "^18.3.0 || ^19.0.0",
     "vue": "^3.5.0",
     "leaflet": "^1.9.4"
   },
   "peerDependenciesMeta": {
+    "@intelligent-md/react": { "optional": true },
     "@intelligent-md/vue": { "optional": true },
+    "react": { "optional": true },
     "vue": { "optional": true },
     "leaflet": { "optional": true }
   },

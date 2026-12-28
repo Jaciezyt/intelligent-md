@@ -1,0 +1,7 @@
+@import 'katex/dist/katex.min.css';
+
+.imd-equation { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; overflow-wrap: anywhere; padding: .5em 0 }
+.imd-equation > .katex-display { width: max-content; min-width: 100%; margin: 0 }
+.imd-inline-math { display: inline-block; max-width: 100%; line-height: normal; vertical-align: baseline }
+.imd-inline-math > .katex { display: inline-block; width: max-content; font-size: 1.07em }
+.imd-inline-math[data-wide] { overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding-block: .15em }
