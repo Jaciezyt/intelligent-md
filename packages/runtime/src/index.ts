@@ -8,7 +8,7 @@ import { register, type Binding, type ComponentRegistry } from './registration.t
 import { openSession, type OpenOptions, type Session } from './session.ts'
 
 export type { Binding, ComponentRegistry, Fallback, Registration } from './registration.ts'
-export type { InstanceContext, NodeInfo, OpenOptions, Session, Snapshot } from './session.ts'
+export type { InstanceContext, NodeInfo, OpenOptions, PendingPlaceholder, Session, Snapshot } from './session.ts'
 
 export type Runtime = {
   activeRequests(): number

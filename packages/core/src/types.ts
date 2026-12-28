@@ -11,6 +11,8 @@ export type ComponentNode = {
   args?: Record<string, Json>
   props: Record<string, Json>
   children: DocNode[]
+  /** Present only while this component's opening tag or props are still streaming. */
+  streaming?: true
 }
 
 type Leaf<T extends string> = { [K in T]: { type: K } }[T]
@@ -25,6 +27,13 @@ export type DocNode =
   | ComponentNode
 
 export type DocumentTree = { type: 'root'; children: DocNode[] }
+export type PendingPlaceholder = {
+  name: string
+  parent: string
+  index: number
+  range: RangeInSource
+  props: Record<string, Json>
+}
 export type Diagnostic = {
   code: string
   stage: 'parse' | 'validate' | 'state' | 'render' | 'action' | 'service'
@@ -51,13 +60,19 @@ export type Shape = { required?: boolean; nullable?: boolean; default?: Json } &
   | { type: 'object'; fields: Record<string, Shape> }
 )
 
+export type PreviewConfig =
+  | true
+  | 'partial'
+  | { items: string }
+  | { partial: true; atomic?: readonly string[] }
+
 export type ComponentContract = {
   name: string
   content: 'none' | 'inline' | 'blocks'
   /** Reserved for the standard, presentation-only layout contracts. */
   layout?: true
-  /** Host guarantees this view is local and safe to show before its ancestors close. */
-  preview?: true
+  /** Local view safe before its ancestors close. Use 'partial' or { items } for incremental prop streaming. */
+  preview?: PreviewConfig
   props: Record<string, Shape>
   aliases?: readonly string[]
   description?: string

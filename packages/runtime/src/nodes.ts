@@ -8,6 +8,7 @@ export type NodeInfo = {
   available: boolean
   props: Record<string, Json>
   disabled: boolean
+  streaming?: true
 }
 export type Control = {
   node: ComponentNode
@@ -109,5 +110,5 @@ export function project(control: Control, binding: Binding, state: Record<string
       issues.set(key, { nodeKey: key, range: control.range, code: 'INVALID_BINDING', stage: 'state', severity: 'error', recovery: 'disable', message: `${node.name} cannot represent the current value` })
     } else if (bind) state[bind] = value
   }
-  return { key, version, available, props, disabled: disabled || !available }
+  return { key, version, available, props, disabled: disabled || !available, ...(node.streaming ? { streaming: true as const } : {}) }
 }

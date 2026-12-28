@@ -5,6 +5,7 @@ import {
   type Diagnostic,
   type DocNode,
   type DocumentTree,
+  type PendingPlaceholder,
   type RangeInSource
 } from '@intelligent-md/core'
 import { parseBlocks } from './blocks.ts'
@@ -26,6 +27,7 @@ export type ParseResult = {
   tree: DocumentTree;
   ranges: Map<string, RangeInSource>;
   pending: RangeInSource[];
+  placeholders: PendingPlaceholder[];
   diagnostics: Diagnostic[]
 }
 
@@ -72,6 +74,7 @@ function parsePrefix(input: ParseInput, budget: Required<ParseLimits>, truncated
     attributesByNode: new Map(),
     diagnostics: [],
     pending: [],
+    placeholders: [],
     ids: new Map(),
     actionHolders: []
   }
@@ -83,14 +86,15 @@ function parsePrefix(input: ParseInput, budget: Required<ParseLimits>, truncated
       first: 0,
       until: state.markers.length,
       depth: 0,
-      preview: false
+      preview: false,
+      path: 'root'
     })
   }
   resolveActions(state)
   const ranges = new Map<string, RangeInSource>([['root', { start: 0, end: input.source.length }]])
   indexRanges(state, ranges, tree.children, 'root')
   state.diagnostics.sort((a, b) => a.range!.start - b.range!.start)
-  return { tree, ranges, pending: state.pending, diagnostics: state.diagnostics }
+  return { tree, ranges, pending: state.pending, placeholders: state.placeholders, diagnostics: state.diagnostics }
 }
 
 export function parse(input: ParseInput): ParseResult {
@@ -107,6 +111,7 @@ export function parse(input: ParseInput): ParseResult {
     result.ranges.set(`root.children[${result.tree.children.length}]`, range)
     result.tree.children.push({ type: 'text', value: source.slice(cut) })
     result.pending = []
+    result.placeholders = []
     result.diagnostics.push({ code: 'INPUT_LIMIT', stage: 'parse', severity: 'warning', recovery: 'text', message: 'Remaining content exceeds parse length limit', range })
     return result
   }

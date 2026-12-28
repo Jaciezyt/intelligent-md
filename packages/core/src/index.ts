@@ -204,10 +204,44 @@ function sameDomain(a: Shape, b: Shape): boolean {
   }
 }
 
+function resolvePropPath(props: Record<string, Shape>, fieldPath: string): Shape | undefined {
+  const segments = fieldPath.split('.')
+  let current: Shape | undefined = Object.hasOwn(props, segments[0]) ? props[segments[0]] : undefined
+  for (let i = 1; i < segments.length && current; i++) {
+    const seg = segments[i]
+    if (current.type === 'array') current = current.items
+    if (current.type === 'object' && Object.hasOwn(current.fields, seg)) current = current.fields[seg]
+    else return undefined
+  }
+  return current
+}
+
+function validatePartialPreview(c: ComponentContract, preview: { partial: true; atomic?: readonly string[] }, path: string) {
+  const keys = Object.keys(preview)
+  check(keys.every(k => k === 'partial' || k === 'atomic') && preview.partial === true, path)
+  if (preview.atomic === undefined) return
+  check(Array.isArray(preview.atomic), `${path}.atomic`)
+  for (const [i, fieldPath] of preview.atomic.entries()) {
+    check(typeof fieldPath === 'string' && fieldPath.length > 0 && Boolean(resolvePropPath(c.props, fieldPath)),
+      `${path}.atomic[${i}]`)
+  }
+}
+
+function validateItemPreview(c: ComponentContract, preview: { items: string }, path: string) {
+  check(isObject(preview) && Object.keys(preview).length === 1 && typeof preview.items === 'string', path)
+  const field = c.props[preview.items]
+  check(c.content === 'none' && field?.type === 'array' && field.required && field.items.type === 'object', `${path}.items`)
+}
+
 function validatePresentationFlags(c: ComponentContract, path: string) {
   const interactive = Boolean(c.model || c.events || c.actions || c.services || c.requires)
   if (c.layout !== undefined) check(c.layout === true && c.content !== 'inline' && !interactive, `${path}.layout`)
-  if (c.preview !== undefined) check(c.preview === true && !interactive, `${path}.preview`)
+  if (c.preview === undefined) return
+  check(!interactive, `${path}.preview`)
+  if (c.preview === true || c.preview === 'partial') return
+  check(isObject(c.preview), `${path}.preview`)
+  if ('partial' in c.preview) validatePartialPreview(c, c.preview, `${path}.preview`)
+  else validateItemPreview(c, c.preview, `${path}.preview`)
 }
 
 function validateContractGroups(c: ComponentContract, path: string) {
@@ -262,8 +296,8 @@ function validateServicesAndRequires(c: ComponentContract, path: string) {
 
 function validateContract(c: ComponentContract, path: string) {
   check(['none', 'inline', 'blocks'].includes(c.content), `${path}.content`)
-  validatePresentationFlags(c, path)
   validateContractGroups(c, path)
+  validatePresentationFlags(c, path)
   validateModel(c, path)
   validateServicesAndRequires(c, path)
 }

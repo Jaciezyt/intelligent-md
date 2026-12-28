@@ -2,6 +2,7 @@ export type RendererMessages = {
   controlUnavailable?: string | ((name: string) => string)
   retry?: string
   componentUnavailable?: string | ((name: string) => string)
+  loading?: string | ((name: string) => string)
 }
 
 export function formatMessage(

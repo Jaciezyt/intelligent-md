@@ -1,5 +1,5 @@
 import type { Scheduler } from './services.ts'
-import { isJson, isKey, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json, type RangeInSource } from '@intelligent-md/core'
+import { isJson, isKey, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json, type PendingPlaceholder, type RangeInSource } from '@intelligent-md/core'
 import { parse, parseLimits, type ParseLimits } from '@intelligent-md/parser'
 import { equal, freeze, type Binding } from './registration.ts'
 import { indexControls, type NodeInfo } from './nodes.ts'
@@ -8,6 +8,7 @@ import { collectStale, diffDiagnostics, projectNodes, reconcileControls } from '
 
 export type { NodeInfo } from './nodes.ts'
 export type { InstanceContext } from './instance.ts'
+export type { PendingPlaceholder } from '@intelligent-md/core'
 export type OpenOptions = {
   documentId: string;
   format: 'mdx' | 'mdc';
@@ -19,6 +20,7 @@ export type Snapshot = Readonly<{
   revision: number
   inputVersion: number
   pending: readonly RangeInSource[]
+  placeholders: readonly PendingPlaceholder[]
   phase: 'open' | 'finished' | 'disposed'
   tree: DocumentTree
   state: Record<string, Json>
@@ -63,6 +65,7 @@ type SessionRuntime = {
   queued: boolean
   committedLength: number
   ranges: RangeInSource[]
+  placeholders: PendingPlaceholder[]
   snapshot: Snapshot
 }
 
@@ -101,20 +104,38 @@ function createNotifier() {
   }
 }
 
+function filterPlaceholders(host: InstanceHost, raw: readonly PendingPlaceholder[]): PendingPlaceholder[] {
+  return raw.map(item => {
+    const view = host.binding(item.name)
+    const deps = view.contract.requires?.props
+    if (!deps) return item
+    const props = { ...item.props }
+    for (const [field, services] of Object.entries(deps)) {
+      if (Object.hasOwn(props, field) && services.some(name => !host.services.allows(view.contract, host.documentId, name))) {
+        delete props[field]
+      }
+    }
+    return { ...item, props }
+  })
+}
+
 function commitSession(rt: SessionRuntime, bindingsChanged = false) {
   const issues = new Map(rt.host.reports)
   const { nodes, staleKeys } = projectNodes(rt.host, issues)
   const stale = collectStale(rt.host, staleKeys, issues)
+  const placeholders = rt.phase === 'open' ? filterPlaceholders(rt.host, rt.placeholders) : []
   const revision = rt.snapshot.revision + 1
   const changes = diffDiagnostics(rt.env.options.documentId, revision, rt.active, issues)
   const unchanged = !bindingsChanged && rt.snapshot.inputVersion === rt.inputVersion && !changes.length
     && rt.phase === rt.snapshot.phase && equal(rt.host.state, rt.snapshot.state) && equal(nodes, rt.snapshot.nodes)
+    && equal(placeholders, rt.snapshot.placeholders)
   if (unchanged) return
   rt.active = issues
   const next: Snapshot = freeze({
     revision,
     inputVersion: rt.inputVersion,
     pending: rt.ranges,
+    placeholders,
     phase: rt.phase,
     tree: rt.tree,
     nodes,
@@ -157,16 +178,21 @@ function publishSession(rt: SessionRuntime, final: boolean) {
     }
     rt.tree = result.tree
     rt.ranges = result.pending
+    rt.placeholders = result.placeholders
     rt.committedLength = rt.source.length
   } catch {
     const range = { start: rt.committedLength, end: rt.source.length }
     rt.host.reports.set('parse-failure', { code: 'PARSE_FAILED', stage: 'parse', range, severity: 'error', recovery: 'text', message: 'Failed to parse appended chunk' })
     rt.ranges = final ? [] : [range]
+    rt.placeholders = []
     if (final && range.start < range.end) {
       rt.tree = { type: 'root', children: [...rt.tree.children, { type: 'text', value: rt.source.slice(range.start) }] }
     }
   }
-  if (final) rt.source = ''
+  if (final) {
+    rt.source = ''
+    rt.placeholders = []
+  }
   commitSession(rt)
 }
 
@@ -214,6 +240,7 @@ function createSessionApi(rt: SessionRuntime): Session {
       rt.source = ''
       rt.queued = false
       rt.ranges = []
+      rt.placeholders = []
       host.controls.clear()
       host.generations.clear()
       host.targets.clear()
@@ -270,7 +297,8 @@ export function openSession(env: SessionEnv) {
     queued: false,
     committedLength: 0,
     ranges: [],
-    snapshot: freeze({ inputVersion: 0, pending: [], revision: 0, phase: 'open', tree: { type: 'root', children: [] }, nodes: {}, state: { ...state }, diagnostics: [] })
+    placeholders: [],
+    snapshot: freeze({ inputVersion: 0, pending: [], placeholders: [], revision: 0, phase: 'open', tree: { type: 'root', children: [] }, nodes: {}, state: { ...state }, diagnostics: [] })
   }
   return {
     session: createSessionApi(rt),

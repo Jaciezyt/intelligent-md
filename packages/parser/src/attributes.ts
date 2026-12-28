@@ -12,7 +12,7 @@ import {
   type Shape
 } from '@intelligent-md/core'
 
-const RESERVED = ['id', 'bind', 'action', 'args']
+export const RESERVED = ['id', 'bind', 'action', 'args']
 
 export type AttributeInput = {
   raw: string
@@ -23,6 +23,7 @@ export type AttributeInput = {
   fields: Map<string, RangeInSource>
   diagnostics: Diagnostic[]
   recoverDisplayProps: boolean
+  previewItems?: string
 }
 
 type AttributeState = AttributeInput & {
@@ -51,7 +52,7 @@ export function endOfValue(text: string, start: number): number {
 // Only the content of a delimited inline formula can need TeX repair.
 // Repair before JSON.parse: \frac, \neq or \times would silently turn into
 // control characters. Keep valid JSON escapes and TeX row breaks intact.
-function normalizeMath(value: string, json: boolean): string {
+export function normalizeMath(value: string, json: boolean): string {
   if (!value.includes('\\') || !(value.includes('$') || value.includes('\\('))) return value
   function formulas(text: string) {
     // Match paired \(…\) with the same number of slashes on both sides.
@@ -93,10 +94,10 @@ function recordError(
   if (recovery === 'text') state.valid = false
 }
 
-const SCALAR_TYPES = new Set(['number', 'integer', 'boolean'])
-const JSON_INFER_TYPES = new Set(['number', 'integer', 'boolean', 'array', 'object'])
+export const SCALAR_TYPES = new Set(['number', 'integer', 'boolean'])
+export const JSON_INFER_TYPES = new Set(['number', 'integer', 'boolean', 'array', 'object'])
 
-function readToken(raw: string, offset: number, format: 'mdx' | 'mdc', scalar: boolean) {
+export function readToken(raw: string, offset: number, format: 'mdx' | 'mdc', scalar: boolean) {
   const ch = raw[offset]
   const brace = ch === '{'
   const quoted = ch === '"' || ch === "'"
@@ -111,12 +112,48 @@ function readToken(raw: string, offset: number, format: 'mdx' | 'mdc', scalar: b
   return { end: offset + len, value: raw.slice(offset, offset + len), brace: false, bare: true }
 }
 
-function isPlainColonText(colon: boolean, value: string, shape?: Shape): boolean {
+// Read only whole objects in the leading array. Use the real object end for
+// ranges and leave any unfinished object (including nested JSON) out of the value.
+function readItemPrefix(raw: string, offset: number, format: 'mdx' | 'mdc') {
+  const brace = format === 'mdx'
+  if (brace ? raw[offset] !== '{' : !['"', "'"].includes(raw[offset])) return
+  const array = /\s*\[/y
+  array.lastIndex = offset + 1
+  if (!array.test(raw)) return
+  const item = /\s*\{/y
+  const comma = /\s*,/y
+  item.lastIndex = array.lastIndex
+  let end = 0
+  while (item.test(raw)) {
+    const next = endOfValue(raw, item.lastIndex - 1)
+    if (next < 0) break
+    end = next
+    comma.lastIndex = next
+    if (!comma.test(raw)) break
+    item.lastIndex = comma.lastIndex
+  }
+  if (end) return { end, value: raw.slice(offset + 1, end) + ']', brace, bare: false }
+}
+
+function readAttributeValue(state: AttributeState, key: string, offset: number, shape?: Shape) {
+  const { raw, format, previewItems } = state
+  const complete = readToken(raw, offset, format, Boolean(shape && SCALAR_TYPES.has(shape.type)))
+  if (complete) {
+    // A bare MDC scalar can still grow from e.g. 1 to 100 on the next append.
+    if (previewItems && complete.bare && complete.end === raw.length) return
+    return { token: complete, next: complete.end }
+  }
+  if (previewItems !== key) return
+  const token = readItemPrefix(raw, offset, format)
+  if (token) return { token, next: raw.length }
+}
+
+export function isPlainColonText(colon: boolean, value: string, shape?: Shape): boolean {
   if (!colon || !shape) return false
   return matches(shape, value) && !/^\s*(?:["[{]|null\s*$)/.test(value)
 }
 
-function parseValue(format: 'mdx' | 'mdc', colon: boolean, token: { value: string; brace: boolean; bare: boolean }, shape?: Shape) {
+export function parseValue(format: 'mdx' | 'mdc', colon: boolean, token: { value: string; brace: boolean; bare: boolean }, shape?: Shape) {
   // An MDC colon is sometimes missing on data or added to plain text.
   // Leave explicit JSON strings and null alone.
   const inferred = format === 'mdc' && !colon && Boolean(shape && JSON_INFER_TYPES.has(shape.type))
@@ -159,37 +196,46 @@ function assignContractProp(
   }
 }
 
-function processAttribute(state: AttributeState, start: number): number {
-  const { raw, base, format, contract, fields } = state
+function readAttribute(state: AttributeState, start: number) {
+  const { raw, base, format, contract } = state
   const match = /^(:?)([a-zA-Z][\w-]*)\s*=\s*/.exec(raw.slice(start))
+  if (state.previewItems && !match && /^(?:\/|:?[\w-]*\s*)$/.test(raw.slice(start))) return raw.length
   if (!match || (format === 'mdx' && match[1])) {
     recordError(state, undefined, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', 'Expected static attribute name and value')
     return -1
   }
   const key = state.props.get(match[2]) ?? match[2]
+  if (state.previewItems && RESERVED.includes(key)) return -1
   const shape = state.recoverDisplayProps && Object.hasOwn(contract.props, key) ? contract.props[key] : undefined
-  const token = readToken(raw, start + match[0].length, format, Boolean(shape && SCALAR_TYPES.has(shape.type)))
-  if (!token) {
-    recordError(state, key, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', 'Incomplete attribute boundary')
-    return -1
-  }
+  const value = readAttributeValue(state, key, start + match[0].length, shape)
+  if (value) return { ...value, key, shape, colon: Boolean(match[1]) }
+  if (state.previewItems) return raw.length
+  recordError(state, key, { start: base + start, end: base + raw.length }, 'INVALID_ATTRIBUTE', 'Incomplete attribute boundary')
+  return -1
+}
+
+function processAttribute(state: AttributeState, start: number): number {
+  const { base, format, fields } = state
+  const result = readAttribute(state, start)
+  if (typeof result === 'number') return result
+  const { key, token, colon, shape, next } = result
   const range = { start: base + start, end: base + token.end }
   const path = RESERVED.includes(key) ? key : `props.${key}`
   if (fields.has(path)) {
     recordError(state, key, range, 'DUPLICATE_PROP', `Duplicate property ${key}`)
-    return token.end
+    return next
   }
   fields.set(path, range)
   let decoded
   try {
-    decoded = parseValue(format, Boolean(match[1]), token, shape)
+    decoded = parseValue(format, colon, token, shape)
   } catch {
     recordError(state, key, range, 'INVALID_LITERAL', 'Only JSON literals are supported')
-    return token.end
+    return next
   }
   if (RESERVED.includes(key)) assignReserved(state, key, decoded.parsed, range)
   else assignContractProp(state, key, decoded, range)
-  return token.end
+  return next
 }
 
 export function attributes(input: AttributeInput): boolean {

@@ -1,4 +1,4 @@
-import type { ComponentContract, ComponentNode, Diagnostic, DocNode, RangeInSource } from '@intelligent-md/core'
+import type { ComponentContract, ComponentNode, Diagnostic, DocNode, PendingPlaceholder, RangeInSource } from '@intelligent-md/core'
 import { attributes } from './attributes.ts'
 import type { ParseLimits } from './limits.ts'
 import type { Marker } from './scan.ts'
@@ -16,6 +16,7 @@ export type ParseState = {
   attributesByNode: Map<ComponentNode, Map<string, RangeInSource>>
   diagnostics: Diagnostic[]
   pending: RangeInSource[]
+  placeholders: PendingPlaceholder[]
   ids: Map<string, ComponentContract>
   actionHolders: ComponentNode[]
 }
@@ -78,7 +79,7 @@ export function validateComponentNode(
   state: ParseState,
   m: Marker,
   contract: ComponentContract,
-  opts: { closeStart: number; extend: boolean; preview: boolean }
+  opts: { closeStart: number; extend: boolean; preview: boolean; previewItems?: string }
 ) {
   const node: ComponentNode = { type: 'component', name: contract.name, props: {}, children: [] }
   const fields = new Map<string, RangeInSource>()
@@ -91,6 +92,7 @@ export function validateComponentNode(
     node,
     fields,
     diagnostics: state.diagnostics,
+    previewItems: opts.previewItems,
     recoverDisplayProps: state.recoverDisplayProps && Boolean(contract.layout || contract.preview)
   })
   const propsOk = checkComponentProps(state, m, contract, node, fields)

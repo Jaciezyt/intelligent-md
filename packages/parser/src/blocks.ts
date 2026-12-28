@@ -1,5 +1,12 @@
 import type { ComponentContract, DocNode } from '@intelligent-md/core'
 import { markdown } from './markdown.ts'
+import {
+  isPartialPreview,
+  previewItems,
+  previewPartial,
+  recordPlaceholder,
+  recordWithheldPlaceholder
+} from './preview.ts'
 import type { Marker } from './scan.ts'
 import { checkComponentBoundaries, report, validateComponentNode, type ParseState } from './validate.ts'
 
@@ -10,6 +17,7 @@ export type BlockSlice = {
   until: number
   depth: number
   preview: boolean
+  path: string
 }
 
 type BlockCursor = {
@@ -69,8 +77,7 @@ function resolvePlaceholder(contract: ComponentContract | undefined, final: bool
 }
 
 function shouldHidePending(state: ParseState, m: Marker, contract: ComponentContract | undefined, slice: BlockSlice): boolean {
-  const local = Boolean(contract?.layout || contract?.preview)
-  const waitingForClose = state.format === 'mdc' && local && contract?.content === 'none'
+  const waitingForClose = state.format === 'mdc' && Boolean(contract) && contract!.content === 'none'
     && /^:*$/.test(state.source.slice(m.end, slice.end).trim())
   const partial = m.kind === 'broken' || (state.format === 'mdc' && m.end === slice.end) || waitingForClose
   return !state.truncated && (slice.preview || partial)
@@ -103,8 +110,15 @@ function handleBrokenOrUnclosed(
 ): { nextIndex: number; stop?: boolean } {
   const contract = state.contracts.get(m.name)
   if (!state.final) {
-    if (defer(state, m.start, slice.end) && shouldHidePending(state, m, contract, slice)) out.cursor = slice.end
-    else out.fallback(slice.end)
+    if (defer(state, m.start, slice.end) && shouldHidePending(state, m, contract, slice)) {
+      if (contract) {
+        const previewed = isPartialPreview(contract.preview)
+          ? previewPartial(state, m, contract, slice, out)
+          : previewItems(state, m, contract, slice, out)
+        if (!previewed) recordPlaceholder(state, m, contract, slice, out)
+      }
+      out.cursor = slice.end
+    } else out.fallback(slice.end)
     return { nextIndex: index, stop: true }
   }
   const recovered = recoverUnclosed(state, m, index, slice)
@@ -113,8 +127,11 @@ function handleBrokenOrUnclosed(
 }
 
 function canExtendContainer(state: ParseState, m: Marker, contract: ComponentContract | undefined, end: number): boolean {
-  if (m.kind !== 'open' || m.pair !== undefined || m.unsupported) return false
-  if (!contract || (!contract.layout && !contract.preview) || contract.content !== 'blocks') return false
+  if (m.kind !== 'open' || m.pair !== undefined || m.unsupported || !contract) return false
+  const extendable = contract.content === 'blocks'
+    ? Boolean(contract.layout || contract.preview)
+    : contract.content === 'inline' && Boolean(contract.preview)
+  if (!extendable) return false
   return state.format === 'mdx' || m.end < end || state.final
 }
 
@@ -142,7 +159,8 @@ function mountComponentNode(
       first: childStart,
       until: m.pair ?? slice.until,
       depth: slice.depth + 1,
-      preview: slice.preview || extend
+      preview: slice.preview || extend,
+      path: `${slice.path}.children[${out.nodes.length}]`
     })
   }
   out.nodes.push(node)
@@ -155,12 +173,15 @@ function fallbackUnknownComponent(
   state: ParseState,
   m: Marker,
   contract: ComponentContract | undefined,
-  range: { childStart: number; endIndex: number; close: { start: number; end: number } },
+  opts: { childStart: number; endIndex: number; close: { start: number; end: number }; slice: BlockSlice },
   out: BlockCursor
 ) {
   if (!contract) report(state, 'UNKNOWN_COMPONENT', `Unregistered component ${m.name}`, m)
-  const content = extractUnknownText(state, m, { childStart: range.childStart, endIndex: range.endIndex, closeStart: range.close.start })
-  out.fallback(range.close.end, content || resolvePlaceholder(contract, state.final))
+  const content = extractUnknownText(state, m, { childStart: opts.childStart, endIndex: opts.endIndex, closeStart: opts.close.start })
+  if (contract && !state.final && opts.slice.preview && !content) {
+    recordWithheldPlaceholder(state, m, contract, { closeEnd: opts.close.end, slice: opts.slice, out })
+  }
+  out.fallback(opts.close.end, content || resolvePlaceholder(contract, state.final))
 }
 
 function resolveComponentSpan(state: ParseState, m: Marker, index: number, extend: boolean, slice: BlockSlice) {
@@ -187,7 +208,7 @@ function handleValidComponent(
   }
   const allowed = Boolean(contract) && (!slice.preview || Boolean(contract?.layout || contract?.preview))
   if (!allowed || !contract) {
-    fallbackUnknownComponent(state, m, contract, { childStart, endIndex: nextIndex, close }, out)
+    fallbackUnknownComponent(state, m, contract, { childStart, endIndex: nextIndex, close, slice }, out)
     return { nextIndex }
   }
   if (extend && !state.final && !defer(state, m.start, m.end)) {

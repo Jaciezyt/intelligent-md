@@ -15,12 +15,14 @@ export type Registration = Partial<Mappings> & Pick<ComponentContract, 'actions'
   component: unknown
   contract?: Logical
   fallback?: Fallback
+  skeleton?: unknown
 }
 export type ComponentRegistry = Record<string, Registration | object | string | null>
 export type Binding = Readonly<Mappings & {
   contract: ComponentContract
   component: unknown
   fallback?: Fallback
+  skeleton?: unknown
   version: number
   builtinLayout?: LayoutName
 }>
@@ -135,21 +137,33 @@ function collectEntries(components: ComponentRegistry, includeLayouts: boolean) 
   return entries
 }
 
+function isValidSkeleton(value: unknown): boolean {
+  if (value === undefined || typeof value === 'boolean' || typeof value === 'function') return true
+  return typeof value === 'object' && value !== null
+}
+
+function isSameBinding(old: Binding, item: Registration, maps: Mappings): boolean {
+  return old.component === item.component && old.fallback === item.fallback
+    && old.skeleton === item.skeleton && groups.every(k => equal(old[k], maps[k]))
+}
+
 function buildBinding(item: Registration, contract: ComponentContract, old: Binding | undefined): Binding {
   const { name } = contract
   const maps = mappings(item, contract)
   if (item.fallback !== undefined && typeof item.fallback !== 'string' && typeof item.fallback !== 'function') {
     throw new ContractError(`components.${name}.fallback`, 'expected string or function')
   }
-  const unchanged = old && old.component === item.component && old.fallback === item.fallback
-    && groups.every(k => equal(old[k], maps[k]))
-  if (unchanged) return old
+  if (!isValidSkeleton(item.skeleton)) {
+    throw new ContractError(`components.${name}.skeleton`, 'expected boolean or component')
+  }
+  if (old && isSameBinding(old, item, maps)) return old
   return Object.freeze({
     ...maps,
     component: item.component,
     contract: old?.contract ?? contract,
     version: (old?.version ?? 0) + 1,
     ...(item.fallback !== undefined ? { fallback: item.fallback } : {}),
+    ...(item.skeleton !== undefined ? { skeleton: item.skeleton } : {}),
     ...(item.component === builtin ? { builtinLayout: name as LayoutName } : {})
   })
 }

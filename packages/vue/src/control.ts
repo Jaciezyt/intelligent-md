@@ -1,4 +1,5 @@
 import {
+  computed,
   defineComponent,
   h,
   inject,
@@ -12,6 +13,7 @@ import {
   ref,
   toHandlerKey,
   type Component,
+  type ComputedRef,
   type InjectionKey,
   type PropType
 } from 'vue'
@@ -19,10 +21,17 @@ import type { Binding, InstanceContext, NodeInfo, Session } from '@intelligent-m
 import { formatMessage, type RendererMessages } from './messages.ts'
 
 const contextKey: InjectionKey<InstanceContext> = Symbol('intelligent-md:instance')
+const streamingKey: InjectionKey<ComputedRef<boolean>> = Symbol('intelligent-md:streaming')
+const staticFalse = computed(() => false)
+
 export function useInstanceContext(): InstanceContext {
   const ctx = inject(contextKey)
   if (!ctx) throw new Error('Missing IntelligentMarkdown instance')
   return ctx
+}
+
+export function useStreaming(): ComputedRef<boolean> {
+  return inject(streamingKey, staticFalse)
 }
 
 const controlProps = {
@@ -56,6 +65,7 @@ const Attempt = defineComponent({
     const { binding, info } = props
     const ctx = props.session.connect(info.key, info.version)
     provide(contextKey, ctx)
+    provide(streamingKey, computed(() => Boolean(props.info.streaming)))
     let active = true
     ctx.onDispose(() => {
       active = false
@@ -155,7 +165,12 @@ export const Control = defineComponent({
           ?.focus({ preventScroll: true })
       })
     })
-    return () => h('div', { ref: root, 'data-imd-component': props.binding.contract.name, 'data-imd-key': props.info.key }, [
+    return () => h('div', {
+      ref: root,
+      'data-imd-component': props.binding.contract.name,
+      'data-imd-key': props.info.key,
+      'data-imd-streaming': props.info.streaming ? '' : undefined
+    }, [
       h(Attempt, {
         session: props.session,
         info: props.info,

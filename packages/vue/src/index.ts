@@ -1,17 +1,19 @@
-import { defineComponent, h, shallowRef, watch, type PropType, type VNodeChild } from 'vue'
-import type { ComponentNode, DocNode, Json } from '@intelligent-md/core'
+import { defineComponent, h, shallowRef, watch, type Component, type PropType, type VNodeChild } from 'vue'
+import type { ComponentNode, DocNode, Json, PendingPlaceholder } from '@intelligent-md/core'
 import type { Binding, NodeInfo, Session, Snapshot } from '@intelligent-md/runtime'
 import { MathFormula } from './math.ts'
 import { Control } from './control.ts'
 import { renderLayout } from './layout.ts'
 import { provideComponents, type UILibrary } from './components.ts'
 import { formatMessage, type RendererMessages } from './messages.ts'
+import { DefaultSkeleton, type SkeletonOption } from './skeleton.ts'
 export { useComponents, type UIComponent, type UILibrary } from './components.ts'
 export { MathFormula, mathText } from './math.ts'
-export { useInstanceContext } from './control.ts'
+export { useInstanceContext, useStreaming } from './control.ts'
 export type { RendererMessages } from './messages.ts'
+export type { SkeletonOption } from './skeleton.ts'
 
-type RenderContext = { session: Session; frame: Snapshot; messages?: RendererMessages }
+type RenderContext = { session: Session; frame: Snapshot; messages?: RendererMessages; skeleton?: SkeletonOption }
 
 const emptyProps: Readonly<Record<string, Json>> = Object.freeze({})
 
@@ -99,8 +101,42 @@ function renderBlock(ctx: RenderContext, node: DocNode, path: string): VNodeChil
   }
 }
 
+function isComponent(value: unknown): value is Component {
+  return typeof value === 'function' || (typeof value === 'object' && value !== null)
+}
+
+function renderPending(ctx: RenderContext, item: PendingPlaceholder): VNodeChild {
+  const binding = ctx.session.binding(item.name)
+  if (binding.component === null || binding.skeleton === false) return null
+  const key = 'pending:' + item.range.start + ':' + item.name
+  const wrap = (child: VNodeChild) => h('div', {
+    key,
+    'data-imd-component': item.name,
+    'data-imd-pending': '',
+    'aria-busy': 'true'
+  }, [child])
+  if (isComponent(binding.skeleton)) return wrap(h(binding.skeleton, item.props))
+  if (binding.skeleton === true || (ctx.skeleton && !binding.contract.layout)) {
+    const view = isComponent(ctx.skeleton) ? ctx.skeleton : DefaultSkeleton
+    return wrap(h(view, { name: item.name, props: item.props, messages: ctx.messages }))
+  }
+  return null
+}
+
 function blocks(ctx: RenderContext, nodes: DocNode[], parent: string): VNodeChild[] {
-  return nodes.map((node, index) => renderBlock(ctx, node, parent + '.children[' + index + ']'))
+  const pending = ctx.frame.placeholders.filter(item => item.parent === parent)
+  if (!pending.length) return nodes.map((node, index) => renderBlock(ctx, node, parent + '.children[' + index + ']'))
+  const out: VNodeChild[] = []
+  for (let index = 0; index <= nodes.length; index++) {
+    for (const item of pending) {
+      if (item.index === index) {
+        const placeholder = renderPending(ctx, item)
+        if (placeholder) out.push(placeholder)
+      }
+    }
+    if (index < nodes.length) out.push(renderBlock(ctx, nodes[index], parent + '.children[' + index + ']'))
+  }
+  return out
 }
 
 export const IntelligentMarkdown = defineComponent({
@@ -108,7 +144,8 @@ export const IntelligentMarkdown = defineComponent({
   props: {
     session: { type: Object as PropType<Session>, required: true },
     ui: Object as PropType<UILibrary>,
-    messages: Object as PropType<RendererMessages>
+    messages: Object as PropType<RendererMessages>,
+    skeleton: { type: [Boolean, Object, Function] as PropType<SkeletonOption>, default: undefined }
   },
   setup(props) {
     const frame = shallowRef<Snapshot>(props.session.getSnapshot())
@@ -122,6 +159,11 @@ export const IntelligentMarkdown = defineComponent({
       update(session.getSnapshot())
     }, { immediate: true, flush: 'sync' })
     return () => h('article', { class: 'intelligent-markdown' },
-      blocks({ session: props.session, frame: frame.value, messages: props.messages }, frame.value.tree.children, 'root'))
+      blocks({
+        session: props.session,
+        frame: frame.value,
+        messages: props.messages,
+        skeleton: props.skeleton
+      }, frame.value.tree.children, 'root'))
   }
 })
