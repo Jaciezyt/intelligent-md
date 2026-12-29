@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Segmented } from '@astrafoundry/design/ui'
+import { Button, Checkbox, Label, Segmented } from '@astrafoundry/design/ui'
 import { Copy } from '@astrafoundry/icons/copy'
-import { downloadTextFile, exportForBlog, type BlogExportTarget } from '../shared/export.ts'
+import { blogIntegrationSnippet, downloadTextFile, exportForBlog, type BlogExportTarget } from '../shared/export.ts'
+import { HighlightedCode } from '../shared/highlight.tsx'
 
 export function AstraBlogExportPanel({ target }: { target: BlogExportTarget }) {
   const [format, setFormat] = useState<'mdx' | 'mdc'>(target.format)
   const [mode, setMode] = useState<'static' | 'interactive'>('static')
   const [includeFrontmatter, setIncludeFrontmatter] = useState(true)
   const [mdcProps, setMdcProps] = useState<'auto' | 'yaml'>('auto')
+  const [tab, setTab] = useState<'file' | 'usage'>('file')
   const [copied, setCopied] = useState('')
 
   useEffect(() => {
     setFormat(target.format)
+    setTab('file')
   }, [target])
 
   useEffect(() => {
@@ -27,9 +30,11 @@ export function AstraBlogExportPanel({ target }: { target: BlogExportTarget }) {
     mdcProps
   }), [target, format, mode, includeFrontmatter, mdcProps])
 
+  const activeText = tab === 'file' ? result.content : blogIntegrationSnippet(format, mode)
+
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(result.content)
+      await navigator.clipboard.writeText(activeText)
       setCopied('已复制')
     } catch {
       setCopied('请手动复制')
@@ -44,19 +49,29 @@ export function AstraBlogExportPanel({ target }: { target: BlogExportTarget }) {
         options={[{ value: 'static', label: '静态零依赖' }, { value: 'interactive', label: '交互适配' }]} />
       {format === 'mdc' && <Segmented label="MDC 属性" value={mdcProps} onValueChange={v => setMdcProps(v === 'yaml' ? 'yaml' : 'auto')}
         options={[{ value: 'auto', label: '自动' }, { value: 'yaml', label: 'YAML' }]} />}
-      <label className="flex items-center gap-1.5">
-        <input type="checkbox" checked={includeFrontmatter} onChange={e => setIncludeFrontmatter(e.target.checked)} />
-        Frontmatter
-      </label>
+      <Label className="flex items-center gap-2 text-sm">
+        <Checkbox checked={includeFrontmatter} onCheckedChange={checked => setIncludeFrontmatter(Boolean(checked))} />
+        <span>Frontmatter</span>
+      </Label>
     </div>
-    <div className="min-h-0 flex-1 overflow-auto">
-      <pre>{result.content}</pre>
+    <div className="flex flex-wrap items-center gap-2">
+      <Segmented label="查看内容" value={tab} onValueChange={v => setTab(v === 'usage' ? 'usage' : 'file')}
+        options={[{ value: 'file', label: `导出文件 (${result.filename})` }, { value: 'usage', label: '博客端接入代码' }]} />
+    </div>
+    <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-secondary/40 p-4">
+      <HighlightedCode
+        code={activeText}
+        lang={tab === 'file' ? format : 'tsx'}
+        className="m-0 font-mono text-[13px] leading-[1.7] whitespace-pre-wrap break-words"
+      />
     </div>
     <div className="flex flex-wrap gap-2">
-      <Button variant="secondary" size="sm" onClick={handleCopy}><Copy size={15} />{copied || '复制博客源码'}</Button>
-      <Button variant="ghost" size="sm" onClick={() => downloadTextFile(result.filename, result.content)}>
-        下载 {result.filename}
+      <Button variant="secondary" size="sm" onClick={handleCopy}>
+        <Copy size={15} />{copied || (tab === 'file' ? '复制博客源码' : '复制接入代码')}
       </Button>
+      {tab === 'file' && <Button variant="ghost" size="sm" onClick={() => downloadTextFile(result.filename, result.content)}>
+        下载 {result.filename}
+      </Button>}
     </div>
   </div>
 }
