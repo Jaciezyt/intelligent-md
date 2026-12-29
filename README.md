@@ -30,6 +30,7 @@ pnpm run dev
 | 地址后缀 | 可以验证的行为 |
 | --- | --- |
 | `/` | 官网首页（React 19 + `@astrafoundry/design`）：内置实时交互式预览舞台、3 个现成 UI 库入口、快速接入代码与包架构总览 |
+| `?docs` 或 `?docs=<slug>` | 在线文档中心（由 `@intelligent-md/react` 渲染仓库全部中文文档）：内置全文搜索（`⌘K`）、目录大纲、站内锚点跳转与样例源码预览 |
 | `?element` 或 `?element&chat` | [Element Plus Playground](docs/chat.md#element-plus-playground)：Vue 3 + Element Plus + Vue ECharts，17 个可编辑示例、精准骨架占位与多轮对话 |
 | `?astra` 或 `?astra&chat` | [AstraFoundry Playground](docs/chat.md#astrafoundry-playground)：React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`，9 个可编辑示例、明暗主题与多轮对话 |
 | `?reka` 或 `?reka&chat` | [Reka UI Playground](docs/chat.md#reka-ui-playground)：Vue 3 + `reka-ui` + `@intelligent-md/function-plot` + Leaflet 离线地图，8 个可编辑示例、内置响应式布局与运行时热换库 |

@@ -23,7 +23,8 @@ import '@intelligent-md/vue/math.css'
 import type { ByokConfig } from '../shared/byok.ts'
 import { createConversation, localModel, type Turn } from '../shared/conversation.ts'
 import type { BlogExportTarget } from '../shared/export.ts'
-import { createSamples, demoHref, libraries } from '../shared/playground.ts'
+import { BrandLogo } from '../shared/logo-vue.ts'
+import { createSamples, demoHref, docsHref, libraries } from '../shared/playground.ts'
 import type { PromptMessage } from '../shared/stream.ts'
 import { VueBlogExportPanel } from '../shared/vue-export-panel.ts'
 import { RekaByokForm } from './byok-panel.ts'
@@ -136,13 +137,16 @@ function renderHeader() {
   return h('header', { class: 'rk-header' }, [
     h('div', { class: 'rk-bar' }, [
       h('div', { class: 'rk-brand-group' }, [
-        h('a', { href: './', class: 'rk-brand' }, 'intelligent-md'),
-        h('nav', { class: 'rk-lib-nav', 'aria-label': 'UI 库切换' }, libraries.map(lib =>
-          h('a', {
-            href: demoHref(lib.id, { chat: connected.value, format: format.value }),
-            class: ['rk-lib-link', lib.id === 'reka' && 'is-active'],
-            'aria-current': lib.id === 'reka' ? 'page' : undefined
-          }, lib.label)))
+        h('a', { href: './', class: 'rk-brand' }, [h(BrandLogo, { size: 21 }), 'intelligent-md']),
+        h('nav', { class: 'rk-lib-nav', 'aria-label': 'UI 库切换' }, [
+          ...libraries.map(lib =>
+            h('a', {
+              href: demoHref(lib.id, { chat: connected.value, format: format.value }),
+              class: ['rk-lib-link', lib.id === 'reka' && 'is-active'],
+              'aria-current': lib.id === 'reka' ? 'page' : undefined
+            }, lib.label)),
+          h('a', { href: docsHref(), class: 'rk-lib-link' }, '文档')
+        ])
       ]),
       h(TabsRoot, {
         class: 'rk-segmented',

@@ -22,6 +22,10 @@ Playground 全部直接接入现成 UI 库（Vue 3：`element-plus` + `vue-echar
 - **三套现成 UI 库入口卡片**：一键进入 Element Plus、AstraFoundry 或 Reka UI 的编辑模式与对话模式。
 - **核心能力、快速接入代码与包架构表**：内置代码一键复制与明暗主题切换。
 
+## 在线文档中心 (`?docs`)
+
+访问 `?docs` 或 `?docs=<slug>`（如 `?docs=components`、`?docs=api`、`?docs=streaming#4-展示属性容错recoverdisplayprops`）进入在线文档中心，直接由 `@intelligent-md/react` 渲染仓库内全部文档（`README.md`、`docs/*.md`、`COMPATIBILITY.md` 与 `docs/examples/`），支持 `⌘K` 全文检索、右侧本页目录、站内相对链接与锚点无缝跳转、样例源码抽屉以及明暗主题切换。
+
 ## Element Plus Playground (`?element`)
 
 [Element Plus Playground](../playground/element/main.ts) 直接使用 `element-plus` 与按需加载的 `vue-echarts`（关闭内置布局，由 `ElRow` / `ElCol` 排版），包含 17 个双格式示例：

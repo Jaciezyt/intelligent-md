@@ -24,7 +24,7 @@
 .rk-bar, .rk-workspace { width: min(100%, 1360px); margin-inline: auto; padding-inline: clamp(14px, 2.5vw, 32px) }
 .rk-bar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-block: 10px }
 .rk-brand-group { display: flex; align-items: center; gap: 20px; flex-wrap: wrap }
-.rk-brand { font-size: 17px; font-weight: 700; letter-spacing: -.02em }
+.rk-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; letter-spacing: -.02em }
 .rk-lib-nav { display: flex; align-items: center; gap: 4px; background: var(--rk-muted); padding: 3px; border-radius: 999px }
 .rk-lib-link { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--rk-ink-soft); transition: background .15s, color .15s }
 .rk-lib-link:hover { color: var(--rk-ink) }

@@ -7,9 +7,9 @@ type Format = OpenOptions['format']
 type Sample = readonly [label: string, question: string, slug: string]
 
 export const libraries = [
+  { id: 'astra', label: 'AstraFoundry', framework: 'React 19', query: 'astra' },
   { id: 'element', label: 'Element Plus', framework: 'Vue 3', query: 'element' },
-  { id: 'reka', label: 'Reka UI', framework: 'Vue 3', query: 'reka' },
-  { id: 'astra', label: 'AstraFoundry', framework: 'React 19', query: 'astra' }
+  { id: 'reka', label: 'Reka UI', framework: 'Vue 3', query: 'reka' }
 ] as const
 
 export function demoHref(id: LibraryId, options?: { example?: string; chat?: boolean; format?: Format; stream?: boolean }) {
@@ -19,6 +19,12 @@ export function demoHref(id: LibraryId, options?: { example?: string; chat?: boo
   if (options?.format === 'mdc') parts.push('mdc')
   if (options?.stream) parts.push('stream')
   return '?' + parts.join('&')
+}
+
+export function docsHref(slug?: string, hash?: string) {
+  const base = slug ? '?docs=' + encodeURIComponent(slug) : '?docs'
+  const cleanHash = hash?.replace(/^#/, '')
+  return cleanHash ? base + '#' + cleanHash : base
 }
 
 export function createSamples(samples: readonly Sample[], example: (index: number, format: Format) => string) {

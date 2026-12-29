@@ -29,7 +29,6 @@ import {
   CopyDocument,
   Document,
   EditPen,
-  ElementPlus,
   Key,
   Plus,
   Position,
@@ -45,7 +44,8 @@ import '@intelligent-md/vue/math.css'
 import type { ByokConfig } from '../shared/byok.ts'
 import { createConversation, localModel, type Turn } from '../shared/conversation.ts'
 import type { BlogExportTarget } from '../shared/export.ts'
-import { createSamples, demoHref, libraries } from '../shared/playground.ts'
+import { BrandLogo } from '../shared/logo-vue.ts'
+import { createSamples, demoHref, docsHref, libraries } from '../shared/playground.ts'
 import type { PromptMessage } from '../shared/stream.ts'
 import { VueBlogExportPanel } from '../shared/vue-export-panel.ts'
 import { ElementByokForm } from './byok.ts'
@@ -170,14 +170,17 @@ function header() {
   return h(ElHeader, { height: 'auto' }, () => h(ElRow, { ...row, class: 'bar' }, () => [
     h(ElSpace, { size: 16, wrap: true }, () => [
       h(ElLink, { href: './', underline: 'never', class: 'brand' }, () => [
-        h(ElIcon, { size: 24, color: 'var(--el-color-primary)' }, () => h(ElementPlus)), 'intelligent-md'
+        h(ElIcon, { size: 22, color: 'var(--el-text-color-primary)' }, () => h(BrandLogo, { size: 22 })), 'intelligent-md'
       ]),
-      h('nav', { class: 'lib-nav', 'aria-label': 'UI 库切换' }, libraries.map(lib =>
-        h('a', {
-          href: demoHref(lib.id, { chat: connected.value, format: format.value }),
-          class: ['lib-link', lib.id === 'element' && 'is-active'],
-          'aria-current': lib.id === 'element' ? 'page' : undefined
-        }, lib.label)))
+      h('nav', { class: 'lib-nav', 'aria-label': 'UI 库切换' }, [
+        ...libraries.map(lib =>
+          h('a', {
+            href: demoHref(lib.id, { chat: connected.value, format: format.value }),
+            class: ['lib-link', lib.id === 'element' && 'is-active'],
+            'aria-current': lib.id === 'element' ? 'page' : undefined
+          }, lib.label)),
+        h('a', { href: docsHref(), class: 'lib-link' }, '文档')
+      ])
     ]),
     h(ElSegmented, {
       ariaLabel: '模式',
