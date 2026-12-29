@@ -17,6 +17,7 @@
   },
   "include": [
     "packages/core/**/*.ts", "packages/parser/**/*.ts", "packages/runtime/**/*.ts",
+    "packages/compiler/**/*.ts",
     "tests/*.ts"
   ]
 }

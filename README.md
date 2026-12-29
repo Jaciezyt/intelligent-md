@@ -98,6 +98,7 @@ createRoot(document.querySelector('main')!).render(
 | `packages/core` | 契约、语义树、诊断类型与校验原语（无框架、无 DOM 依赖） |
 | `packages/parser` | Markdown / MDX / MDC 增量解析、流式预览与容错恢复 |
 | `packages/runtime` | 注册表、会话、共享状态、动作路由、服务调度与 `generatePrompt` |
+| `packages/compiler` | 编译期契约自动提取与 Vite 插件（`@intelligent-md/compiler` / `@intelligent-md/compiler/vite`） |
 | `packages/vue` | Vue 3 渲染器（`@intelligent-md/vue`） |
 | `packages/react` | React 18/19 渲染器（`@intelligent-md/react`） |
 | `kits/map` | 可选地图套件（`@intelligent-md/map`，提供 Vue 与 React 入口） |

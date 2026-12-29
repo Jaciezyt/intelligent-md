@@ -77,6 +77,12 @@ function logical(name: string, item: Registration): ComponentContract {
   const fallback = layout ? layouts[name as LayoutName] : standard.get(name)
   const base = item.contract === undefined ? fallback : item.contract
   const path = `components.${name}.contract`
+  if (item.contract === undefined && fallback === undefined) {
+    throw new ContractError(
+      path,
+      'missing logical contract (provide `contract` explicitly or enable compile-time auto-generation via `@intelligent-md/compiler/vite`)'
+    )
+  }
   if (!isObject(base)) throw new ContractError(path, 'expected logical contract')
   for (const field of Object.keys(base)) {
     if (!['content', 'props', 'events', 'model', 'aliases', 'description', 'examples'].includes(field)) {

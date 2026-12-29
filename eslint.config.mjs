@@ -43,6 +43,7 @@ export default tseslint.config(
   },
   {
     files: [
+      'packages/compiler/**/*.ts',
       'tests/**/*.ts',
       'playground/shared/server.ts',
       'playground/shared/fixture.ts',

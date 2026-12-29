@@ -94,6 +94,51 @@ const ProgressRegistration: Registration = {
 
 ---
 
+## 3.5 编译期自动生成契约（`@intelligent-md/compiler`）
+
+如果不希望为每个自定义组件或第三方组件手写 `contract`，可以启用编译期自动提取插件 `@intelligent-md/compiler/vite`。插件在构建/开发编译期静态扫描 `createIntelligentMD({ components })` 与 `replaceComponents(...)`，对**未填写 `contract` 且非内置标准/布局标签**的组件，自动根据 TypeScript 类型与插槽声明注入纯 JSON 契约（并在 HMR 时随组件源码更新）：
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import { intelligentMDContracts } from '@intelligent-md/compiler/vite'
+
+export default defineConfig({
+  plugins: [
+    intelligentMDContracts({
+      onUnavailable: 'warn' // 'warn' | 'error' | 'silent'
+    })
+  ]
+})
+```
+
+启用后即可直接省略 `contract`：
+
+```ts
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import MetricCard from './MetricCard.vue'
+import { TagPill } from './TagPill.tsx'
+
+export const runtime = createIntelligentMD({
+  components: { MetricCard, TagPill }
+})
+```
+
+### 支持的提取规则
+- **Vue 3 SFC（`.vue`）**：支持 `<script setup lang="ts">` 的 `defineProps<T>()`、`withDefaults(...)`、解构默认值、`defineSlots<T>()`、`defineEmits<T>()`、`defineModel<T>()`、`<template>` 中 `<slot>` 扫描、以及 `<script lang="ts">` 的 `defineComponent(...)`。
+- **Vue `.ts` / `.d.ts` 组件**：支持 `defineComponent(...)`、Element Plus、Reka UI（含 Volar 泛型 `.d.ts`），自动过滤 Vue 内部属性（`class`/`style`/`key`/`ref`/`onVnode*`）。
+- **React `.tsx` / `.d.ts` 组件**：支持函数组件、`forwardRef`、`memo`、类组件，按 `children` 类型推导 `content`（纯字符串/数字 → `'inline'`，其余非空元素 → `'blocks'`，无 `children` 或 void HTML 元素 → `'none'`），并自动过滤 `@types/react` / DOM 继承属性。
+- **JSDoc 补充注解**：
+  - 组件级：`@imd-content none | inline | blocks` 显式覆盖内容边界；摘要文案自动填入 `contract.description`。
+  - 属性级：`@imd-integer`、`@imd-min <n>`、`@imd-max <n>`、`@imd-min-length <n>`、`@imd-max-length <n>`、`@imd-ignore`。
+
+### 不可用与部分缺失时的提示策略
+- **未启用编译插件直接运行**：运行时 `createIntelligentMD` 抛出 `ContractError`，明确提示补充显式 `contract` 或启用 `@intelligent-md/compiler/vite`。
+- **编译期无法静态分析**：遇到 `component: null`、原生 HTML 标签（如 `'div'`）、无类型 JS 组件（`any`/`unknown`）、计算属性键、无法验证的展开 `...spread`、动态 `components` 变量、或不支持的 SFC 语法（如 `<script src="...">`）时，插件按 `onUnavailable`（默认 `'warn'`，CI 可设为 `'error'`）输出带文件与行列号的诊断提示（`CONTRACT_UNAVAILABLE` / `SPREAD_UNAVAILABLE` / `DYNAMIC_KEY_UNAVAILABLE` / `SFC_UNAVAILABLE`）。
+- **部分信息不可表达**：跳过运行时保留字（`id`/`bind`/`action`/`args` → `RESERVED_PROP_SKIPPED`）、非 JSON 类型属性（`UNSUPPORTED_PROP_TYPE`）、具名插槽（`NAMED_SLOTS_IGNORED`）、无法判定的插槽（`SLOTS_INDETERMINATE`，按 `defaultContent` 兜底）、非 JSON 事件载荷（`EVENT_NOT_SERIALIZABLE`）或未标注类型的 `encode`/`decode`（`CONVERTER_UNTYPED`）时，均会输出对应诊断提示（可通过 `warnPartial: false` 关闭部分警告）。
+
+---
+
 ## 4. 适配第三方 UI 库（字段映射与转换器）
 
 当目标 UI 库的 prop 名、事件名或数据格式与文档契约不一致时，无需额外包装组件，直接通过 `props`、`events`、`encode`、`decode` 映射即可。

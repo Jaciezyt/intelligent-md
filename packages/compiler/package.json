@@ -1,0 +1,23 @@
+{
+  "name": "@intelligent-md/compiler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/vite.ts"
+  },
+  "dependencies": {
+    "@intelligent-md/core": "workspace:*",
+    "@intelligent-md/runtime": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0 || ^6.0.0 || ^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  }
+}

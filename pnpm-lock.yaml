@@ -33,6 +33,9 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
+      '@intelligent-md/compiler':
+        specifier: workspace:*
+        version: link:packages/compiler
       '@intelligent-md/function-plot':
         specifier: workspace:*
         version: link:kits/function-plot
@@ -160,6 +163,21 @@ importers:
       '@types/leaflet':
         specifier: 1.9.21
         version: 1.9.21
+
+  packages/compiler:
+    dependencies:
+      '@intelligent-md/core':
+        specifier: workspace:*
+        version: link:../core
+      '@intelligent-md/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+      vite:
+        specifier: ^5.0.0 || ^6.0.0 || ^7.0.0
+        version: 7.3.8(@types/node@22.18.12)(jiti@2.7.0)(lightningcss@1.33.0)
 
   packages/core: {}
 
