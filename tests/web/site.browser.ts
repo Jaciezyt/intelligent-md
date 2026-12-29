@@ -38,9 +38,10 @@ test('official landing site renders live interactive preview, library cards, tab
   await page.goto(base)
   await page.getByRole('heading', { name: '让流式 Markdown 长出可交互的界面' }).waitFor()
 
-  // Live Hero interactive FunctionPlot + MDX/MDC switch + live editing + recovery preset
+  // Live Hero auto-streams on load, renders interactive FunctionPlot + MDX/MDC switch + live editing + recovery preset
   const stage = page.locator('#live-demo')
   const editor = stage.getByRole('textbox', { name: '首页演示源码' })
+  await stage.getByText('流式输入中…').waitFor()
   await stage.locator('svg[role=slider] path').waitFor()
   await stage.getByRole('button', { name: '增加' }).click()
   assert.equal(await stage.locator('.if-values output').textContent(), '5')
@@ -51,6 +52,14 @@ test('official landing site renders live interactive preview, library cards, tab
   await stage.getByRole('button', { name: '标为读完' }).click()
   await stage.getByText('100%').waitFor()
 
+  await stage.getByRole('radio', { name: '博客移植' }).click()
+  await stage.locator('table').waitFor()
+  await stage.getByRole('button', { name: '导出博客' }).click()
+  const exportDrawer = page.getByRole('dialog', { name: '导出博客 MDX / MDC' })
+  await exportDrawer.waitFor()
+  assert.match(await exportDrawer.locator('pre').textContent() ?? '', /title: 可交互博客文章/)
+  await page.keyboard.press('Escape')
+
   await stage.getByRole('radio', { name: '局部容错' }).click()
   await stage.getByRole('alert').waitFor()
   const raw = await editor.inputValue()
@@ -60,11 +69,18 @@ test('official landing site renders live interactive preview, library cards, tab
   await stage.getByRole('radio', { name: 'MDC' }).click()
   assert.match(await editor.inputValue(), /::slider/)
 
-  // Quickstart tabs
+  // Header navigation keeps only Docs and Playground (pointing to AstraFoundry)
+  const topNav = page.getByRole('navigation', { name: '主导航' })
+  assert.deepEqual(await topNav.getByRole('link').allTextContents(), ['Docs', 'Playground'])
+  assert.equal(await topNav.getByRole('link', { name: 'Playground' }).getAttribute('href'), '?astra')
+
+  // Quickstart tabs (with Shiki syntax highlighting)
+  await page.locator('#quickstart pre[data-highlighted="true"]').first().waitFor()
+  await page.getByText('@astrafoundry/design/ui').first().waitFor()
   await page.getByRole('tab', { name: 'Reka UI' }).click()
-  await page.getByText('SliderRoot').waitFor()
-  await page.getByRole('tab', { name: 'AstraFoundry' }).click()
-  await page.getByText('@astrafoundry/design/ui').waitFor()
+  await page.getByText('SliderRoot').first().waitFor()
+  await page.getByRole('tab', { name: 'Element Plus' }).click()
+  await page.getByText('ElSlider').first().waitFor()
 
   // Theme toggle
   await page.getByRole('button', { name: '切换到深色主题' }).click()
@@ -80,8 +96,27 @@ test('official landing site renders live interactive preview, library cards, tab
   assert.doesNotMatch(requests.join('\n'), /examples\/ui|packages\/vue|element-plus|reka-ui|echarts|leaflet/)
   assert.deepEqual(errors, [])
 
-  // Navigate to each UI library demo directly from the landing page
+  // SPA navigation between landing, docs and AstraFoundry keeps the same document without full reload
   await page.setViewportSize({ width: 1280, height: 860 })
+  await page.evaluate(() => {
+    (window as unknown as { __spa?: boolean }).__spa = true
+  })
+  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: 'Docs' }).click()
+  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
+
+  await page.getByRole('navigation', { name: '站点切换' }).getByRole('link', { name: 'AstraFoundry' }).click()
+  await page.getByRole('textbox', { name: '文档源码' }).waitFor()
+  assert.match(page.url(), /\?astra/)
+  assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
+
+  await page.goBack()
+  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  await page.goBack()
+  await page.getByRole('heading', { name: '让流式 Markdown 长出可交互的界面' }).waitFor()
+  assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
+
+  // Navigate to Vue UI library demos (isolated from Tailwind CSS via full document navigation)
   await page.getByRole('link', { name: '进入 Element Plus Demo' }).click()
   await page.getByRole('textbox', { name: '文档源码' }).waitFor()
   assert.match(page.url(), /\?element/)

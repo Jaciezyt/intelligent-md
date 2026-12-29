@@ -11,30 +11,26 @@ import {
   Separator,
   SiteFooterShell,
   Tab,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   TabPanel,
   Tabs,
   TabsList
 } from '@astrafoundry/design/ui'
 import { ArrowRight } from '@astrafoundry/icons/arrow-right'
 import { Blocks } from '@astrafoundry/icons/blocks'
+import { BookOpen } from '@astrafoundry/icons/book-open'
 import { Braces } from '@astrafoundry/icons/braces'
 import { Check } from '@astrafoundry/icons/check'
 import { Copy } from '@astrafoundry/icons/copy'
 import { Cpu } from '@astrafoundry/icons/cpu'
 import { GitCompare } from '@astrafoundry/icons/git-compare'
-import { Layers } from '@astrafoundry/icons/layers'
 import { MessagesSquare } from '@astrafoundry/icons/messages-square'
 import { ShieldCheck } from '@astrafoundry/icons/shield-check'
 import { Terminal } from '@astrafoundry/icons/terminal'
 import { Zap } from '@astrafoundry/icons/zap'
-import { demoHref } from '../shared/playground.ts'
-import { capabilities, libraryShowcases, packagesTable, quickstartTabs } from './content.ts'
+import { HighlightedCode } from '../shared/highlight.tsx'
+import { BrandLogo } from '../shared/logo.tsx'
+import { demoHref, docsHref } from '../shared/playground.ts'
+import { capabilities, libraryShowcases, quickstartTabs } from './content.ts'
 
 const capabilityIcons = {
   blocks: Blocks,
@@ -68,8 +64,7 @@ export function LibrariesSection() {
   return <section id="libraries" className="scroll-mt-24 py-20 sm:py-24">
     <Container size="wide">
       <div className="max-w-2xl">
-        <Badge variant="outline" tone="info">现成 UI 库接入示例</Badge>
-        <h2 className="mt-4 font-display text-3xl tracking-tight text-foreground sm:text-5xl">
+        <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-5xl">
           一套引擎，无缝接入主流 UI 库
         </h2>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -125,8 +120,7 @@ export function CapabilitiesSection() {
   return <section id="capabilities" className="scroll-mt-24 border-t border-border py-20 sm:py-24">
     <Container size="wide">
       <div className="max-w-2xl">
-        <Badge variant="outline">核心能力</Badge>
-        <h2 className="mt-4 font-display text-3xl tracking-tight text-foreground sm:text-5xl">
+        <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-5xl">
           专为流式生成场景设计的组件协议
         </h2>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -153,85 +147,55 @@ export function CapabilitiesSection() {
 export function QuickstartSection() {
   return <section id="quickstart" className="scroll-mt-24 border-t border-border py-20 sm:py-24">
     <Container size="wide">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start">
-        <div className="min-w-0">
-          <Badge variant="outline" tone="info">快速接入</Badge>
-          <h2 className="mt-4 font-display text-3xl tracking-tight text-foreground sm:text-4xl">
-            把现有组件注册成声明式标签
-          </h2>
-          <p className="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground">
-            无需改造业务组件源码，通过注册表完成字段映射与类型契约即可同时获得解析校验、流式渲染与大模型 Prompt Schema。
-          </p>
-
-          <Tabs defaultValue="vue-element" className="mt-8">
-            <div className="max-w-full overflow-x-auto scrollbar-hide">
-              <TabsList variant="segmented">
-                {quickstartTabs.map(tab => <Tab key={tab.id} value={tab.id}>{tab.label}</Tab>)}
-              </TabsList>
-            </div>
-            {quickstartTabs.map(tab => (
-              <TabPanel key={tab.id} value={tab.id} className="mt-4">
-                <Panel material="flat" className="overflow-hidden p-0">
-                  <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                    <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                      <Terminal size={14} />
-                      {tab.label}
-                    </span>
-                    <CopyCodeButton text={tab.code} />
-                  </div>
-                  <pre className="site-code p-4 sm:p-5">{tab.code}</pre>
-                </Panel>
-              </TabPanel>
-            ))}
-          </Tabs>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <div>
-            <Badge variant="outline">包架构</Badge>
-            <h3 className="mt-4 font-display text-2xl tracking-tight text-foreground sm:text-3xl">
-              按需组合的工作区模块
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              核心解析与会话层可运行于 Node、Edge 或任意前端框架，官方函数图与地图套件同时提供 Vue 与 React 入口。
-            </p>
-          </div>
-
-          <Card className="max-w-full overflow-x-auto p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>包名</TableHead>
-                  <TableHead>职责</TableHead>
-                  <TableHead align="end">环境</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {packagesTable.map(pkg => (
-                  <TableRow key={pkg.name}>
-                    <TableCell className="py-3 font-mono text-xs whitespace-nowrap">{pkg.name}</TableCell>
-                    <TableCell className="py-3 text-sm leading-snug text-muted-foreground">{pkg.role}</TableCell>
-                    <TableCell align="end" className="py-3 whitespace-nowrap">
-                      <Badge variant="outline">{pkg.env}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-
-          <Card emphasis="quiet" className="flex flex-col gap-3 p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-foreground">灵活的对话模型接入</span>
-              <Badge tone="success">本地代理 &amp; BYOK</Badge>
-            </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              本地开发配置 <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">.env.local</code> 或运行{' '}
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">pnpm dev:chat</code> 自动启用服务端代理；静态部署时也可在各 Demo 的对话模式中直接填写自己的 OpenAI 兼容接口凭据。
-            </p>
-          </Card>
-        </div>
+      <div className="max-w-2xl">
+        <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-5xl">
+          把现有组件注册成声明式标签
+        </h2>
+        <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
+          无需改造业务组件源码，通过注册表完成字段映射与类型契约即可同时获得解析校验、流式渲染与大模型 Prompt Schema。
+        </p>
       </div>
+
+      <Tabs defaultValue="react-astra" className="mt-8">
+        <div className="max-w-full overflow-x-auto scrollbar-hide">
+          <TabsList variant="segmented">
+            {quickstartTabs.map(tab => <Tab key={tab.id} value={tab.id}>{tab.label}</Tab>)}
+          </TabsList>
+        </div>
+        {quickstartTabs.map(tab => (
+          <TabPanel key={tab.id} value={tab.id} className="mt-4">
+            <Panel material="flat" className="overflow-hidden p-0">
+              <div className="flex h-12 items-center justify-between border-b border-border px-4">
+                <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <Terminal size={14} />
+                  {tab.label}
+                </span>
+                <CopyCodeButton text={tab.code} />
+              </div>
+              <HighlightedCode code={tab.code} lang={tab.lang} className="site-code p-5 sm:p-6" />
+            </Panel>
+          </TabPanel>
+        ))}
+      </Tabs>
+
+      <Card emphasis="quiet" className="mt-6 flex flex-col justify-between gap-4 p-6 lg:flex-row lg:items-center">
+        <div className="flex max-w-2xl flex-col gap-1.5">
+          <span className="text-base font-medium text-foreground">查看完整文档</span>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            了解包架构与按需组合、组件契约、流式容错、博客站移植、官方套件、API 参考以及本机代理 / BYOK 对话联调指南。
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <LinkButton href={docsHref()} variant="secondary" size="sm">
+            <BookOpen size={14} />
+            浏览文档
+          </LinkButton>
+          <LinkButton href={docsHref('api')} variant="ghost" size="sm">
+            API 参考
+            <ArrowRight size={13} />
+          </LinkButton>
+        </div>
+      </Card>
     </Container>
   </section>
 }
@@ -239,7 +203,7 @@ export function QuickstartSection() {
 export function SiteFooter() {
   return <SiteFooterShell
     brand={<a href="./" className="flex items-center gap-2 font-semibold tracking-tight text-foreground">
-      <Layers size={20} />
+      <BrandLogo size={20} />
       <span>intelligent-md</span>
     </a>}
     tagline="面向 Vue 3 与 React 18/19 的流式 Markdown 交互式组件引擎。"
@@ -247,38 +211,39 @@ export function SiteFooter() {
       {
         title: 'UI 库 Demo',
         links: [
-          { label: 'Element Plus (Vue 3)', href: demoHref('element') },
           { label: 'AstraFoundry (React 19)', href: demoHref('astra') },
+          { label: 'Element Plus (Vue 3)', href: demoHref('element') },
           { label: 'Reka UI (Vue 3)', href: demoHref('reka') }
         ]
       },
       {
         title: '对话联调',
         links: [
-          { label: 'Element Plus 对话', href: demoHref('element', { chat: true }) },
           { label: 'AstraFoundry 对话', href: demoHref('astra', { chat: true }) },
+          { label: 'Element Plus 对话', href: demoHref('element', { chat: true }) },
           { label: 'Reka UI 对话', href: demoHref('reka', { chat: true }) }
         ]
       },
       {
-        title: '页面导航',
+        title: '使用文档',
         links: [
-          { label: '交互式预览', href: '#live-demo' },
-          { label: 'UI 库示例', href: '#libraries' },
-          { label: '核心能力', href: '#capabilities' },
-          { label: '快速接入', href: '#quickstart' }
+          { label: '快速上手', href: docsHref('getting-started') },
+          { label: '组件与 UI 库适配', href: docsHref('components') },
+          { label: '流式渲染与容错', href: docsHref('streaming') },
+          { label: '博客站无缝移植', href: docsHref('blog-portability') },
+          { label: '官方套件指南', href: docsHref('kits') },
+          { label: 'API 参考', href: docsHref('api') }
         ]
       },
       {
         title: '双格式直达',
         links: [
-          { label: 'Element Plus · MDC', href: demoHref('element', { format: 'mdc' }) },
           { label: 'AstraFoundry · MDC', href: demoHref('astra', { format: 'mdc' }) },
+          { label: 'Element Plus · MDC', href: demoHref('element', { format: 'mdc' }) },
           { label: 'Reka UI · MDC', href: demoHref('reka', { format: 'mdc' }) }
         ]
       }
     ]}
-    legal="intelligent-md · 零内置 UI 绑定，纯现成组件库接入演示"
     watermark={<span className="text-[clamp(2.75rem,11vw,10.5rem)] tracking-tight">intelligent-md</span>}
   />
 }

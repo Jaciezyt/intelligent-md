@@ -20,13 +20,6 @@ export type Turn = {
 }
 
 export const runtime = createAstraRuntime()
-const documents = createSamples(samples, example)
-const { preset } = documents
-const initial = {
-  live: documents.live,
-  sample: Math.max(0, preset),
-  format: documents.format
-}
 
 function follow(el: HTMLElement | null, force = false) {
   if (!el || (!force && el.scrollHeight - el.scrollTop - el.clientHeight > 100)) return
@@ -121,12 +114,17 @@ function useConversation() {
 }
 
 export function usePlayground() {
-  const [page, setPage] = useState(initial)
+  const [documents] = useState(() => createSamples(samples, example))
+  const [page, setPage] = useState(() => ({
+    live: documents.live,
+    sample: Math.max(0, documents.preset),
+    format: documents.format
+  }))
   const { live, format, sample } = page
   const [proxyModel, setProxyModel] = useState<string | null>()
   const [byok, setByok] = useState<ByokConfig | null>(() => loadByok())
-  const [draft, setDraft] = useState(initial.live ? topics[preset]?.[1] ?? '' : '')
-  const [source, setSource] = useState(() => example(initial.sample, initial.format))
+  const [draft, setDraft] = useState(() => (documents.live ? topics[documents.preset]?.[1] ?? '' : ''))
+  const [source, setSource] = useState(() => example(Math.max(0, documents.preset), documents.format))
   const { turns, thread, loading, start, clear, dispose, stop } = useConversation()
 
   const model = proxyModel === undefined ? (byok?.model ?? undefined) : (proxyModel || byok?.model || null)
@@ -135,7 +133,10 @@ export function usePlayground() {
   else if (byok) sourceMode = 'byok'
 
   useLayoutEffect(() => {
-    if (!initial.live) void start(initial.format, '', source, documents.stream)
+    if (!documents.live) {
+      const initialSample = Math.max(0, documents.preset)
+      void start(documents.format, '', example(initialSample, documents.format), documents.stream)
+    }
   }, [])
   useEffect(() => {
     void localModel().then(value => setProxyModel(value ?? null))

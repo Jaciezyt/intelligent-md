@@ -1,11 +1,13 @@
 export {}
 const query = new URLSearchParams(location.search)
-if (query.has('element') || (!query.has('astra') && !query.has('reka') && query.has('chat'))) {
+if (query.has('element')) {
   void import('./element/main.ts')
 } else if (query.has('reka')) {
   void import('./reka/main.ts')
-} else if (query.has('astra')) {
-  void import('./astra/main.tsx')
+} else if (query.has('docs')) {
+  void import('./shared/spa-shell.tsx').then(mod => mod.startSpa('docs'))
+} else if (query.has('astra') || query.has('chat')) {
+  void import('./shared/spa-shell.tsx').then(mod => mod.startSpa('astra'))
 } else {
-  void import('./site/main.tsx')
+  void import('./shared/spa-shell.tsx').then(mod => mod.startSpa('site'))
 }

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Badge, Button, Panel, Segmented, Textarea } from '@astrafoundry/design/ui'
+import { Badge, Button, Drawer, DrawerPopup, DrawerTitle, Panel, Segmented, Textarea } from '@astrafoundry/design/ui'
 import { Eye } from '@astrafoundry/icons/eye'
 import { FileCode } from '@astrafoundry/icons/file-code'
 import { Pause } from '@astrafoundry/icons/pause'
@@ -7,6 +7,7 @@ import { Play } from '@astrafoundry/icons/play'
 import { RotateCcw } from '@astrafoundry/icons/rotate-ccw'
 import { createAstraRuntime } from '../astra/catalog.tsx'
 import { DocumentView } from '../astra/document.tsx'
+import { AstraBlogExportPanel } from '../astra/export-panel.tsx'
 import type { Format, Turn } from '../astra/session.ts'
 import { simulateStream } from '../shared/stream.ts'
 import { heroPresets, heroSource, type HeroPresetId } from './content.ts'
@@ -17,15 +18,20 @@ export function HeroStage() {
   const [preset, setPreset] = useState<HeroPresetId>('plot')
   const [format, setFormat] = useState<Format>('mdx')
   const [source, setSource] = useState(() => heroSource('plot', 'mdx'))
+  const [streamedSource, setStreamedSource] = useState('')
   const [streaming, setStreaming] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [turn, setTurn] = useState<Turn | null>(null)
   const serial = useRef(0)
   const active = useRef<AbortController | null>(null)
   const currentSession = useRef<Turn['session'] | null>(null)
 
   function stopStream() {
-    active.current?.abort()
-    active.current = null
+    if (active.current) {
+      active.current.abort()
+      active.current = null
+      currentSession.current?.finish()
+    }
     setStreaming(false)
   }
 
@@ -52,11 +58,13 @@ export function HeroStage() {
     }
     const controller = new AbortController()
     active.current = controller
+    setStreamedSource('')
     setStreaming(true)
     void (async () => {
       try {
         for await (const chunk of simulateStream(nextSource, controller.signal)) {
           if (active.current !== controller) return
+          setStreamedSource(prev => prev + chunk)
           session.append(chunk)
           session.flush()
         }
@@ -71,9 +79,11 @@ export function HeroStage() {
   }
 
   useLayoutEffect(() => {
-    run('mdx', heroSource('plot', 'mdx'))
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    run('mdx', heroSource('plot', 'mdx'), !reduced)
     return () => {
       active.current?.abort()
+      active.current = null
       currentSession.current?.dispose()
     }
   }, [])
@@ -133,15 +143,18 @@ export function HeroStage() {
               options={[{ value: 'mdx', label: 'MDX' }, { value: 'mdc', label: 'MDC' }]}
             />
           </fieldset>
+          {turn && <Button variant="secondary" disabled={streaming} onClick={() => setExportOpen(true)}>
+            导出博客
+          </Button>}
           {streaming
-            ? <Button size="sm" variant="secondary" onClick={stopStream}><Pause size={14} />停止回放</Button>
-            : <Button size="sm" onClick={() => run(format, source, true)}><Play size={14} />流式回放</Button>}
+            ? <Button variant="secondary" onClick={stopStream}><Pause size={15} />停止回放</Button>
+            : <Button onClick={() => run(format, source, true)}><Play size={15} />流式回放</Button>}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
         <Panel material="flat" className="flex min-h-[380px] flex-col overflow-hidden p-0">
-          <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+          <div className="flex h-12 items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <FileCode size={16} />
               <span>{format.toUpperCase()} 源码</span>
@@ -154,7 +167,7 @@ export function HeroStage() {
           <Textarea
             aria-label="首页演示源码"
             className="site-stage-editor min-h-[320px] flex-1 p-4"
-            value={source}
+            value={streaming ? streamedSource : source}
             readOnly={streaming}
             spellCheck={false}
             onChange={e => handleEdit(e.target.value)}
@@ -162,22 +175,24 @@ export function HeroStage() {
         </Panel>
 
         <Panel material="flat" className="flex min-h-[380px] flex-col overflow-hidden p-0">
-          <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+          <div className="flex h-12 items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Eye size={16} />
               <span>实时渲染</span>
             </div>
-            <Badge tone={streaming ? 'info' : 'success'} variant="soft">
-              {streaming ? '流式输入中…' : 'AstraFoundry React'}
-            </Badge>
+            {streaming && <Badge tone="info" variant="soft">流式输入中…</Badge>}
           </div>
           <div className="site-preview min-h-[320px] flex-1 overflow-auto p-5 sm:p-6">
             {turn && <DocumentView key={turn.id} turn={turn} />}
           </div>
         </Panel>
       </div>
-
-      <p className="mt-3 px-1 text-sm text-muted-foreground">{currentMeta.hint}</p>
     </div>
+    <Drawer side="right" open={exportOpen && !!turn} onOpenChange={setExportOpen}>
+      <DrawerPopup closeLabel="关闭" className="w-[min(42rem,calc(100vw-1rem))] gap-4">
+        <DrawerTitle>导出博客 MDX / MDC</DrawerTitle>
+        {turn && <AstraBlogExportPanel target={{ session: turn.session, format, title: currentMeta.label }} />}
+      </DrawerPopup>
+    </Drawer>
   </section>
 }

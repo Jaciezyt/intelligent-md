@@ -1,5 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { useEffect, useState } from 'react'
 import {
   Badge,
   Button,
@@ -25,7 +24,6 @@ import { Copy } from '@astrafoundry/icons/copy'
 import { Eye } from '@astrafoundry/icons/eye'
 import { FileCode } from '@astrafoundry/icons/file-code'
 import { KeyRound } from '@astrafoundry/icons/key-round'
-import { Layers } from '@astrafoundry/icons/layers'
 import { MessagesSquare } from '@astrafoundry/icons/messages-square'
 import { Moon } from '@astrafoundry/icons/moon'
 import { Pause } from '@astrafoundry/icons/pause'
@@ -35,7 +33,8 @@ import { RotateCcw } from '@astrafoundry/icons/rotate-ccw'
 import { SquarePen } from '@astrafoundry/icons/square-pen'
 import { Sun } from '@astrafoundry/icons/sun'
 import type { BlogExportTarget } from '../shared/export.ts'
-import { demoHref, libraries } from '../shared/playground.ts'
+import { BrandLogo } from '../shared/logo.tsx'
+import { demoHref, docsHref, libraries } from '../shared/playground.ts'
 import type { PromptMessage } from '../shared/stream.ts'
 import { applyTheme, initTheme, type Theme } from '../shared/theme.ts'
 import { AstraByokDialog, AstraByokForm } from './byok.tsx'
@@ -45,8 +44,6 @@ import { AstraBlogExportPanel } from './export-panel.tsx'
 import { runtime, usePlayground, type Playground } from './session.ts'
 import './style.css'
 
-document.title = 'AstraFoundry React Playground · intelligent-md'
-document.body.className = 'astra-page'
 const fixture = import.meta.env.MODE === 'chat-fixture'
 type Inspection = { title: string; content: string; messages?: PromptMessage[]; blogExport?: BlogExportTarget }
 type Inspect = (data: Inspection) => void
@@ -70,7 +67,7 @@ function CopyButton({ text, label = '复制' }: { text: string; label?: string }
 }
 
 function Inspector({ data, close }: { data?: Inspection; close: () => void }) {
-  return <Drawer open={!!data} onOpenChange={open => {
+  return <Drawer side="right" open={!!data} onOpenChange={open => {
     if (!open) close()
   }}>
     <DrawerPopup closeLabel="关闭" className="w-[min(42rem,calc(100vw-1rem))] gap-4">
@@ -106,10 +103,23 @@ function Picker({ sample, loading, select }: Playground) {
 }
 
 function Toolbar({ page, inspect, openByok }: { page: Playground; inspect: Inspect; openByok: () => void }) {
-  const { live, clear, model, byok, sourceMode, format, loading, changeFormat } = page
+  const { live, clear, model, byok, sourceMode, format, loading, changeFormat, turns, sample, source } = page
   function contract() {
     const schema = JSON.parse(runtime.generatePrompt({ format }))
     inspect({ title: format.toUpperCase() + ' 组件契约', content: JSON.stringify(schema, null, 2) })
+  }
+  function openExport() {
+    const activeTurn = live ? turns.at(-1) : turns[0]
+    if (!activeTurn) return
+    inspect({
+      title: '导出博客 MDX / MDC',
+      content: '',
+      blogExport: {
+        session: activeTurn.session,
+        format: activeTurn.format,
+        title: live ? activeTurn.question : samples[sample][0]
+      }
+    })
   }
   return <div className="astra-row astra-toolbar">
     {live ? <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -122,6 +132,9 @@ function Toolbar({ page, inspect, openByok }: { page: Playground; inspect: Inspe
       </span>}
     </div> : <Picker {...page} />}
     <div className="flex items-center gap-3">
+      {turns.length > 0 && <Button variant="secondary" size="sm" disabled={loading || (!live && !source.trim())} onClick={openExport}>
+        导出博客
+      </Button>}
       <Button variant="ghost" size="sm" onClick={contract}><Braces size={17} />组件契约</Button>
       <fieldset disabled={loading}>
         <Segmented label="文档格式" value={format} onValueChange={changeFormat}
@@ -234,7 +247,7 @@ function AstraPlayground() {
     <header className="astra-row astra-bar">
       <div className="flex flex-wrap items-center gap-4">
         <a className="flex items-center gap-2 text-lg font-semibold tracking-tight" href="./">
-          <Layers size={22} />intelligent-md
+          <BrandLogo size={22} />intelligent-md
         </a>
         <nav aria-label="UI 库切换" className="flex items-center gap-1 rounded-full bg-secondary p-1">
           {libraries.map(lib => (
@@ -250,6 +263,12 @@ function AstraPlayground() {
               {lib.label}
             </a>
           ))}
+          <a
+            href={docsHref()}
+            className="rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            文档
+          </a>
         </nav>
       </div>
       <div className="flex items-center gap-2">
@@ -283,8 +302,6 @@ function AstraPlayground() {
   </div>
 }
 
-const root = createRoot(document.querySelector('main')!)
-root.render(<StrictMode><AstraPlayground /></StrictMode>)
-window.addEventListener('pagehide', event => {
-  if (!event.persisted) root.unmount()
-})
+export const title = 'AstraFoundry React Playground · intelligent-md'
+export const bodyClass = 'astra-page'
+export const Component = AstraPlayground

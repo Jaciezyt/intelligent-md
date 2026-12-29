@@ -1,8 +1,3 @@
-@import "tailwindcss" source(none);
-@import "@astrafoundry/design/styles.css";
-@import "@intelligent-md/react/math.css";
-@source "./";
-
 .astra-page { margin: 0; background: var(--background); color: var(--foreground) }
 .astra-page button:enabled { cursor: pointer }
 .astra-page :is(button, fieldset):disabled { opacity: .5 }

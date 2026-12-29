@@ -1,0 +1,15 @@
+@import "tailwindcss" source(none);
+@import "@astrafoundry/design/styles.css";
+@import "@intelligent-md/react/math.css";
+@source "../site";
+@source "../docs";
+@source "../astra";
+@source "./";
+
+.hl-token {
+  color: var(--hl-light, inherit);
+}
+
+.dark .hl-token {
+  color: var(--hl-dark, var(--hl-light, inherit));
+}
