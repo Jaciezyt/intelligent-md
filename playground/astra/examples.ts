@@ -12,7 +12,8 @@ export const topics = [
 const documents = [
   ['卡片布局', '对比两条西湖路线', 'layout'],
   ['流式行程', '流式回放杭州行程', 'stream'],
-  ['局部容错', '修改错误属性，恢复进度显示', 'recovery']
+  ['局部容错', '修改错误属性，恢复进度显示', 'recovery'],
+  ['博客移植', 'Frontmatter、原生表格与分割线直通 AstraFoundry 并一键导出 MDX/MDC', 'blog']
 ] as const
 
 export const samples = [...topics, ...documents] as const
@@ -101,6 +102,18 @@ export function example(index: number, format: 'mdx' | 'mdc') {
       tag('Card', { title: '西线 · 约 1.6 km', emphasis: 'quiet' }, [
         '从岳湖出发，沿湖前往曲院风荷。', tag('Toggle', {}, '收藏西线')
       ].join('\n'))
+    ].join('\n\n')
+    case 'blog': return [
+      '---\ntitle: 交互式技术博客样例\ndate: 2026-12-29\ntags:\n  - mdx\n  - mdc\n---',
+      '## 原生 Markdown 直通 UI 库 + 导出博客',
+      '下方分割线与表格使用 **原生 Markdown** 编写，渲染时自动路由到 `Separator` 与自定义 `Table`。拖动滑块后点击右上角 **「导出博客」**，即可一键生成标准 `.mdx` 或 Nuxt `.mdc` 文件（支持固化当前值）。',
+      '---',
+      '| 特性 | 静态零依赖导出 | 博客端交互适配 |\n| :--- | :--- | :--- |\n| 原生 `---` / 表格 / 图片 | 直接兼容所有博客 | 自动路由到博客 UI 组件 |\n| `bind` / `action` 联动 | 固化当前值并剥离运行时属性 | 接入 `/blog` Provider 保留交互 |',
+      '- [x] YAML Frontmatter 流式解析与导出\n- [x] GFM 表格、~~删除线~~ 与任务列表\n- [ ] 点右上角「导出博客」查看导出结果与接入代码',
+      card('互动进度（导出静态版会自动写入当前值）', [
+        tag('Progress', { label: '完成度', bind: 'reading', value: 70, tone: 'result' }),
+        tag('Slider', { label: '调整进度', bind: 'reading' })
+      ])
     ].join('\n\n')
     case 'recovery': return [
       '## 修复进度显示',

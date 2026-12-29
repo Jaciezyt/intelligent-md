@@ -32,6 +32,58 @@ export function exportForBlog(target: BlogExportTarget, config: BlogExportConfig
   }
 }
 
+export function blogIntegrationSnippet(format: 'mdx' | 'mdc', mode: 'static' | 'interactive'): string {
+  if (format === 'mdx') {
+    if (mode === 'static') {
+      return `// Next.js / Astro / Fumadocs / Docusaurus（零运行时静态移植）
+// 直接把导出的 post.mdx 放入博客文章目录，只传页面用到的组件即可：
+import { Stack, Row, Grid, Box, Spacer, Divider } from '@intelligent-md/react/blog'
+import Post from './posts/post.mdx'
+
+export default function Page() {
+  return <Post components={{ Stack, Row, Grid, Box, Spacer, Divider }} />
+}`
+    }
+    return `// Next.js / Astro / Fumadocs（博客自带 MDX 编译器 + 保留 bind/action 交互）
+import { createMDXBlog } from '@intelligent-md/react/blog'
+import Post from './posts/post.mdx'
+import { Card, Slider, Button } from './components/ui'
+
+const blog = createMDXBlog({
+  components: { Card, Slider, Button: { component: Button, events: { press: 'onClick' } } },
+  markdown: { hr: 'Divider', img: 'Image' } // 原生 --- / ![]() 直通已绑定组件
+})
+
+export default function Page() {
+  return (
+    <blog.Provider>
+      <Post components={blog.components} />
+    </blog.Provider>
+  )
+}`
+  }
+  if (mode === 'static') {
+    return `<!-- Nuxt Content / @nuxtjs/mdc（零运行时静态移植） -->
+<!-- 直接把导出的 post.mdc 放入 content/ 目录即可由 <ContentRenderer> 渲染 -->
+<script setup lang="ts">
+import { Stack, Row, Grid, Box, Spacer, Divider } from '@intelligent-md/vue/blog'
+</script>`
+  }
+  return `// Nuxt Content / @nuxtjs/mdc（保留 bind/action 交互与 Prose* 原生路由）
+import { createMDCBlog } from '@intelligent-md/vue/blog'
+import Card from '~/components/Card.vue'
+import Slider from '~/components/Slider.vue'
+import Button from '~/components/Button.vue'
+
+export const mdcBlog = createMDCBlog({
+  components: { Card, Slider, Button },
+  markdown: { hr: 'Divider', img: 'Image' } // 自动生成 ProseHr / ProseImg / ProseTable
+})
+
+// nuxt plugin 中一键注册：nuxtApp.vueApp.use(mdcBlog.plugin)
+// 文章外层包裹：<IntelligentMDBlogProvider><ContentRenderer :value="doc" /></IntelligentMDBlogProvider>`
+}
+
 export function downloadTextFile(filename: string, content: string) {
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
   const url = URL.createObjectURL(blob)

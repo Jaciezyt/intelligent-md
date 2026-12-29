@@ -205,10 +205,18 @@ const components = {
   }
 } satisfies Record<string, Registration>
 
+function AstraMarkdownTable({ children }: { children?: ReactNode }) {
+  return <div className="my-3 overflow-x-auto rounded-xl border border-border bg-card">
+    <table className="w-full border-collapse text-sm [&_td]:border-t [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_th]:bg-secondary/60 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-medium">
+      {children}
+    </table>
+  </div>
+}
+
 export function createAstraRuntime() {
   return createIntelligentMD({
     layouts: false,
     components,
-    markdown: { hr: 'Separator' }
+    markdown: { hr: 'Separator', table: AstraMarkdownTable }
   })
 }

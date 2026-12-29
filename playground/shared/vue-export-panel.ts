@@ -1,5 +1,5 @@
 import { computed, defineComponent, h, ref, watch, type PropType } from 'vue'
-import { downloadTextFile, exportForBlog, type BlogExportTarget } from './export.ts'
+import { blogIntegrationSnippet, downloadTextFile, exportForBlog, type BlogExportTarget } from './export.ts'
 
 const barStyle = {
   display: 'flex',
@@ -65,10 +65,12 @@ export const VueBlogExportPanel = defineComponent({
     const mode = ref<'static' | 'interactive'>('static')
     const includeFrontmatter = ref(true)
     const mdcProps = ref<'auto' | 'yaml'>('auto')
+    const tab = ref<'file' | 'usage'>('file')
     const copied = ref('')
 
     watch(() => props.target, next => {
       targetFormat.value = next.format
+      tab.value = 'file'
     })
 
     const result = computed(() => exportForBlog(props.target, {
@@ -78,8 +80,12 @@ export const VueBlogExportPanel = defineComponent({
       mdcProps: mdcProps.value
     }))
 
+    const activeText = computed(() => (
+      tab.value === 'file' ? result.value.content : blogIntegrationSnippet(targetFormat.value, mode.value)
+    ))
+
     async function handleCopy() {
-      const text = result.value.content
+      const text = activeText.value
       if (props.onCopy) {
         props.onCopy(text)
         return
@@ -102,7 +108,7 @@ export const VueBlogExportPanel = defineComponent({
           ['mdc', 'MDC (Nuxt Content / @nuxtjs/mdc)']
         ], v => { targetFormat.value = v === 'mdc' ? 'mdc' : 'mdx' }),
         renderSelect('模式', '导出模式', mode.value, [
-          ['static', '静态零依赖（固化状态）'],
+          ['static', '静态零依赖（固化当前状态）'],
           ['interactive', '交互适配（保留 bind / action）']
         ], v => { mode.value = v === 'interactive' ? 'interactive' : 'static' }),
         targetFormat.value === 'mdc' && renderSelect('属性', 'MDC 属性风格', mdcProps.value, [
@@ -120,10 +126,22 @@ export const VueBlogExportPanel = defineComponent({
           'Frontmatter'
         ])
       ]),
-      h('pre', { class: props.codeClass }, result.value.content),
-      h('div', { style: { display: 'flex', gap: '10px', marginTop: '12px' } }, [
-        h('button', { type: 'button', style: btnStyle, onClick: handleCopy }, copied.value || '复制博客源码'),
+      h('div', { style: { display: 'flex', gap: '8px', marginBottom: '10px' } }, [
         h('button', {
+          type: 'button',
+          style: { ...btnStyle, fontWeight: tab.value === 'file' ? '600' : '400', opacity: tab.value === 'file' ? 1 : 0.7 },
+          onClick: () => { tab.value = 'file' }
+        }, `导出文件 (${result.value.filename})`),
+        h('button', {
+          type: 'button',
+          style: { ...btnStyle, fontWeight: tab.value === 'usage' ? '600' : '400', opacity: tab.value === 'usage' ? 1 : 0.7 },
+          onClick: () => { tab.value = 'usage' }
+        }, '博客端接入代码')
+      ]),
+      h('pre', { class: props.codeClass }, activeText.value),
+      h('div', { style: { display: 'flex', gap: '10px', marginTop: '12px' } }, [
+        h('button', { type: 'button', style: btnStyle, onClick: handleCopy }, copied.value || (tab.value === 'file' ? '复制博客源码' : '复制接入代码')),
+        tab.value === 'file' && h('button', {
           type: 'button',
           style: btnStyle,
           onClick: () => downloadTextFile(result.value.filename, result.value.content)

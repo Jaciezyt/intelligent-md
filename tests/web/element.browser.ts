@@ -66,7 +66,7 @@ test('Element Plus editor renders direct library controls, retains edits and rep
       '[data-imd-component=VChartMeanValue] svg', '[data-imd-component=VChartBar] svg', '.el-statistic',
       'img[alt="747-400 翼梢小翼"]', 'img[alt="T3 分区图"]', 'img[alt="黎曼猜想主题插画"]',
       '[data-imd-component=VChartMap] svg', '[data-imd-component=VChartQuadratic] svg', '[data-imd-component=VChartTrig] svg',
-      '.el-button', '.el-button', '.el-divider', '.el-slider'
+      '.el-button', '.el-button', '.el-divider', '.el-slider', '.el-table'
     ]
     for (const [i, [label, , slug]] of samples.entries()) {
       if (i === 0) await choose(page, label)
@@ -82,6 +82,19 @@ test('Element Plus editor renders direct library controls, retains edits and rep
       assert.ok(await article.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth), label)
     }
   }
+  await choose(page, '博客移植')
+  await article.locator('.el-table').waitFor()
+  await article.locator('.el-divider').waitFor()
+  await article.locator('.el-image').waitFor()
+  await button(page, '导出博客').first().click()
+  const exportDialog = page.getByRole('dialog', { name: '导出博客 MDX / MDC' })
+  await exportDialog.waitFor()
+  assert.match(await exportDialog.locator('pre').textContent() ?? '', /title: 747 机型对比笔记/)
+  await exportDialog.getByRole('combobox', { name: '导出格式' }).selectOption('mdc')
+  assert.match(await exportDialog.locator('pre').textContent() ?? '', /::el-card/)
+  await exportDialog.getByRole('button', { name: '博客端接入代码' }).click()
+  assert.match(await exportDialog.locator('pre').textContent() ?? '', /@intelligent-md\/vue\/blog/)
+  await page.keyboard.press('Escape')
   await choose(page, '阅读计划')
   assert.equal(await editor.inputValue(), modified)
   await page.clock.install()
@@ -252,6 +265,19 @@ test('Element Plus streaming shows exact-size skeletons for charts and controls 
   await finishReplay(page)
 
   // Reading plan: ElProgress (126px circle) & ElSlider (32px) skeletons inside open ElCard; ElCheckbox never leaks raw tags.
+  await choose(page, '博客移植')
+  await article.locator('.el-table').waitFor()
+  await article.locator('.el-divider').waitFor()
+  await article.locator('.el-image').waitFor()
+  await button(page, '导出博客').first().click()
+  const exportDialog = page.getByRole('dialog', { name: '导出博客 MDX / MDC' })
+  await exportDialog.waitFor()
+  assert.match(await exportDialog.locator('pre').textContent() ?? '', /title: 747 机型对比笔记/)
+  await exportDialog.getByRole('combobox', { name: '导出格式' }).selectOption('mdc')
+  assert.match(await exportDialog.locator('pre').textContent() ?? '', /::el-card/)
+  await exportDialog.getByRole('button', { name: '博客端接入代码' }).click()
+  assert.match(await exportDialog.locator('pre').textContent() ?? '', /@intelligent-md\/vue\/blog/)
+  await page.keyboard.press('Escape')
   await choose(page, '阅读计划')
   await button(page, '流式回放').click()
   await advanceUntil(page, 'article .imd-el-skel-circle')

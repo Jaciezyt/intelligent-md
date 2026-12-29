@@ -200,6 +200,24 @@ function toolbar() {
       ])
       : samplePicker(sample.value, !!loading.value, selectSample),
     h(ElSpace, { size: 12 }, () => [
+      turns.length > 0 && h(ElButton, {
+        icon: Document,
+        type: 'primary',
+        plain: true,
+        disabled: !!loading.value || (!connected.value && !source.value.trim()),
+        onClick() {
+          const activeTurn = connected.value ? turns.at(-1)! : turns[0]
+          panel.value = {
+            title: '导出博客 MDX / MDC',
+            content: '',
+            blogExport: {
+              session: activeTurn.session,
+              format: activeTurn.format,
+              title: connected.value ? activeTurn.question : samples[sample.value][0]
+            }
+          }
+        }
+      }, () => '导出博客'),
       h(ElButton, { icon: Tickets, text: true, onClick() {
         const schema = JSON.parse(runtime.generatePrompt({ format: format.value }))
         panel.value = { title: format.value.toUpperCase() + ' 组件契约', content: JSON.stringify(schema, null, 2) }

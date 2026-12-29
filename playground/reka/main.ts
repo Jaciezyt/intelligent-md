@@ -214,6 +214,23 @@ function renderToolbar() {
         disabled: swapping.value,
         onClick: toggleSliderLibrary
       }, usingElementSlider.value ? '滑块：Element Plus ⇄ Reka' : '滑块：Reka UI ⇄ Element'),
+      turns.length > 0 && h('button', {
+        type: 'button',
+        class: 'rk-btn',
+        disabled: busy || (!connected.value && !source.value.trim()),
+        onClick() {
+          const activeTurn = connected.value ? turns.at(-1)! : turns[0]
+          panel.value = {
+            title: '导出博客 MDX / MDC',
+            content: '',
+            blogExport: {
+              session: activeTurn.session,
+              format: activeTurn.format,
+              title: connected.value ? activeTurn.question : samples[sample.value][0]
+            }
+          }
+        }
+      }, '导出博客'),
       h('button', { type: 'button', class: 'rk-btn rk-btn-ghost', onClick: inspectContract }, '组件契约'),
       h(TabsRoot, {
         class: 'rk-segmented',

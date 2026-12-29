@@ -14,7 +14,8 @@ const documents = [
   ['杭州一日游', '杭州行程与西湖定位', 'tour'],
   ['流式行程', '流式回放杭州行程', 'stream'],
   ['内置布局', '用组件库布局展示西湖漫游路线', 'layout'],
-  ['局部容错', '属性错误和后续控件的恢复', 'recovery']
+  ['局部容错', '属性错误和后续控件的恢复', 'recovery'],
+  ['博客移植', '原生 Markdown 表格/图片/分割线直通 Element Plus 并一键导出 MDX/MDC', 'blog']
 ] as const
 export const groups = [
   ['基础示例', basics], ['对话示例', chatTopics], ['文档示例', documents]
@@ -41,6 +42,19 @@ export function example(index: number, format: Format) {
       '这里故意传入错误的属性。把标题改成字符串，观察诊断消失和两个滑块的联动。',
       tag('ElAlert', { title: 12 }), tag('ElAlert', { title: '湖边休息', type: 'success' }),
       '### 下午行程', '游湖。', slider('下午缩放')
+    ].join('\n\n')
+    case 'blog': return [
+      '---\ntitle: 747 机型对比笔记\ndate: 2026-12-29\ntags:\n  - aviation\n  - mdx\n---',
+      '## 原生 Markdown 直通 Element Plus + 一键导出博客',
+      '下方的图片、分割线与表格全部使用 **原生 Markdown**，但渲染时已自动路由到 `ElImage`、`ElDivider` 与 `ElTable`。拖动滑块后点击右上角 **「导出博客」**，即可一键生成标准 MDX 或 Nuxt MDC（自动固化当前进度）。',
+      '![747-400 翼梢小翼](wing400)',
+      '---',
+      '| 机型 | 航程 | 翼尖与发动机特征 |\n| :--- | ---: | :--- |\n| 747-400 | 13,450 km | 经典斜立翼梢小翼 |\n| 747-8 | 14,320 km | 后掠翼尖 + 锯齿形发动机后缘 |',
+      '- [x] 支持 `![alt](url)` 与安全 `<img>` 自动路由\n- [x] 支持 GFM 表格直通 `ElTable`、~~旧版纯文本~~ 已升级\n- [ ] 点右上角「导出博客」复制或下载 `.mdx` / `.mdc`',
+      tag('ElCard', { header: '阅读进度（导出静态版会自动固化当前值）' }, [
+        tag('ElProgress', { percentage: 65, bind: 'reading', strokeWidth: 10 }),
+        tag('ElSlider', { bind: 'reading', ariaLabel: '阅读进度', showInput: true })
+      ].join('\n'))
     ].join('\n\n')
     case 'stream': return [
       '## 杭州一日游', '上午从断桥出发，沿白堤步行至孤山。', ui.map(),

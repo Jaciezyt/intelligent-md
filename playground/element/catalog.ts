@@ -1,3 +1,4 @@
+import { defineComponent, h, type PropType } from 'vue'
 import {
   ElAlert,
   ElButton,
@@ -13,11 +14,13 @@ import {
   ElSlider,
   ElStatistic,
   ElSwitch,
+  ElTable,
+  ElTableColumn,
   ElTag,
   ElTimeline,
   ElTimelineItem
 } from 'element-plus'
-import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
+import { createIntelligentMD, type MarkdownTableData, type Registration } from '@intelligent-md/runtime'
 import type { Shape } from '@intelligent-md/core'
 import { assets } from '../shared/media.ts'
 import { charts, interval, viewport } from './charts.ts'
@@ -217,8 +220,30 @@ const components = {
   }
 } satisfies Record<string, Registration>
 
+const ElementMarkdownTable = defineComponent({
+  name: 'ElementMarkdownTable',
+  props: {
+    columns: { type: Array as PropType<readonly string[]>, default: () => [] },
+    data: { type: Array as PropType<readonly Record<string, string>[]>, default: () => [] }
+  },
+  setup(props) {
+    return () => h(ElTable, { data: props.data as Record<string, string>[], border: true, stripe: true, style: { width: '100%' } }, () =>
+      props.columns.map((col, idx) => h(ElTableColumn, { key: col || idx, prop: col || `col${idx + 1}`, label: col })))
+  }
+})
+
 export const runtime = createIntelligentMD({
   layouts: false,
   components,
-  markdown: { hr: 'ElDivider', img: 'ElImage' }
+  markdown: {
+    hr: 'ElDivider',
+    img: 'ElImage',
+    table: {
+      component: ElementMarkdownTable,
+      mapProps: raw => {
+        const table = raw as MarkdownTableData
+        return { columns: table.headers, data: table.records }
+      }
+    }
+  }
 })
