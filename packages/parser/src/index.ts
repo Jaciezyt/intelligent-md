@@ -9,15 +9,32 @@ import {
   type RangeInSource
 } from '@intelligent-md/core'
 import { parseBlocks } from './blocks.ts'
+import { extractFrontmatter } from './frontmatter.ts'
+import type { ImagePolicy } from './markdown.ts'
 import { report, type ParseState } from './validate.ts'
 import { scan } from './scan.ts'
 import { parseLimits, type ParseLimits } from './limits.ts'
 export { parseLimits, type ParseLimits } from './limits.ts'
+export type { ImageInfo, ImagePolicy, ImageResolver } from './markdown.ts'
+export {
+  convert,
+  serialize,
+  type ActionFallback,
+  type ConvertInput,
+  type ConvertResult,
+  type ImportSpec,
+  type MdcPropsStyle,
+  type SerializeMode,
+  type SerializeOptions,
+  type WrapperSpec
+} from './serialize.ts'
 
 export type ParseInput = {
   limits?: ParseLimits
   /** Accept common model formatting mistakes on local presentation fields only. */
   recoverDisplayProps?: boolean
+  /** Control or resolve Markdown `![alt](url)` images. Defaults to true (safe HTTP(S) & relative URLs). */
+  images?: ImagePolicy
   source: string;
   format: 'mdx' | 'mdc';
   final: boolean;
@@ -61,27 +78,31 @@ function indexRanges(state: ParseState, ranges: Map<string, RangeInSource>, node
 
 function parsePrefix(input: ParseInput, budget: Required<ParseLimits>, truncated: boolean): ParseResult {
   const contracts = createCatalog(input.catalog)
+  const fm = extractFrontmatter(input.source, input.final, budget.maxPendingLength)
   const state: ParseState = {
     source: input.source,
     format: input.format,
     final: input.final,
     truncated,
     recoverDisplayProps: input.recoverDisplayProps ?? false,
+    images: input.images,
     budget,
     contracts,
-    markers: scan(input.source, input.format, input.final, name => Boolean(contracts.get(name)?.layout)),
+    markers: fm.pending
+      ? []
+      : scan(input.source, input.format, input.final, name => Boolean(contracts.get(name)?.layout), fm.bodyStart),
     locations: new Map(),
     attributesByNode: new Map(),
-    diagnostics: [],
-    pending: [],
+    diagnostics: fm.diagnostic ? [fm.diagnostic] : [],
+    pending: fm.pending ? [fm.pending] : [],
     placeholders: [],
     ids: new Map(),
     actionHolders: []
   }
-  const tree: DocumentTree = {
-    type: 'root',
-    children: parseBlocks(state, {
-      start: 0,
+  const children = fm.pending
+    ? []
+    : parseBlocks(state, {
+      start: fm.bodyStart,
       end: input.source.length,
       first: 0,
       until: state.markers.length,
@@ -89,9 +110,14 @@ function parsePrefix(input: ParseInput, budget: Required<ParseLimits>, truncated
       preview: false,
       path: 'root'
     })
+  const tree: DocumentTree = {
+    type: 'root',
+    ...(fm.frontmatter ? { frontmatter: fm.frontmatter } : {}),
+    children
   }
   resolveActions(state)
   const ranges = new Map<string, RangeInSource>([['root', { start: 0, end: input.source.length }]])
+  if (fm.range) ranges.set('root.frontmatter', fm.range)
   indexRanges(state, ranges, tree.children, 'root')
   state.diagnostics.sort((a, b) => a.range!.start - b.range!.start)
   return { tree, ranges, pending: state.pending, placeholders: state.placeholders, diagnostics: state.diagnostics }

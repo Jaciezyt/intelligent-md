@@ -2,12 +2,32 @@ import { kebab, type Shape } from '@intelligent-md/core'
 import type { Binding } from './registration.ts'
 import type { Scheduler } from './services.ts'
 
-export type PromptOptions = { format: 'mdx' | 'mdc'; documentId?: string }
+export type PromptMode = 'interactive' | 'static'
+export type PromptOptions = {
+  format: 'mdx' | 'mdc'
+  documentId?: string
+  mode?: PromptMode
+  frontmatter?: boolean | readonly string[]
+}
 
 const math = { inline: '$...$', display: '$$\n...\n$$' }
 const syntax = {
-  mdx: { indent: 0, math, block: '<Tag>\n{children}\n</Tag>', leaf: '<Tag />', string: 'key="value"', json: 'key={JSON}' },
-  mdc: { indent: 0, math, block: '::tag{attrs}\n{children}\n::', nested: ':::tag{attrs}\n{children}\n:::', string: 'key="value"', json: ":key='JSON'" }
+  mdx: {
+    indent: 0,
+    math,
+    block: '<Tag>\n\n{children}\n\n</Tag>',
+    leaf: '<Tag />',
+    string: 'key="value"',
+    json: 'key={JSON}'
+  },
+  mdc: {
+    indent: 0,
+    math,
+    block: '::tag{attrs}\n{children}\n::',
+    nested: ':::outer{attrs}\n::inner{attrs}\n::\n:::',
+    string: 'key="value"',
+    json: ":key='JSON'"
+  }
 }
 
 // Project the type explicitly. Registration objects and arbitrary host metadata are private.
@@ -40,12 +60,20 @@ function isAllowed(
   return !deps || !Object.hasOwn(deps, key) || deps[key].every(service => services.allows(contract, documentId, service))
 }
 
-function projectComponent(binding: Binding, services: Scheduler, documentId: string) {
+function projectComponent(binding: Binding, services: Scheduler, documentId: string, staticMode: boolean) {
   const { contract } = binding
   const props = fieldsOf(contract.props, key => isAllowed(contract, services, documentId, 'props', key))
   if (Object.keys(contract.props).some(key => contract.props[key].required && !Object.hasOwn(props, key))) return undefined
   const { content, model } = contract
   if (model && !Object.hasOwn(props, model.prop)) return undefined
+  if (staticMode) {
+    return {
+      hasModel: false,
+      hasPress: false,
+      hasActions: false,
+      entry: { content, props }
+    }
+  }
   const actions = fieldsOf(contract.actions ?? {}, key => isAllowed(contract, services, documentId, 'actions', key))
   const events = fieldsOf(contract.events ?? {})
   return {
@@ -73,24 +101,58 @@ function buildPromptAttributes(hasModel: boolean, hasActions: boolean, hasPress:
   }
 }
 
-export function generatePrompt(table: ReadonlyMap<string, Binding>, services: Scheduler,
-  { format, documentId = '' }: PromptOptions): string {
-  if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
+function resolveFrontmatterHint(frontmatter: PromptOptions['frontmatter']): true | { fields: string[] } | undefined {
+  if (frontmatter === true) return true
+  if (Array.isArray(frontmatter) && frontmatter.length > 0) return { fields: [...frontmatter] }
+  return undefined
+}
+
+function collectPromptComponents(
+  table: ReadonlyMap<string, Binding>,
+  services: Scheduler,
+  opts: { format: 'mdx' | 'mdc'; documentId: string; staticMode: boolean }
+) {
   const components: Record<string, unknown> = Object.create(null)
   let hasModel = false
   let hasActions = false
   let hasPress = false
   for (const name of [...table.keys()].sort()) {
     const binding = table.get(name)!
-    if (binding.component === null || (format === 'mdx' && !/^[A-Z]/.test(name))) continue
-    const projected = projectComponent(binding, services, documentId)
+    if (binding.component === null || (opts.format === 'mdx' && !/^[A-Z]/.test(name))) continue
+    const projected = projectComponent(binding, services, opts.documentId, opts.staticMode)
     if (!projected) continue
     hasModel ||= projected.hasModel
     hasPress ||= projected.hasPress
     hasActions ||= projected.hasActions
-    components[format === 'mdx' ? name : kebab(name)] = projected.entry
+    components[opts.format === 'mdx' ? name : kebab(name)] = projected.entry
   }
-  const attributes = buildPromptAttributes(hasModel, hasActions, hasPress)
+  return { components, hasModel, hasActions, hasPress }
+}
+
+function buildSyntaxBlock(
+  format: 'mdx' | 'mdc',
+  hasComponents: boolean,
+  frontmatter: PromptOptions['frontmatter']
+) {
+  const fm = resolveFrontmatterHint(frontmatter)
+  if (!hasComponents && fm === undefined) return undefined
+  return { ...(hasComponents ? syntax[format] : {}), ...(fm !== undefined ? { frontmatter: fm } : {}) }
+}
+
+export function generatePrompt(table: ReadonlyMap<string, Binding>, services: Scheduler,
+  { format, documentId = '', mode = 'interactive', frontmatter }: PromptOptions): string {
+  if (format !== 'mdx' && format !== 'mdc') throw new TypeError('Expected mdx or mdc')
+  if (mode !== 'interactive' && mode !== 'static') throw new TypeError('Expected interactive or static mode')
+  const staticMode = mode === 'static'
+  const { components, hasModel, hasActions, hasPress } = collectPromptComponents(table, services, { format, documentId, staticMode })
+  const attributes = staticMode ? undefined : buildPromptAttributes(hasModel, hasActions, hasPress)
   const hasComponents = Object.keys(components).length > 0
-  return JSON.stringify({ format, ...(hasComponents && { syntax: syntax[format], attributes }), components })
+  const syntaxBlock = buildSyntaxBlock(format, hasComponents, frontmatter)
+  return JSON.stringify({
+    format,
+    ...(staticMode && { mode: 'static' }),
+    ...(syntaxBlock && { syntax: syntaxBlock }),
+    ...(hasComponents && attributes && { attributes }),
+    components
+  })
 }

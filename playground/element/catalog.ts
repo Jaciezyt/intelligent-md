@@ -217,4 +217,8 @@ const components = {
   }
 } satisfies Record<string, Registration>
 
-export const runtime = createIntelligentMD({ layouts: false, components })
+export const runtime = createIntelligentMD({
+  layouts: false,
+  components,
+  markdown: { hr: 'ElDivider', img: 'ElImage' }
+})

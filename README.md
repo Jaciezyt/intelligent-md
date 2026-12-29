@@ -12,6 +12,7 @@
 | [组件注册与 UI 库适配](docs/components.md) | `ComponentContract`、`Shape` 校验、第三方库映射、内置布局、`useComponents` 与热换库 |
 | [流式渲染、预览与容错](docs/streaming.md) | 默认 `preview`、`partial` / `atomic` / `require`、骨架占位、逐字动效、错误边界与诊断码 |
 | [状态、动作、服务与模型集成](docs/actions-services.md) | `bind` 联动、`id` / `action` 路由、外部服务权限与调度、`generatePrompt` 对接大模型 |
+| [博客站无缝移植（MDX / MDC）](docs/blog-portability.md) | 标准 MDX v2/v3 与 `@nuxtjs/mdc` 导出、跨格式互转、静态固化与博客端轻量适配层 |
 | [官方套件指南](docs/kits.md) | `@intelligent-md/function-plot` 与 `@intelligent-md/map` 的 Vue / React / SDK 接入 |
 | [API 参考](docs/api.md) | `core`、`parser`、`runtime`、`vue`、`react` 全部公开接口与类型签名 |
 | [语法兼容表](COMPATIBILITY.md) | MDX / MDC 输入约定、解析额度与容错降级边界 |

@@ -24,6 +24,11 @@ const contextKey: InjectionKey<InstanceContext> = Symbol('intelligent-md:instanc
 const streamingKey: InjectionKey<ComputedRef<boolean>> = Symbol('intelligent-md:streaming')
 const staticFalse = computed(() => false)
 
+export function provideInstanceContext(ctx: InstanceContext) {
+  provide(contextKey, ctx)
+  provide(streamingKey, staticFalse)
+}
+
 export function useInstanceContext(): InstanceContext {
   const ctx = inject(contextKey)
   if (!ctx) throw new Error('Missing IntelligentMarkdown instance')

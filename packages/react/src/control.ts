@@ -22,6 +22,10 @@ const FOCUSABLE = '[role="slider"],input:not(:disabled),textarea:not(:disabled),
 const instanceContext = createContext<InstanceContext | null>(null)
 const streamingContext = createContext<boolean>(false)
 
+export function InstanceContextProvider({ value, children }: { value: InstanceContext; children?: ReactNode }) {
+  return h(instanceContext.Provider, { value }, children)
+}
+
 export function useInstanceContext(): InstanceContext {
   const ctx = useContext(instanceContext)
   if (!ctx) throw new Error('Missing IntelligentMarkdown instance')

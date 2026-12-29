@@ -58,8 +58,8 @@ export function buildPromptMessages(contract: string, history: readonly ChatMess
     'Put every component start and end on separate lines at column zero. Use strict JSON for typed values.',
     ...componentHints(library, theorem),
     mdx
-      ? 'Use MDX. Strings: title="text". Numbers, booleans, arrays and objects: key={JSON}. Self-close components with content=none.'
-      : 'Use MDC. Plain text has NO colon, e.g. title="text". Every number, boolean, array and object needs a colon prefix and quotes, e.g. :value="2". Close even empty components with a separate :: line. Use one extra colon per nesting level on BOTH lines.',
+      ? 'Use standard MDX (v2/v3). Use PascalCase component names. Strings: title="text". Numbers, booleans, arrays and objects: key={JSON}. Self-close components with content=none. Leave a blank line after opening block tags and before closing block tags so inner Markdown parses cleanly. Escape literal {, } and < in prose (never inside math or code).'
+      : 'Use standard MDC (@nuxtjs/mdc). Plain text has NO colon, e.g. title="text". Every number, boolean, array and object needs a colon prefix and quotes, e.g. :value="2". Close even empty components with a separate :: line. When nesting components, use MORE colons on the outer container than inner ones (e.g. :::outer wrapping ::inner).',
     'Use only $...$ for inline LaTeX. For display equations put $$ on separate lines, like this:',
     '$$\n\\frac{1}{2}=0.5\n$$',
     ...(schema.components[plot] ? [

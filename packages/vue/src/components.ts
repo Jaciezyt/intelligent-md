@@ -12,8 +12,13 @@ import {
   type Slots
 } from 'vue'
 import type { Binding, LayoutName, Registration, Session, Snapshot } from '@intelligent-md/runtime'
-import type { Json } from '@intelligent-md/core'
+import type { ComponentContract, Json } from '@intelligent-md/core'
 import { renderLayout } from './layout.ts'
+
+export type ComponentSourceHost = {
+  readonly contracts: readonly ComponentContract[]
+  binding(name: string): Binding
+}
 
 export type UIComponent = Component | string | Registration
 export type UILibrary = Readonly<Record<string, UIComponent>>
@@ -134,6 +139,19 @@ export function provideComponents(host: { session: Session; ui?: UILibrary }, fr
     return Object.freeze(result)
   })
   provide(libraryKey, () => controls.value)
+}
+
+export function provideStaticComponents(host: ComponentSourceHost, ui?: UILibrary) {
+  const names = new Set([...host.contracts.map(c => c.name), ...Object.keys(ui ?? {})])
+  const result: Record<string, Component> = Object.create(null)
+  for (const name of names) {
+    result[name] = control(name, () => {
+      if (ui && Object.hasOwn(ui, name)) return ui[name]
+      return host.contracts.some(c => c.name === name) ? host.binding(name) : { component: null }
+    })
+  }
+  const frozen = Object.freeze(result)
+  provide(libraryKey, () => frozen)
 }
 
 // A local override can reuse a document registration, including its conversions.

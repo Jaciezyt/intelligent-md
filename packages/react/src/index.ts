@@ -9,12 +9,19 @@ import {
   type ElementType,
   type ReactNode
 } from 'react'
-import type { ComponentNode, DocNode, Json, PendingPlaceholder } from '@intelligent-md/core'
-import type { Binding, NodeInfo, Session, Snapshot } from '@intelligent-md/runtime'
+import type { ComponentNode, DocNode, ImageNode, Json, PendingPlaceholder, TableNode } from '@intelligent-md/core'
+import type { Binding, MarkdownRoutes, NodeInfo, Session, Snapshot } from '@intelligent-md/runtime'
 import { MathFormula } from './math.ts'
 import { Control } from './control.ts'
 import { renderLayout } from './layout.ts'
 import { ComponentsProvider, LibraryStore, type UILibrary } from './components.ts'
+import {
+  codeDataOf,
+  imageDataOf,
+  lookupReactMarkdownRoute,
+  renderRoutedReactElement,
+  tableDataOf
+} from './markdown-elements.ts'
 import { formatMessage, type RendererMessages } from './messages.ts'
 import { DefaultSkeleton, type SkeletonOption } from './skeleton.ts'
 
@@ -26,14 +33,17 @@ export type { SkeletonOption, SkeletonProps } from './skeleton.ts'
 
 export type RenderText = (value: string) => ReactNode
 export type RenderMath = (node: ReactNode, info: { tex: string; display: boolean }) => ReactNode
+export type RenderImage = (info: { url: string; alt: string; title?: string; width?: number; height?: number }) => ReactNode
 
 export type IntelligentMarkdownProps = {
   session: Session
   ui?: UILibrary
+  markdown?: MarkdownRoutes
   messages?: RendererMessages
   skeleton?: SkeletonOption
   renderText?: RenderText
   renderMath?: RenderMath
+  renderImage?: RenderImage
 }
 
 type InlineRenderers = {
@@ -44,8 +54,10 @@ type InlineRenderers = {
 type RenderContext = {
   session: Session
   frame: Snapshot
+  markdown?: MarkdownRoutes
   renderText?: RenderText
   renderMath?: RenderMath
+  renderImage?: RenderImage
   messages?: RendererMessages
   skeleton?: SkeletonOption
 }
@@ -80,6 +92,7 @@ function inline(node: DocNode, key: string, renderers?: InlineRenderers): ReactN
     case 'break': return h('br', { key })
     case 'strong': return h('strong', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
     case 'emphasis': return h('em', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
+    case 'delete': return h('del', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
     default: return text([node])
   }
 }
@@ -132,22 +145,95 @@ function renderComponentNode(ctx: RenderContext, node: ComponentNode, path: stri
   return h(Control, { key: info.key, session, info, binding, messages }, slotChildren)
 }
 
+function renderTable(ctx: RenderContext, node: TableNode, path: string): ReactNode {
+  const [head, ...body] = node.children
+  const align = node.align ?? []
+  const renderRow = (row: TableNode['children'][number], rowIndex: number, tag: 'th' | 'td') => {
+    const rowPath = `${path}.children[${rowIndex}]`
+    return h('tr', { key: rowPath }, row.children.map((cell, colIndex) => {
+      const cellPath = `${rowPath}.children[${colIndex}]`
+      const style = align[colIndex] ? { textAlign: align[colIndex]! } : undefined
+      return h(tag, { key: cellPath, ...(style ? { style } : {}) }, blocks(ctx, cell.children, cellPath))
+    }))
+  }
+  const sections = [
+    ...(head ? [h('thead', { key: 'thead' }, renderRow(head, 0, 'th'))] : []),
+    ...(body.length ? [h('tbody', { key: 'tbody' }, body.map((row, i) => renderRow(row, i + 1, 'td')))] : [])
+  ]
+  const route = lookupReactMarkdownRoute('table', ctx.session, ctx.markdown)
+  const routed = renderRoutedReactElement(route, 'table', tableDataOf(node), path, sections)
+  return routed ?? h('table', { key: path }, sections)
+}
+
+const simpleBlockTag: Record<string, string> = {
+  paragraph: 'p',
+  strong: 'strong',
+  emphasis: 'em',
+  delete: 'del'
+}
+
+function renderListItem(node: Extract<DocNode, { type: 'listItem' }>, path: string, children: ReactNode[]): ReactNode {
+  if (typeof node.checked !== 'boolean') return h('li', { key: path }, children)
+  return h('li', { key: path, 'data-task-list-item': '' }, [
+    h('input', { key: 'check', type: 'checkbox', checked: node.checked, disabled: true, readOnly: true }),
+    ' ',
+    ...children
+  ])
+}
+
+function renderImageNode(ctx: RenderContext, node: ImageNode, path: string): ReactNode {
+  const info = {
+    url: node.url,
+    alt: node.alt,
+    ...(node.title ? { title: node.title } : {}),
+    ...(node.width !== undefined ? { width: node.width } : {}),
+    ...(node.height !== undefined ? { height: node.height } : {})
+  }
+  if (ctx.renderImage) return h(Fragment, { key: path }, ctx.renderImage(info))
+  const route = lookupReactMarkdownRoute('img', ctx.session, ctx.markdown)
+  const routed = renderRoutedReactElement(route, 'img', imageDataOf(node), path)
+  if (routed) return routed
+  return h('img', { key: path, ...imageDataOf(node) })
+}
+
+function renderRoutableBlock(ctx: RenderContext, node: DocNode, path: string, children: () => ReactNode[]): ReactNode | undefined {
+  if (node.type === 'blockquote') {
+    const kids = children()
+    const route = lookupReactMarkdownRoute('blockquote', ctx.session, ctx.markdown)
+    return renderRoutedReactElement(route, 'blockquote', {}, path, kids) ?? h('blockquote', { key: path }, kids)
+  }
+  if (node.type === 'link') {
+    const kids = children()
+    const route = lookupReactMarkdownRoute('a', ctx.session, ctx.markdown)
+    return renderRoutedReactElement(route, 'a', { href: node.url }, path, kids) ?? h('a', { key: path, href: node.url }, kids)
+  }
+  if (node.type === 'thematicBreak') {
+    const route = lookupReactMarkdownRoute('hr', ctx.session, ctx.markdown)
+    return renderRoutedReactElement(route, 'hr', {}, path) ?? h('hr', { key: path })
+  }
+  if (node.type === 'code') {
+    const route = lookupReactMarkdownRoute('code', ctx.session, ctx.markdown)
+    const content = renderTextNode(node.value, ctx.renderText)
+    return renderRoutedReactElement(route, 'code', codeDataOf(node), path, content)
+      ?? h('pre', { key: path }, h('code', null, content))
+  }
+  return undefined
+}
+
 function renderBlock(ctx: RenderContext, node: DocNode, path: string): ReactNode {
   const children = () => 'children' in node ? blocks(ctx, node.children, path) : []
+  if (Object.hasOwn(simpleBlockTag, node.type)) return h(simpleBlockTag[node.type], { key: path }, children())
+  const routable = renderRoutableBlock(ctx, node, path, children)
+  if (routable !== undefined) return routable
   switch (node.type) {
     case 'heading': return h('h' + node.depth, { key: path }, children())
-    case 'paragraph': return h('p', { key: path }, children())
     case 'list': return node.ordered
       ? h('ol', { key: path, ...(node.start !== undefined ? { start: node.start } : {}) }, children())
       : h('ul', { key: path }, children())
-    case 'listItem': return h('li', { key: path }, children())
-    case 'blockquote': return h('blockquote', { key: path }, children())
-    case 'link': return h('a', { key: path, href: node.url }, children())
-    case 'thematicBreak': return h('hr', { key: path })
+    case 'listItem': return renderListItem(node, path, children())
+    case 'image': return renderImageNode(ctx, node, path)
+    case 'table': return renderTable(ctx, node, path)
     case 'math': return renderMathNode(node.value, true, path, ctx.renderMath)
-    case 'code': return h('pre', { key: path }, h('code', null, renderTextNode(node.value, ctx.renderText)))
-    case 'strong': return h('strong', { key: path }, children())
-    case 'emphasis': return h('em', { key: path }, children())
     case 'component': return renderComponentNode(ctx, node, path)
     default: return inline(node, path, ctx)
   }
@@ -193,7 +279,7 @@ function blocks(ctx: RenderContext, nodes: DocNode[], parent: string): ReactNode
   return out
 }
 
-export function IntelligentMarkdown({ session, ui, messages, skeleton, renderText, renderMath }: IntelligentMarkdownProps) {
+export function IntelligentMarkdown({ session, ui, markdown, messages, skeleton, renderText, renderMath, renderImage }: IntelligentMarkdownProps) {
   const subscribe = useCallback((listener: () => void) => session.subscribe(() => listener()), [session])
   const getSnapshot = useCallback(() => session.getSnapshot(), [session])
   const frame = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
@@ -213,7 +299,7 @@ export function IntelligentMarkdown({ session, ui, messages, skeleton, renderTex
     h(
       'article',
       { className: 'intelligent-markdown' },
-      blocks({ session, frame, renderText, renderMath, messages, skeleton }, frame.tree.children, 'root')
+      blocks({ session, frame, markdown, renderText, renderMath, renderImage, messages, skeleton }, frame.tree.children, 'root')
     )
   )
 }

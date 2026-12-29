@@ -1,6 +1,7 @@
 import type { ComponentContract, ComponentNode, Diagnostic, DocNode, PendingPlaceholder, RangeInSource } from '@intelligent-md/core'
 import { attributes } from './attributes.ts'
 import type { ParseLimits } from './limits.ts'
+import type { ImagePolicy } from './markdown.ts'
 import type { Marker } from './scan.ts'
 
 export type ParseState = {
@@ -9,6 +10,7 @@ export type ParseState = {
   final: boolean
   truncated: boolean
   recoverDisplayProps: boolean
+  images?: ImagePolicy
   budget: Required<ParseLimits>
   contracts: ReadonlyMap<string, ComponentContract>
   markers: Marker[]
@@ -25,7 +27,7 @@ export function report(state: ParseState, code: string, message: string, { start
   state.diagnostics.push({ code, message, range: { start, end }, recovery, severity: 'error', stage: 'parse' })
 }
 
-export function checkComponentBoundaries(state: ParseState, m: Marker, depth: number): boolean {
+export function checkComponentBoundaries(state: ParseState, m: Marker, depth: number, parentLevel?: number): boolean {
   if (m.unsupported) {
     report(state, 'UNSUPPORTED_SYNTAX', 'Unsupported component syntax', m.unsupported)
     return false
@@ -34,7 +36,9 @@ export function checkComponentBoundaries(state: ParseState, m: Marker, depth: nu
     report(state, 'ATTRIBUTE_LIMIT', 'Component attributes exceed length limit', { start: m.base, end: m.base + m.raw.length })
     return false
   }
-  if (depth >= state.budget.maxDepth || (state.format === 'mdc' && m.level !== depth + 2)) {
+  // Support both standard @nuxtjs/mdc (outer more colons) and streaming inner-more colons,
+  // rejecting only same-level nesting collisions and excessive depth.
+  if (depth >= state.budget.maxDepth || (state.format === 'mdc' && parentLevel !== undefined && m.level === parentLevel)) {
     report(state, 'INVALID_NESTING', 'Invalid component nesting', m)
     return false
   }

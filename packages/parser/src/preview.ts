@@ -6,6 +6,7 @@ import { checkComponentBoundaries, validateComponentNode, type ParseState } from
 export type PreviewSlice = {
   end: number
   depth: number
+  parentLevel?: number
   path: string
 }
 
@@ -69,7 +70,7 @@ export function previewPartial(state: ParseState, m: Marker, contract: Component
   if (raw === undefined) return false
   const marker = { ...m, raw, end: slice.end }
   const draft: ParseState = { ...state, diagnostics: [] }
-  if (!checkComponentBoundaries(draft, marker, slice.depth)) return false
+  if (!checkComponentBoundaries(draft, marker, slice.depth, slice.parentLevel)) return false
   const parsed = parsePartialAttributes({
     raw,
     base: m.base,
@@ -101,7 +102,7 @@ export function previewItems(state: ParseState, m: Marker, contract: ComponentCo
   const marker = { ...m, raw, end: slice.end }
   // A pending tag must not publish missing-prop errors or register action targets.
   const draft: ParseState = { ...state, diagnostics: [] }
-  if (!checkComponentBoundaries(draft, marker, slice.depth)) return false
+  if (!checkComponentBoundaries(draft, marker, slice.depth, slice.parentLevel)) return false
   const result = validateComponentNode(draft, marker, contract, {
     closeStart: slice.end,
     extend: false,
@@ -122,7 +123,7 @@ export function recordPlaceholder(state: ParseState, m: Marker, contract: Compon
   if (raw === undefined) return
   const marker = { ...m, raw, end: slice.end }
   const draft: ParseState = { ...state, diagnostics: [] }
-  if (!checkComponentBoundaries(draft, marker, slice.depth)) return
+  if (!checkComponentBoundaries(draft, marker, slice.depth, slice.parentLevel)) return
   const parsed = parsePartialAttributes({
     raw,
     base: m.base,

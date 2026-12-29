@@ -1,10 +1,17 @@
 import { defineComponent, h, shallowRef, watch, type Component, type PropType, type Slot, type SlotsType, type VNodeChild } from 'vue'
-import type { ComponentNode, DocNode, Json, PendingPlaceholder } from '@intelligent-md/core'
-import type { Binding, NodeInfo, Session, Snapshot } from '@intelligent-md/runtime'
+import type { ComponentNode, DocNode, ImageNode, Json, PendingPlaceholder, TableNode } from '@intelligent-md/core'
+import type { Binding, MarkdownRoutes, NodeInfo, Session, Snapshot } from '@intelligent-md/runtime'
 import { MathFormula } from './math.ts'
 import { Control } from './control.ts'
 import { renderLayout } from './layout.ts'
 import { provideComponents, type UILibrary } from './components.ts'
+import {
+  codeDataOf,
+  imageDataOf,
+  lookupVueMarkdownRoute,
+  renderRoutedVueElement,
+  tableDataOf
+} from './markdown-elements.ts'
 import { formatMessage, type RendererMessages } from './messages.ts'
 import { DefaultSkeleton, type SkeletonOption } from './skeleton.ts'
 export { useComponents, type UIComponent, type UILibrary } from './components.ts'
@@ -15,8 +22,18 @@ export type { SkeletonOption } from './skeleton.ts'
 
 type TextSlot = Slot<{ value: string }>
 type MathSlot = Slot<{ tex: string; display: boolean; node: VNodeChild }>
+type ImageSlot = Slot<{ url: string; alt: string; title?: string; width?: number; height?: number }>
 type InlineSlots = { text?: TextSlot; math?: MathSlot }
-type RenderContext = { session: Session; frame: Snapshot; text?: TextSlot; math?: MathSlot; messages?: RendererMessages; skeleton?: SkeletonOption }
+type RenderContext = {
+  session: Session
+  frame: Snapshot
+  markdown?: MarkdownRoutes
+  text?: TextSlot
+  math?: MathSlot
+  image?: ImageSlot
+  messages?: RendererMessages
+  skeleton?: SkeletonOption
+}
 
 const emptyProps: Readonly<Record<string, Json>> = Object.freeze({})
 
@@ -48,6 +65,7 @@ function inline(node: DocNode, slots?: InlineSlots): VNodeChild {
     case 'break': return h('br')
     case 'strong': return h('strong', node.children.map(child => inline(child)))
     case 'emphasis': return h('em', node.children.map(child => inline(child)))
+    case 'delete': return h('del', node.children.map(child => inline(child)))
     default: return text([node])
   }
 }
@@ -94,20 +112,86 @@ function renderComponentNode(ctx: RenderContext, node: ComponentNode, path: stri
   return h(Control, { key: info.key, session, info, binding, messages }, content === 'none' ? {} : { default: slot })
 }
 
+function renderTable(ctx: RenderContext, node: TableNode, path: string): VNodeChild {
+  const [head, ...body] = node.children
+  const align = node.align ?? []
+  const renderRow = (row: TableNode['children'][number], rowIndex: number, tag: 'th' | 'td') => {
+    const rowPath = `${path}.children[${rowIndex}]`
+    return h('tr', row.children.map((cell, colIndex) => {
+      const style = align[colIndex] ? { textAlign: align[colIndex]! } : undefined
+      return h(tag, style ? { style } : null, blocks(ctx, cell.children, `${rowPath}.children[${colIndex}]`))
+    }))
+  }
+  const sections = () => [
+    ...(head ? [h('thead', [renderRow(head, 0, 'th')])] : []),
+    ...(body.length ? [h('tbody', body.map((row, i) => renderRow(row, i + 1, 'td')))] : [])
+  ]
+  const route = lookupVueMarkdownRoute('table', ctx.session, ctx.markdown)
+  return renderRoutedVueElement(route, 'table', tableDataOf(node), sections) ?? h('table', sections())
+}
+
+const simpleBlockTag: Record<string, string> = {
+  paragraph: 'p',
+  strong: 'strong',
+  emphasis: 'em',
+  delete: 'del'
+}
+
+function renderListItem(node: Extract<DocNode, { type: 'listItem' }>, children: VNodeChild[]): VNodeChild {
+  if (typeof node.checked !== 'boolean') return h('li', children)
+  return h('li', { 'data-task-list-item': '' }, [
+    h('input', { type: 'checkbox', checked: node.checked, disabled: true }),
+    ' ',
+    ...children
+  ])
+}
+
+function renderImageNode(ctx: RenderContext, node: ImageNode): VNodeChild {
+  const info = {
+    url: node.url,
+    alt: node.alt,
+    ...(node.title ? { title: node.title } : {}),
+    ...(node.width !== undefined ? { width: node.width } : {}),
+    ...(node.height !== undefined ? { height: node.height } : {})
+  }
+  if (ctx.image) return ctx.image(info)
+  const route = lookupVueMarkdownRoute('img', ctx.session, ctx.markdown)
+  return renderRoutedVueElement(route, 'img', imageDataOf(node)) ?? h('img', imageDataOf(node))
+}
+
+function renderRoutableBlock(ctx: RenderContext, node: DocNode, children: () => VNodeChild[]): VNodeChild | undefined {
+  if (node.type === 'blockquote') {
+    const route = lookupVueMarkdownRoute('blockquote', ctx.session, ctx.markdown)
+    return renderRoutedVueElement(route, 'blockquote', {}, children) ?? h('blockquote', children())
+  }
+  if (node.type === 'link') {
+    const route = lookupVueMarkdownRoute('a', ctx.session, ctx.markdown)
+    return renderRoutedVueElement(route, 'a', { href: node.url }, children) ?? h('a', { href: node.url }, children())
+  }
+  if (node.type === 'thematicBreak') {
+    const route = lookupVueMarkdownRoute('hr', ctx.session, ctx.markdown)
+    return renderRoutedVueElement(route, 'hr', {}) ?? h('hr')
+  }
+  if (node.type === 'code') {
+    const route = lookupVueMarkdownRoute('code', ctx.session, ctx.markdown)
+    const content = () => [renderText(node.value, ctx.text)]
+    return renderRoutedVueElement(route, 'code', codeDataOf(node), content) ?? h('pre', [h('code', renderText(node.value, ctx.text))])
+  }
+  return undefined
+}
+
 function renderBlock(ctx: RenderContext, node: DocNode, path: string): VNodeChild {
   const children = () => 'children' in node ? blocks(ctx, node.children, path) : []
+  if (Object.hasOwn(simpleBlockTag, node.type)) return h(simpleBlockTag[node.type], children())
+  const routable = renderRoutableBlock(ctx, node, children)
+  if (routable !== undefined) return routable
   switch (node.type) {
     case 'heading': return h('h' + node.depth, children())
-    case 'paragraph': return h('p', children())
     case 'list': return node.ordered ? h('ol', { start: node.start }, children()) : h('ul', children())
-    case 'listItem': return h('li', children())
-    case 'blockquote': return h('blockquote', children())
-    case 'link': return h('a', { href: node.url }, children())
-    case 'thematicBreak': return h('hr')
+    case 'listItem': return renderListItem(node, children())
+    case 'image': return renderImageNode(ctx, node)
+    case 'table': return renderTable(ctx, node, path)
     case 'math': return renderMath(node.value, true, ctx.math)
-    case 'code': return h('pre', [h('code', renderText(node.value, ctx.text))])
-    case 'strong': return h('strong', children())
-    case 'emphasis': return h('em', children())
     case 'component': return renderComponentNode(ctx, node, path)
     default: return inline(node, ctx)
   }
@@ -153,10 +237,11 @@ function blocks(ctx: RenderContext, nodes: DocNode[], parent: string): VNodeChil
 
 export const IntelligentMarkdown = defineComponent({
   name: 'IntelligentMarkdown',
-  slots: Object as SlotsType<{ text?: TextSlot; math?: MathSlot }>,
+  slots: Object as SlotsType<{ text?: TextSlot; math?: MathSlot; image?: ImageSlot }>,
   props: {
     session: { type: Object as PropType<Session>, required: true },
     ui: Object as PropType<UILibrary>,
+    markdown: Object as PropType<MarkdownRoutes>,
     messages: Object as PropType<RendererMessages>,
     skeleton: { type: [Boolean, Object, Function] as PropType<SkeletonOption>, default: undefined }
   },
@@ -175,8 +260,10 @@ export const IntelligentMarkdown = defineComponent({
       blocks({
         session: props.session,
         frame: frame.value,
+        markdown: props.markdown,
         text: slots.text,
         math: slots.math,
+        image: slots.image,
         messages: props.messages,
         skeleton: props.skeleton
       }, frame.value.tree.children, 'root'))

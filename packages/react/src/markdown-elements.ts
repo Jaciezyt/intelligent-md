@@ -1,0 +1,99 @@
+import { createElement as h, type ComponentType, type ElementType, type ReactNode } from 'react'
+import type { DocNode, ImageNode, TableNode } from '@intelligent-md/core'
+import {
+  extractTableData,
+  projectMarkdownProps,
+  resolveMarkdownRoute,
+  type Binding,
+  type MarkdownElement,
+  type MarkdownRoutes,
+  type ResolvedMarkdownRoute,
+  type Session
+} from '@intelligent-md/runtime'
+
+export function lookupReactMarkdownRoute(
+  element: MarkdownElement,
+  session: Session,
+  override?: MarkdownRoutes
+): ResolvedMarkdownRoute | undefined {
+  if (override && Object.hasOwn(override, element)) {
+    return resolveMarkdownRoute(element, override, name => (
+      session.contracts.some(c => c.name === name) ? session.binding(name) : undefined
+    ))
+  }
+  return session.markdown(element)
+}
+
+export function renderRoutedReactElement(
+  route: ResolvedMarkdownRoute | undefined,
+  element: MarkdownElement,
+  data: Record<string, unknown>,
+  key: string,
+  children?: ReactNode
+): ReactNode | undefined {
+  if (!route) return undefined
+  const projected = projectMarkdownProps(route, element, data)
+  if (!projected.ok) return undefined
+  const view = projected.component as ElementType
+  const props = { ...projected.props, key }
+  return projected.passChildren && children !== undefined ? h(view, props, children) : h(view, props)
+}
+
+export function imageDataOf(node: ImageNode): Record<string, unknown> {
+  return {
+    src: node.url,
+    alt: node.alt,
+    ...(node.title ? { title: node.title } : {}),
+    ...(node.width !== undefined ? { width: node.width } : {}),
+    ...(node.height !== undefined ? { height: node.height } : {})
+  }
+}
+
+export function tableDataOf(node: TableNode): Record<string, unknown> {
+  return extractTableData(node) as unknown as Record<string, unknown>
+}
+
+export function codeDataOf(node: Extract<DocNode, { type: 'code' }>): Record<string, unknown> {
+  return { code: node.value, ...(node.lang ? { lang: node.lang } : {}) }
+}
+
+const nativeTag: Record<MarkdownElement, string> = {
+  hr: 'hr',
+  img: 'img',
+  table: 'table',
+  a: 'a',
+  blockquote: 'blockquote',
+  code: 'pre'
+}
+
+export function createMDXMarkdownWrapper(
+  element: MarkdownElement,
+  route: ResolvedMarkdownRoute
+): ComponentType<Record<string, unknown> & { children?: ReactNode }> {
+  function MDXMarkdownElement(rawProps: Record<string, unknown> & { children?: ReactNode }) {
+    const { children, ...rest } = rawProps
+    const projected = projectMarkdownProps(route, element, rest)
+    if (!projected.ok) {
+      return children === undefined ? h(nativeTag[element], rest) : h(nativeTag[element], rest, children)
+    }
+    const view = projected.component as ElementType
+    return projected.passChildren && children !== undefined
+      ? h(view, projected.props, children)
+      : h(view, projected.props)
+  }
+  MDXMarkdownElement.displayName = 'MDXMarkdown_' + element
+  return MDXMarkdownElement
+}
+
+export function collectMDXMarkdownComponents(
+  lookup: (element: MarkdownElement) => ResolvedMarkdownRoute | undefined
+): Record<string, ComponentType<Record<string, unknown> & { children?: ReactNode }>> {
+  const out: Record<string, ComponentType<Record<string, unknown> & { children?: ReactNode }>> = Object.create(null)
+  for (const element of ['hr', 'img', 'table', 'a', 'blockquote'] as const) {
+    const route = lookup(element)
+    if (route) out[element] = createMDXMarkdownWrapper(element, route)
+  }
+  return out
+}
+
+export type { Binding }

@@ -1,7 +1,40 @@
-import { fromMarkdown } from 'mdast-util-from-markdown'
+import { fromMarkdown, type Options } from 'mdast-util-from-markdown'
+import { gfmStrikethroughFromMarkdown } from 'mdast-util-gfm-strikethrough'
+import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
+import { gfmTaskListItemFromMarkdown } from 'mdast-util-gfm-task-list-item'
+import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
+import { gfmTable } from 'micromark-extension-gfm-table'
+import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
+import {
+  buildImageNode,
+  findTrailingUnclosedImg,
+  isSafeUrl,
+  parseHtmlImage,
+  parseMdcImageSuffix,
+  type ImageInfo,
+  type ImagePolicy,
+  type ImageResolver
+} from './image.ts'
 import { mathOptions } from './inline-math.ts'
-import type { Link, Nodes } from 'mdast'
-import type { Diagnostic, DocNode, RangeInSource } from '@intelligent-md/core'
+import type { Image, Link, Nodes, Table, TableCell, TableRow } from 'mdast'
+import type { Diagnostic, DocNode, ImageNode, RangeInSource, TableAlign, TableCellNode, TableRowNode } from '@intelligent-md/core'
+
+export type { ImageInfo, ImagePolicy, ImageResolver }
+
+const markdownOptions: Options = {
+  extensions: [
+    ...(mathOptions.extensions ?? []),
+    gfmTable(),
+    gfmStrikethrough(),
+    gfmTaskListItem()
+  ],
+  mdastExtensions: [
+    ...(mathOptions.mdastExtensions ?? []),
+    gfmTableFromMarkdown(),
+    gfmStrikethroughFromMarkdown(),
+    gfmTaskListItemFromMarkdown()
+  ]
+}
 
 export type Locations = Map<DocNode, RangeInSource>
 
@@ -10,6 +43,7 @@ export type MarkdownContext = {
   locations: Locations
   diagnostics: Diagnostic[]
   format: 'mdx' | 'mdc'
+  images?: ImagePolicy
   final?: boolean
   truncated?: boolean
   pending?: RangeInSource[]
@@ -37,9 +71,7 @@ function reportExpressions(ctx: MarkdownContext, range: RangeInSource) {
 }
 
 function convertLink(ctx: MarkdownContext, node: Link, range: RangeInSource, convert: (n: Nodes) => DocNode): DocNode {
-  // eslint-disable-next-line no-control-regex -- Strip ASCII control chars before URL scheme check.
-  const url = node.url.replace(/[\u0000-\u0020]/g, '')
-  if (!/^[\\/]{2}/.test(url) && (!/^[^/?#]*:/.test(url) || /^https?:\/\//i.test(url))) {
+  if (isSafeUrl(node.url)) {
     return { type: 'link', url: node.url, children: node.children.map(convert) }
   }
   ctx.diagnostics.push({
@@ -53,11 +85,55 @@ function convertLink(ctx: MarkdownContext, node: Link, range: RangeInSource, con
   return { type: 'text', value: ctx.source.slice(range.start, range.end) }
 }
 
-const CONTAINERS = new Set(['paragraph', 'listItem', 'blockquote', 'strong', 'emphasis'])
+function convertImage(ctx: MarkdownContext, node: Image, range: RangeInSource): DocNode {
+  return buildImageNode(ctx, { url: node.url, alt: node.alt ?? '', ...(node.title ? { title: node.title } : {}) }, range)
+}
+
+function convertHtml(ctx: MarkdownContext, value: string, range: RangeInSource): DocNode {
+  const parsed = parseHtmlImage(value)
+  if (parsed) return buildImageNode(ctx, parsed, range)
+  return { type: 'text', value: ctx.source.slice(range.start, range.end) }
+}
+
+function convertTable(node: Table, convert: (n: Nodes) => DocNode): DocNode {
+  const align = node.align?.some(Boolean) ? (node.align as readonly TableAlign[]) : undefined
+  return {
+    type: 'table',
+    ...(align ? { align } : {}),
+    children: node.children.map(row => convert(row) as TableRowNode)
+  }
+}
+
+const CONTAINERS = new Set(['paragraph', 'blockquote', 'strong', 'emphasis', 'delete'])
+
+function convertComplex(ctx: MarkdownContext, n: Nodes, range: RangeInSource, convert: (child: Nodes) => DocNode): DocNode {
+  switch (n.type) {
+    case 'list':
+      return { type: 'list', ordered: Boolean(n.ordered), ...(typeof n.start === 'number' ? { start: n.start } : {}), children: n.children.map(convert) }
+    case 'listItem':
+      return { type: 'listItem', ...(typeof n.checked === 'boolean' ? { checked: n.checked } : {}), children: n.children.map(convert) }
+    case 'heading':
+      return { type: n.type, depth: n.depth, children: n.children.map(convert) }
+    case 'link':
+      return convertLink(ctx, n, range, convert)
+    case 'image':
+      return convertImage(ctx, n, range)
+    case 'html':
+      return convertHtml(ctx, n.value, range)
+    case 'table':
+      return convertTable(n, convert)
+    case 'tableRow':
+      return { type: 'tableRow', children: (n as TableRow).children.map(cell => convert(cell) as TableCellNode) }
+    case 'tableCell':
+      return { type: 'tableCell', children: (n as TableCell).children.map(convert) }
+    default:
+      return { type: 'text', value: ctx.source.slice(range.start, range.end) }
+  }
+}
 
 function convertNode(ctx: MarkdownContext, n: Nodes, range: RangeInSource, convert: (child: Nodes) => DocNode): DocNode {
   if (CONTAINERS.has(n.type) && 'children' in n) {
-    return { type: n.type as 'paragraph' | 'listItem' | 'blockquote' | 'strong' | 'emphasis', children: n.children.map(convert) }
+    return { type: n.type as 'paragraph' | 'blockquote' | 'strong' | 'emphasis' | 'delete', children: n.children.map(convert) }
   }
   switch (n.type) {
     case 'text':
@@ -69,14 +145,8 @@ function convertNode(ctx: MarkdownContext, n: Nodes, range: RangeInSource, conve
       return { type: 'code', value: n.value, ...(n.lang ? { lang: n.lang } : {}) }
     case 'break': case 'thematicBreak':
       return { type: n.type }
-    case 'list':
-      return { type: 'list', ordered: Boolean(n.ordered), ...(typeof n.start === 'number' ? { start: n.start } : {}), children: n.children.map(convert) }
-    case 'heading':
-      return { type: n.type, depth: n.depth, children: n.children.map(convert) }
-    case 'link':
-      return convertLink(ctx, n, range, convert)
     default:
-      return { type: 'text', value: ctx.source.slice(range.start, range.end) }
+      return convertComplex(ctx, n, range, convert)
   }
 }
 
@@ -118,6 +188,8 @@ function trailingTextBlock(nodes: DocNode[]): Extract<DocNode, { type: 'paragrap
   return undefined
 }
 
+const MATH_STOPPERS = new Set(['inlineMath', 'inlineCode', 'link', 'image', 'break'])
+
 function findTrailingInlineMath(ctx: MarkdownContext, nodes: DocNode[], end: number): number {
   const block = trailingTextBlock(nodes)
   if (!block) return -1
@@ -134,7 +206,7 @@ function findTrailingInlineMath(ctx: MarkdownContext, nodes: DocNode[], end: num
     const child = block.children[i]
     const range = ctx.locations.get(child)
     if (!range || range.end <= lineStart) break
-    if (child.type === 'inlineMath' || child.type === 'inlineCode' || child.type === 'link' || child.type === 'break') {
+    if (MATH_STOPPERS.has(child.type)) {
       limit = Math.max(limit, range.end)
       break
     }
@@ -145,6 +217,50 @@ function findTrailingInlineMath(ctx: MarkdownContext, nodes: DocNode[], end: num
   return candidate === -1 || hasUnescapedBacktick(ctx.source, limit, candidate) ? -1 : candidate
 }
 
+function mergeMdcImageSuffix(
+  ctx: MarkdownContext,
+  img: ImageNode,
+  next: Extract<DocNode, { type: 'text' }>,
+  out: DocNode[]
+): boolean {
+  const parsed = parseMdcImageSuffix(next.value)
+  if (!parsed) return false
+  const sized: ImageNode = {
+    ...img,
+    ...(parsed.width !== undefined ? { width: parsed.width } : {}),
+    ...(parsed.height !== undefined ? { height: parsed.height } : {})
+  }
+  const imgRange = ctx.locations.get(img)
+  const nextRange = ctx.locations.get(next)
+  if (imgRange) ctx.locations.set(sized, { start: imgRange.start, end: imgRange.end + parsed.consumed })
+  out.push(sized)
+  const rest = next.value.slice(parsed.consumed)
+  if (rest) {
+    const restNode: DocNode = { type: 'text', value: rest }
+    if (nextRange) ctx.locations.set(restNode, { start: nextRange.start + parsed.consumed, end: nextRange.end })
+    out.push(restNode)
+  }
+  return true
+}
+
+function attachMdcImageDimensions(ctx: MarkdownContext, nodes: DocNode[]): DocNode[] {
+  if (ctx.format !== 'mdc') return nodes
+  const out: DocNode[] = []
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i]
+    if ('children' in node && node.type !== 'component') {
+      node.children = attachMdcImageDimensions(ctx, node.children) as never
+    }
+    const next = nodes[i + 1]
+    if (node.type === 'image' && next?.type === 'text' && mergeMdcImageSuffix(ctx, node, next, out)) {
+      i++
+      continue
+    }
+    out.push(node)
+  }
+  return out
+}
+
 function parseSlice(ctx: MarkdownContext, start: number, end: number): DocNode[] {
   function convert(n: Nodes): DocNode {
     const range = { start: start + n.position!.start.offset!, end: start + n.position!.end.offset! }
@@ -152,18 +268,29 @@ function parseSlice(ctx: MarkdownContext, start: number, end: number): DocNode[]
     ctx.locations.set(node, range)
     return node
   }
-  return fromMarkdown(ctx.source.slice(start, end), mathOptions).children.map(convert)
+  return attachMdcImageDimensions(ctx, fromMarkdown(ctx.source.slice(start, end), markdownOptions).children.map(convert))
 }
 
-export function markdown(ctx: MarkdownContext, start: number, end: number): DocNode[] {
-  const before = ctx.diagnostics.length
-  const nodes = parseSlice(ctx, start, end)
-  if (ctx.final !== false || ctx.truncated || end !== ctx.source.length) return nodes
-  const trimAt = findTrailingInlineMath(ctx, nodes, end)
-  if (trimAt === -1) return nodes
+function trimStreamingTail(ctx: MarkdownContext, nodes: DocNode[], start: number, end: number, before: number): DocNode[] {
   const maxPending = ctx.budget?.maxPendingLength ?? Infinity
-  if (end - trimAt > maxPending) return nodes
+  const trimAt = findTrailingInlineMath(ctx, nodes, end)
+  if (trimAt === -1 || end - trimAt > maxPending) return nodes
   ctx.pending?.push({ start: trimAt, end })
   ctx.diagnostics.length = before
   return trimAt > start ? parseSlice(ctx, start, trimAt) : []
+}
+
+export function markdown(ctx: MarkdownContext, start: number, end: number): DocNode[] {
+  const streamingTail = ctx.final === false && !ctx.truncated && end === ctx.source.length
+  const maxPending = ctx.budget?.maxPendingLength ?? Infinity
+  if (streamingTail) {
+    const imgCut = findTrailingUnclosedImg(ctx.source, start, end)
+    if (imgCut !== -1 && end - imgCut <= maxPending) {
+      ctx.pending?.push({ start: imgCut, end })
+      return imgCut > start ? parseSlice(ctx, start, imgCut) : []
+    }
+  }
+  const before = ctx.diagnostics.length
+  const nodes = parseSlice(ctx, start, end)
+  return streamingTail ? trimStreamingTail(ctx, nodes, start, end, before) : nodes
 }

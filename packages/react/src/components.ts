@@ -9,10 +9,15 @@ import {
   type ElementType,
   type ReactNode
 } from 'react'
-import type { Binding, LayoutName, Registration, Session } from '@intelligent-md/runtime'
-import type { Json } from '@intelligent-md/core'
+import type { Binding, LayoutName, Registration } from '@intelligent-md/runtime'
+import type { ComponentContract, Json } from '@intelligent-md/core'
 import { toHandlerKey } from './events.ts'
 import { renderLayout } from './layout.ts'
+
+export type ComponentSourceHost = {
+  readonly contracts: readonly ComponentContract[]
+  binding(name: string): Binding
+}
 
 export type UIComponent = ElementType | Registration
 export type UILibrary = Readonly<Record<string, UIComponent>>
@@ -129,19 +134,19 @@ function createBoundWrapper(store: LibraryStore, name: string): LocalComponent {
 }
 
 export class LibraryStore {
-  session: Session
+  session: ComponentSourceHost
   ui?: UILibrary
   private listeners = new Set<() => void>()
   private wrappers = new Map<string, LocalComponent>()
   private cachedSignature = ''
   private cachedLibrary: Components = Object.freeze(Object.create(null))
 
-  constructor(session: Session, ui?: UILibrary) {
+  constructor(session: ComponentSourceHost, ui?: UILibrary) {
     this.session = session
     this.ui = ui
   }
 
-  setHost(session: Session, ui?: UILibrary) {
+  setHost(session: ComponentSourceHost, ui?: UILibrary) {
     this.session = session
     this.ui = ui
   }

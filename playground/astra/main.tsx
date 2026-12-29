@@ -34,19 +34,21 @@ import { Plus } from '@astrafoundry/icons/plus'
 import { RotateCcw } from '@astrafoundry/icons/rotate-ccw'
 import { SquarePen } from '@astrafoundry/icons/square-pen'
 import { Sun } from '@astrafoundry/icons/sun'
+import type { BlogExportTarget } from '../shared/export.ts'
 import { demoHref, libraries } from '../shared/playground.ts'
 import type { PromptMessage } from '../shared/stream.ts'
 import { applyTheme, initTheme, type Theme } from '../shared/theme.ts'
 import { AstraByokDialog, AstraByokForm } from './byok.tsx'
 import { DocumentView } from './document.tsx'
 import { samples, topics } from './examples.ts'
+import { AstraBlogExportPanel } from './export-panel.tsx'
 import { runtime, usePlayground, type Playground } from './session.ts'
 import './style.css'
 
 document.title = 'AstraFoundry React Playground · intelligent-md'
 document.body.className = 'astra-page'
 const fixture = import.meta.env.MODE === 'chat-fixture'
-type Inspection = { title: string; content: string; messages?: PromptMessage[] }
+type Inspection = { title: string; content: string; messages?: PromptMessage[]; blogExport?: BlogExportTarget }
 type Inspect = (data: Inspection) => void
 
 function CopyButton({ text, label = '复制' }: { text: string; label?: string }) {
@@ -73,14 +75,14 @@ function Inspector({ data, close }: { data?: Inspection; close: () => void }) {
   }}>
     <DrawerPopup closeLabel="关闭" className="w-[min(42rem,calc(100vw-1rem))] gap-4">
       <DrawerTitle>{data?.title}</DrawerTitle>
-      {data && <>
+      {data && (data.blogExport ? <AstraBlogExportPanel target={data.blogExport} /> : <>
         <div className="min-h-0 flex-1 overflow-auto">
           {data.messages ? data.messages.map(({ role, content }, i) =>
             <section key={i}><Badge>{role}</Badge><pre className="my-3">{content}</pre></section>
           ) : <pre>{data.content}</pre>}
         </div>
         <div><CopyButton text={data.content} label={data.messages ? '复制消息 JSON' : '复制'} /></div>
-      </>}
+      </>)}
     </DrawerPopup>
   </Drawer>
 }
@@ -129,7 +131,7 @@ function Toolbar({ page, inspect, openByok }: { page: Playground; inspect: Inspe
   </div>
 }
 
-function Editor({ turns, source, loading, replay, stop, edit, sample, format }: Playground) {
+function Editor({ turns, source, loading, replay, stop, edit, sample, format, inspect }: Playground & { inspect: Inspect }) {
   const turn = turns[0]
   return <div className="astra-grid" key={sample + format}>
     <Panel material="flat" className="astra-pane">
@@ -138,6 +140,11 @@ function Editor({ turns, source, loading, replay, stop, edit, sample, format }: 
         <div className="flex">
           <Button variant="ghost" size="sm" disabled={loading} onClick={() => edit()}><RotateCcw size={16} />重置</Button>
           <CopyButton text={source} />
+          {turn && <Button variant="ghost" size="sm" disabled={loading || !source.trim()} onClick={() => inspect({
+            title: '导出博客 MDX / MDC',
+            content: '',
+            blogExport: { session: turn.session, format, title: samples[sample][0] }
+          })}>导出博客</Button>}
         </div>
       </div>
       <Textarea className="astra-editor" aria-label="文档源码" value={source} readOnly={loading} spellCheck={false}
@@ -179,6 +186,11 @@ function Chat({ page, inspect }: { page: Playground; inspect: Inspect }) {
             {messages && <Button size="sm" variant="ghost" onClick={() =>
               inspect({ title: '实际 Prompt', content: JSON.stringify(messages, null, 2), messages })}>实际 Prompt</Button>}
             {!busy && <Button size="sm" variant="ghost" onClick={() => inspect({ title, content: turn.source })}>{title}</Button>}
+            {!busy && <Button size="sm" variant="ghost" onClick={() => inspect({
+              title: '导出博客 MDX / MDC',
+              content: '',
+              blogExport: { session: turn.session, format: turn.format, title: turn.question }
+            })}>导出博客</Button>}
             {last && !busy && <Button size="sm" variant="ghost" onClick={() => send(true)}>重新生成</Button>}
           </div>
         </Card>
@@ -258,7 +270,7 @@ function AstraPlayground() {
     </header>
     <div className={page.live ? 'workspace conversation' : 'workspace'}>
       <Toolbar page={page} inspect={inspect} openByok={() => setByokOpen(true)} />
-      {page.live ? <Chat page={page} inspect={inspect} /> : <Editor {...page} />}
+      {page.live ? <Chat page={page} inspect={inspect} /> : <Editor {...page} inspect={inspect} />}
     </div>
     <Inspector data={panel} close={() => inspect(undefined)} />
     <AstraByokDialog

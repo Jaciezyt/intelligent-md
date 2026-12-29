@@ -44,8 +44,10 @@ import { IntelligentMarkdown } from '@intelligent-md/vue'
 import '@intelligent-md/vue/math.css'
 import type { ByokConfig } from '../shared/byok.ts'
 import { createConversation, localModel, type Turn } from '../shared/conversation.ts'
+import type { BlogExportTarget } from '../shared/export.ts'
 import { createSamples, demoHref, libraries } from '../shared/playground.ts'
 import type { PromptMessage } from '../shared/stream.ts'
+import { VueBlogExportPanel } from '../shared/vue-export-panel.ts'
 import { ElementByokForm } from './byok.ts'
 import { runtime } from './catalog.ts'
 import { example, samples, topics } from './examples.ts'
@@ -78,7 +80,7 @@ const documents = createSamples(samples, example)
 const sample = ref(Math.max(0, documents.preset))
 const documentKey = computed(() => format.value + sample.value)
 const source = ref('')
-const panel = shallowRef<{ title: string; content: string; messages?: PromptMessage[] }>()
+const panel = shallowRef<{ title: string; content: string; messages?: PromptMessage[]; blogExport?: BlogExportTarget }>()
 const byokOpen = ref(false)
 const row = { justify: 'space-between', align: 'middle' } as const
 
@@ -130,13 +132,17 @@ function inspector() {
       destroyOnClose: true,
       onClose() { panel.value = undefined }
     }, {
-      default: () => data?.messages
-        ? data.messages.flatMap(({ role, content }) => [
-          h(ElTag, { type: role === 'system' ? 'info' : 'primary' }, () => role),
-          h(ElText, { tag: 'pre', class: 'code' }, () => content)
-        ])
-        : h(ElText, { tag: 'pre', class: 'code' }, () => data?.content),
-      footer: () => data && h(ElButton, { icon: CopyDocument, onClick: () => copy(data.content) },
+      default: () => {
+        if (data?.blogExport) return h(VueBlogExportPanel, { target: data.blogExport, onCopy: copy })
+        if (data?.messages) {
+          return data.messages.flatMap(({ role, content }) => [
+            h(ElTag, { type: role === 'system' ? 'info' : 'primary' }, () => role),
+            h(ElText, { tag: 'pre', class: 'code' }, () => content)
+          ])
+        }
+        return h(ElText, { tag: 'pre', class: 'code' }, () => data?.content)
+      },
+      footer: () => data && !data.blogExport && h(ElButton, { icon: CopyDocument, onClick: () => copy(data.content) },
         () => data.messages ? '复制消息 JSON' : '复制')
     }),
     h(ElDialog, {
@@ -233,7 +239,19 @@ function editor() {
               preview()
             }
           }, () => '重置'),
-          h(ElButton, { link: true, icon: CopyDocument, onClick: () => copy(source.value) }, () => '复制')
+          h(ElButton, { link: true, icon: CopyDocument, onClick: () => copy(source.value) }, () => '复制'),
+          turns[0] && h(ElButton, {
+            link: true,
+            icon: Document,
+            disabled: busy || !source.value.trim(),
+            onClick() {
+              panel.value = {
+                title: '导出博客 MDX / MDC',
+                content: '',
+                blogExport: { session: turns[0].session, format: format.value, title: samples[sample.value][0] }
+              }
+            }
+          }, () => '导出博客')
         ])
       ]),
       default: () => h(ElInput, {
@@ -274,6 +292,17 @@ function reply(turn: Turn, last: boolean) {
         panel.value = { title: '实际 Prompt', content: JSON.stringify(turn.prompt, null, 2), messages: turn.prompt }
       } }, () => '实际 Prompt'),
       !busy && h(ElButton, { link: true, icon: Document, onClick() { panel.value = { title, content: turn.source } } }, () => title),
+      !busy && h(ElButton, {
+        link: true,
+        icon: CopyDocument,
+        onClick() {
+          panel.value = {
+            title: '导出博客 MDX / MDC',
+            content: '',
+            blogExport: { session: turn.session, format: turn.format, title: turn.question }
+          }
+        }
+      }, () => '导出博客'),
       last && !busy && h(ElButton, { link: true, icon: Refresh, onClick: regenerate }, () => '重新生成')
     ])
   })

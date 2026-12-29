@@ -1,6 +1,8 @@
 import type { Scheduler } from './services.ts'
 import { isJson, isKey, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json, type PendingPlaceholder, type RangeInSource } from '@intelligent-md/core'
-import { parse, parseLimits, type ParseLimits } from '@intelligent-md/parser'
+import { parse, parseLimits, type ImagePolicy, type ParseLimits } from '@intelligent-md/parser'
+import { exportSnapshot, type SessionExportOptions } from './export.ts'
+import type { MarkdownElement, ResolvedMarkdownRoute } from './markdown-routes.ts'
 import { equal, freeze, type Binding } from './registration.ts'
 import { indexControls, type NodeInfo } from './nodes.ts'
 import { createInstanceContext, type Handler, type InstanceContext, type InstanceHost } from './instance.ts'
@@ -10,11 +12,12 @@ export type { NodeInfo } from './nodes.ts'
 export type { InstanceContext } from './instance.ts'
 export type { PendingPlaceholder } from '@intelligent-md/core'
 export type OpenOptions = {
-  documentId: string;
-  format: 'mdx' | 'mdc';
-  initialState?: Record<string, Json>;
+  documentId: string
+  format: 'mdx' | 'mdc'
+  initialState?: Record<string, Json>
   limits?: ParseLimits
   recoverDisplayProps?: boolean
+  images?: ImagePolicy
 }
 export type Snapshot = Readonly<{
   revision: number
@@ -33,11 +36,13 @@ export type Session = {
   flush(): void
   finish(): void
   getSnapshot(): Snapshot
+  export(options?: SessionExportOptions): string
   instances(): ReadonlyArray<{ key: string; generation: number; actions: readonly string[] }>
   subscribe(listener: (next: Snapshot) => void): () => void
   setState(key: string, value: Json): void
   dispose(): void
   binding(name: string): Binding
+  markdown(element: MarkdownElement): ResolvedMarkdownRoute | undefined
   connect(key: string, version: number): InstanceContext
 }
 
@@ -46,6 +51,7 @@ export type SessionEnv = {
   services: Scheduler
   contracts: readonly ComponentContract[]
   binding: Session['binding']
+  markdown: Session['markdown']
   remove: () => void
   onDiagnostic?: (event: DiagnosticEvent) => void
 }
@@ -167,8 +173,8 @@ function publishSession(rt: SessionRuntime, final: boolean) {
   if (final) rt.phase = 'finished'
   rt.inputVersion++
   try {
-    const { format, recoverDisplayProps } = rt.env.options
-    const result = parse({ source: rt.source, format, catalog: rt.env.contracts, final, limits: rt.budget, recoverDisplayProps })
+    const { format, recoverDisplayProps, images } = rt.env.options
+    const result = parse({ source: rt.source, format, catalog: rt.env.contracts, final, limits: rt.budget, recoverDisplayProps, images })
     reconcileControls(rt.host, indexControls(result, rt.prefix, rt.env.binding))
     for (const [id, d] of rt.host.reports) {
       if (d.stage === 'parse' || d.stage === 'validate') rt.host.reports.delete(id)
@@ -201,6 +207,7 @@ function createSessionApi(rt: SessionRuntime): Session {
   return {
     contracts: env.contracts,
     binding: env.binding,
+    markdown: env.markdown,
     connect: (key, version) => createInstanceContext(host, key, version),
     append(chunk) {
       if (rt.phase !== 'open') return rt.phase === 'finished' ? 'SESSION_FINISHED' : 'SESSION_DISPOSED'
@@ -217,6 +224,7 @@ function createSessionApi(rt: SessionRuntime): Session {
     flush() { publishSession(rt, false) },
     finish() { publishSession(rt, true) },
     getSnapshot: () => rt.snapshot,
+    export: (options = {}) => exportSnapshot(rt.snapshot, env.contracts, env.options.format, options),
     instances: () => Array.from(host.live, ([key, ctx]) => ({
       key,
       generation: host.generations.get(key)!,

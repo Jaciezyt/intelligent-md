@@ -15,18 +15,41 @@ export type ComponentNode = {
   streaming?: true
 }
 
+export type ImageNode = {
+  type: 'image'
+  url: string
+  alt: string
+  title?: string
+  width?: number
+  height?: number
+}
+
+export type TableAlign = 'left' | 'center' | 'right' | null
+export type TableCellNode = { type: 'tableCell'; children: DocNode[] }
+export type TableRowNode = { type: 'tableRow'; children: TableCellNode[] }
+export type TableNode = { type: 'table'; align?: readonly TableAlign[]; children: TableRowNode[] }
+
 type Leaf<T extends string> = { [K in T]: { type: K } }[T]
 export type DocNode =
   | (Leaf<'text' | 'inlineCode' | 'inlineMath' | 'math'> & { value: string })
   | { type: 'code'; value: string; lang?: string }
   | { type: 'heading'; depth: 1 | 2 | 3 | 4 | 5 | 6; children: DocNode[] }
-  | (Leaf<'paragraph' | 'strong' | 'emphasis' | 'blockquote' | 'listItem'> & { children: DocNode[] })
+  | (Leaf<'paragraph' | 'strong' | 'emphasis' | 'delete' | 'blockquote'> & { children: DocNode[] })
   | { type: 'list'; ordered: boolean; start?: number; children: DocNode[] }
+  | { type: 'listItem'; checked?: boolean; children: DocNode[] }
   | { type: 'link'; url: string; children: DocNode[] }
+  | ImageNode
+  | TableNode
+  | TableRowNode
+  | TableCellNode
   | Leaf<'break' | 'thematicBreak'>
   | ComponentNode
 
-export type DocumentTree = { type: 'root'; children: DocNode[] }
+export type DocumentTree = {
+  type: 'root'
+  frontmatter?: Record<string, Json>
+  children: DocNode[]
+}
 export type PendingPlaceholder = {
   name: string
   parent: string

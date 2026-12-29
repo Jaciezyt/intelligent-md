@@ -23,7 +23,7 @@ export type Control = {
 function inline(child: DocNode): boolean {
   switch (child.type) {
     case 'text': case 'inlineCode': case 'inlineMath': case 'break': return true
-    case 'strong': case 'emphasis': return child.children.every(inline)
+    case 'strong': case 'emphasis': case 'delete': return child.children.every(inline)
     default: return false
   }
 }
@@ -53,7 +53,7 @@ function matchesNumericConstraints(contract: ComponentContract, props: Record<st
   return Number.isSafeInteger(Math.round(ticks)) && Math.abs(ticks - Math.round(ticks)) <= 1e-9
 }
 
-function accepts(contract: ComponentContract, props: Record<string, Json>, value: Json) {
+export function acceptsModelValue(contract: ComponentContract, props: Record<string, Json>, value: Json): boolean {
   if (!contract.model || !matches(contract.props[contract.model.prop], value)) return false
   const modelShape = contract.props[contract.model.prop]
   if (modelShape.type !== 'number' && modelShape.type !== 'integer') return true
@@ -79,7 +79,7 @@ export function indexControls(result: ParseResult, prefix: string, binding: (nam
       }
       // The parser drops invalid actions but retains the attribute ranges.
       const disabled = result.ranges.has(`${path}.action`) || result.ranges.has(`${path}.args`)
-      controls.set(key, { node, key, path, range, props, disabled, accepts: value => accepts(contract, props, value) })
+      controls.set(key, { node, key, path, range, props, disabled, accepts: value => acceptsModelValue(contract, props, value) })
       if (contract.content === 'blocks') walk(node.children, path, key)
       if (contract.content === 'inline' && node.children.length) {
         const [first] = node.children

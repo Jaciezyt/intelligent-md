@@ -13,7 +13,9 @@
 ```ts
 type CreateOptions = {
   components?: ComponentRegistry
+  markdown?: MarkdownRoutes                                           // 将原生 hr/img/table/a/blockquote/code 路由到已绑定组件
   layouts?: boolean                                                   // 默认 true
+  images?: ImagePolicy                                                // 默认 true；支持 false 或 (url, info) => string | boolean | null | undefined
   services?: Services
   authorize?: (service: string, component: string, documentId: string) => boolean
   timeoutMs?: number                                                  // 默认 10000
@@ -28,7 +30,8 @@ type CreateOptions = {
 | --- | --- | --- |
 | `contracts` | `readonly ComponentContract[]` | 当前注册表归一化后的只读契约数组 |
 | `open(options)` | `(options: OpenOptions) => Session` | 打开一份独立的流式文档会话 |
-| `generatePrompt(options)` | `({ format, documentId? }) => string` | 导出当前权限下可供大模型使用的紧凑契约 JSON |
+| `generatePrompt(options)` | `({ format, documentId?, mode?, frontmatter? }) => string` | 导出当前权限下可供大模型使用的紧凑契约 JSON（支持 `'interactive'` / `'static'` 与 Frontmatter 提示） |
+| `exportDocument(options)` | `(options: ExportDocumentOptions) => ConvertResult` | 解析、可选修复并序列化为标准 `.mdx` / `.mdc`（支持跨格式互转、静态固化、imports 与组件重映射） |
 | `replaceComponents(next)` | `(next: ComponentRegistry) => void` | 原子热替换组件实现（逻辑契约须保持一致） |
 | `refreshPermissions()` | `() => void` | 重算服务授权，中止失权请求并刷新所有活跃会话 |
 | `activeRequests()` | `() => number` | 返回当前在途外部服务请求数 |
@@ -42,6 +45,7 @@ type OpenOptions = {
   initialState?: Record<string, Json>
   limits?: ParseLimits
   recoverDisplayProps?: boolean // 默认 false
+  images?: ImagePolicy          // 默认继承 runtime.images（默认 true）
 }
 ```
 
@@ -52,6 +56,7 @@ type OpenOptions = {
 | `flush()` | `() => void` | 立即同步解析并提交当前已追加缓冲 |
 | `finish()` | `() => void` | 宣告输入结束并执行终态恢复，已挂载组件继续交互 |
 | `getSnapshot()` | `() => Snapshot` | 获取当前只读冻结快照 |
+| `export(options?)` | `(options?: SessionExportOptions) => string` | 从当前快照与实时状态导出标准 `.mdx` / `.mdc`（支持 `'static'` 状态固化与跨格式导出） |
 | `subscribe(listener)` | `(listener: (next: Snapshot) => void) => () => void` | 订阅后续快照变更，返回取消订阅函数 |
 | `setState(key, value)` | `(key: string, value: Json) => void` | 从宿主写入共享状态（自动执行全部绑定控件的约束校验） |
 | `instances()` | `() => ReadonlyArray<{ key: string; generation: number; actions: readonly string[] }>` | 查询当前活跃组件实例 |
@@ -105,6 +110,7 @@ type InstanceContext = {
 
 子入口：
 - `@intelligent-md/react`：组件、Hooks 与类型
+- `@intelligent-md/react/blog`：标准 MDX 博客适配层（`createMDXBlog`、`Stack`/`Row`/`Grid`/`Box`/`Spacer`/`Divider`、`blogLayouts`）
 - `@intelligent-md/react/math.css`：本地 KaTeX 样式
 
 ### `<IntelligentMarkdown />`
@@ -112,14 +118,17 @@ type InstanceContext = {
 ```ts
 type RenderText = (value: string) => ReactNode
 type RenderMath = (node: ReactNode, info: { tex: string; display: boolean }) => ReactNode
+type RenderImage = (info: { url: string; alt: string; title?: string }) => ReactNode
 
 type IntelligentMarkdownProps = {
   session: Session
   ui?: UILibrary
+  markdown?: MarkdownRoutes
   messages?: RendererMessages
   skeleton?: SkeletonOption            // boolean | ComponentType<SkeletonProps>
   renderText?: RenderText
   renderMath?: RenderMath
+  renderImage?: RenderImage
 }
 ```
 
@@ -140,6 +149,7 @@ type IntelligentMarkdownProps = {
 
 子入口：
 - `@intelligent-md/vue`：组件、Composables 与类型
+- `@intelligent-md/vue/blog`：标准 `@nuxtjs/mdc` / Nuxt Content 博客适配层（`createMDCBlog`、`Stack`/`Row`/`Grid`/`Box`/`Spacer`/`Divider`、`blogLayouts`）
 - `@intelligent-md/vue/math.css`：本地 KaTeX 样式
 
 ### `<IntelligentMarkdown />`
@@ -147,12 +157,14 @@ type IntelligentMarkdownProps = {
 Props：
 - `session: Session`（必填）
 - `ui?: UILibrary`
+- `markdown?: MarkdownRoutes`
 - `messages?: RendererMessages`
 - `skeleton?: SkeletonOption`（`boolean | Component`）
 
 Slots：
 - `#text="{ value }"`：自定义正文文本、行内代码与代码块的渲染。
 - `#math="{ tex, display, node }"`：自定义行内与块级数学公式节点的外层包装（如接入流式入场动效）。
+- `#image="{ url, alt, title }"`：自定义 Markdown 图片 `![alt](url)` 的渲染（如接入图片灯箱、懒加载或框架 Image 组件）。
 
 ### 导出函数与组件
 
@@ -172,7 +184,7 @@ Slots：
 适合需要脱离运行时单独做静态解析、语法检查或服务端预处理的场景：
 
 ```ts
-import { parse, parseLimits } from '@intelligent-md/parser'
+import { convert, parse, parseLimits, serialize } from '@intelligent-md/parser'
 
 const result = parse({
   source,
@@ -183,6 +195,9 @@ const result = parse({
   recoverDisplayProps: false
 })
 // result: { tree, ranges, pending, placeholders, diagnostics }
+
+const mdc = serialize(result.tree, { format: 'mdc', mode: 'static', catalog: runtime.contracts })
+const converted = convert({ source, from: 'mdx', to: 'mdc', catalog: runtime.contracts, recoverDisplayProps: true })
 ```
 
 ---

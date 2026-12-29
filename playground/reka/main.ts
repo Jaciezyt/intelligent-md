@@ -22,8 +22,10 @@ import { IntelligentMarkdown } from '@intelligent-md/vue'
 import '@intelligent-md/vue/math.css'
 import type { ByokConfig } from '../shared/byok.ts'
 import { createConversation, localModel, type Turn } from '../shared/conversation.ts'
+import type { BlogExportTarget } from '../shared/export.ts'
 import { createSamples, demoHref, libraries } from '../shared/playground.ts'
 import type { PromptMessage } from '../shared/stream.ts'
+import { VueBlogExportPanel } from '../shared/vue-export-panel.ts'
 import { RekaByokForm } from './byok-panel.ts'
 import { runtime, swapSliderProvider, ui } from './catalog.ts'
 import { example, samples, topics } from './examples.ts'
@@ -56,7 +58,7 @@ const documents = createSamples(samples, example)
 const sample = ref(Math.max(0, documents.preset))
 const documentKey = computed(() => format.value + sample.value)
 const source = ref('')
-const panel = shallowRef<{ title: string; content: string; messages?: PromptMessage[] }>()
+const panel = shallowRef<{ title: string; content: string; messages?: PromptMessage[]; blogExport?: BlogExportTarget }>()
 const byokOpen = ref(false)
 const usingElementSlider = ref(false)
 const swapping = ref(false)
@@ -241,7 +243,19 @@ function renderEditor() {
         h('strong', '源码'),
         h('div', { class: 'rk-pane-actions' }, [
           h('button', { type: 'button', class: 'rk-btn rk-btn-ghost', disabled: busy, onClick: reset }, '重置'),
-          h('button', { type: 'button', class: 'rk-btn rk-btn-ghost', onClick: () => copyText(source.value) }, copyState.value || '复制')
+          h('button', { type: 'button', class: 'rk-btn rk-btn-ghost', onClick: () => copyText(source.value) }, copyState.value || '复制'),
+          turns[0] && h('button', {
+            type: 'button',
+            class: 'rk-btn rk-btn-ghost',
+            disabled: busy || !source.value.trim(),
+            onClick() {
+              panel.value = {
+                title: '导出博客 MDX / MDC',
+                content: '',
+                blogExport: { session: turns[0].session, format: format.value, title: samples[sample.value][0] }
+              }
+            }
+          }, '导出博客')
         ])
       ]),
       h('textarea', {
@@ -291,6 +305,17 @@ function renderReply(turn: Turn, last: boolean) {
         class: 'rk-btn rk-btn-ghost',
         onClick() { panel.value = { title, content: turn.source } }
       }, title),
+      !busy && h('button', {
+        type: 'button',
+        class: 'rk-btn rk-btn-ghost',
+        onClick() {
+          panel.value = {
+            title: '导出博客 MDX / MDC',
+            content: '',
+            blogExport: { session: turn.session, format: turn.format, title: turn.question }
+          }
+        }
+      }, '导出博客'),
       last && !busy && h('button', { type: 'button', class: 'rk-btn rk-btn-ghost', onClick: regenerate }, '重新生成')
     ])
   ])
@@ -314,7 +339,7 @@ function renderChat() {
       ? turns.map((turn, i) => renderReply(turn, i === turns.length - 1))
       : h('div', { class: 'rk-empty-box' }, [
         h('p', '选择下方话题，或直接输入问题。'),
-        h('small', '支持多轮对话、流式函数图与离线 Leaflet 地图动作。')
+        h('small', '支持多轮对话、流式函数图与 OpenStreetMap 地图互动。')
       ])),
     h('footer', { class: 'rk-composer' }, [
       h('div', { class: 'rk-topics' }, topics.map(([label, question]) =>
@@ -358,6 +383,17 @@ function renderChat() {
   ]
 }
 
+function renderDialogBody(data: typeof panel.value) {
+  if (data?.blogExport) return [h(VueBlogExportPanel, { target: data.blogExport, codeClass: 'rk-code' })]
+  if (data?.messages) {
+    return data.messages.flatMap(({ role, content }) => [
+      h('span', { class: 'rk-role-tag' }, role),
+      h('pre', { class: 'rk-code' }, content)
+    ])
+  }
+  return [h('pre', { class: 'rk-code' }, data?.content ?? '')]
+}
+
 function renderDialogs() {
   const data = panel.value
   return [
@@ -371,13 +407,8 @@ function renderDialogs() {
           h(DialogTitle, { class: 'rk-dialog-title' }, () => data?.title ?? ''),
           h(DialogClose, { class: 'rk-btn rk-btn-ghost' }, () => '关闭')
         ]),
-        h('div', { class: 'rk-dialog-body' }, data?.messages
-          ? data.messages.flatMap(({ role, content }) => [
-            h('span', { class: 'rk-role-tag' }, role),
-            h('pre', { class: 'rk-code' }, content)
-          ])
-          : [h('pre', { class: 'rk-code' }, data?.content ?? '')]),
-        data && h('div', { class: 'rk-dialog-foot' }, [
+        h('div', { class: 'rk-dialog-body' }, renderDialogBody(data)),
+        data && !data.blogExport && h('div', { class: 'rk-dialog-foot' }, [
           h('button', {
             type: 'button',
             class: 'rk-btn',

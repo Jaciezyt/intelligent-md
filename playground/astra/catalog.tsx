@@ -206,5 +206,9 @@ const components = {
 } satisfies Record<string, Registration>
 
 export function createAstraRuntime() {
-  return createIntelligentMD({ layouts: false, components })
+  return createIntelligentMD({
+    layouts: false,
+    components,
+    markdown: { hr: 'Separator' }
+  })
 }

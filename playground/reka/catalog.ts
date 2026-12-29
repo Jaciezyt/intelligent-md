@@ -96,6 +96,7 @@ const baseComponents: ComponentRegistry = {
 // Keep built-in layouts enabled so Reka UI demonstrates headless primitives + built-in responsive layouts.
 export const runtime = createIntelligentMD({
   components: baseComponents,
+  markdown: { hr: 'RekaSeparator' },
   services: { geocode }
 })
 

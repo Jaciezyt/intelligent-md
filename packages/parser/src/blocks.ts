@@ -16,6 +16,7 @@ export type BlockSlice = {
   first: number
   until: number
   depth: number
+  parentLevel?: number
   preview: boolean
   path: string
 }
@@ -162,6 +163,7 @@ function mountComponentNode(
       first: childStart,
       until: m.pair ?? slice.until,
       depth: slice.depth + 1,
+      parentLevel: state.format === 'mdc' ? m.level : undefined,
       preview: slice.preview || extend,
       path: `${slice.path}.children[${out.nodes.length}]`
     })
@@ -213,7 +215,7 @@ function handleValidComponent(
 ): { nextIndex: number; stop?: boolean } {
   const { contract, extend, slice } = opts
   const { childStart, close, nextIndex } = resolveComponentSpan(state, m, index, extend, slice)
-  if (!checkComponentBoundaries(state, m, slice.depth)) {
+  if (!checkComponentBoundaries(state, m, slice.depth, slice.parentLevel)) {
     out.fallback(close.end)
     return { nextIndex }
   }

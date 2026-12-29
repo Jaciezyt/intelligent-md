@@ -103,15 +103,7 @@ function scanMdxOpenTag(source: string, line: LineInfo, m: Marker, final: boolea
     const closeIndex = tail.lastIndexOf(closing)
     const inner = tail.slice(0, closeIndex)
     if (!inner.includes(`<${m.name}`) && !inner.includes(closing)) {
-      const close: Marker = {
-        kind: 'close',
-        name: m.name,
-        level: 0,
-        start: m.end + closeIndex,
-        end: lineEnd,
-        raw: '',
-        base: lineEnd
-      }
+      const close: Marker = { kind: 'close', name: m.name, level: 0, start: m.end + closeIndex, end: lineEnd, raw: '', base: lineEnd }
       return { protectedUntil, inlinePair: close }
     }
   }
@@ -280,11 +272,36 @@ function scanTagOrInline(ctx: ScanContext, line: LineInfo): boolean {
   return false
 }
 
+function processBodyLine(ctx: ScanContext, line: LineInfo): boolean {
+  const htmlEnd = scanRawHtml(ctx.source, line.start, line.text)
+  if (htmlEnd !== undefined) {
+    ctx.protectedUntil = htmlEnd
+    return false
+  }
+  const math = scanDisplayMath(ctx.source, line, ctx.format, ctx.final, ctx.stack.at(-1))
+  if (math) {
+    ctx.protectedUntil = math.marker.end
+    ctx.markers.push(math.marker)
+    return Boolean(math.stop)
+  }
+  if (ctx.format === 'mdc' && isMdcUnsupportedBody(ctx.source, line, ctx.stack)) {
+    ctx.stack.at(-1)!.unsupported ??= { start: line.start, end: line.end }
+    return false
+  }
+  return scanTagOrInline(ctx, line)
+}
+
 // Only unindented lines can introduce a component. Keep offsets in the original
 // string, including both code units of CRLF. Pair markers before recovery so a
 // heading inside a complete container never ends that container early.
-export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLayout: (name: string) => boolean): Marker[] {
-  const ctx: ScanContext = { source, format, final, isLayout, markers: [], stack: [], protectedUntil: 0 }
+export function scan(
+  source: string,
+  format: 'mdx' | 'mdc',
+  final: boolean,
+  isLayout: (name: string) => boolean,
+  startOffset = 0
+): Marker[] {
+  const ctx: ScanContext = { source, format, final, isLayout, markers: [], stack: [], protectedUntil: startOffset }
   let fence = ''
   let fenceStart = 0
   let previousBlank = true
@@ -295,7 +312,6 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
     const text = match[0].replace(/[\r\n]+$/, '')
     const line: LineInfo = { start, end: start + text.length, text, blank: previousBlank }
     previousBlank = !text.trim()
-
     if (fence) {
       if (isFenceClose(text, fence)) fence = ''
       continue
@@ -306,23 +322,7 @@ export function scan(source: string, format: 'mdx' | 'mdc', final: boolean, isLa
       fenceStart = start
       continue
     }
-    const htmlEnd = scanRawHtml(source, start, text)
-    if (htmlEnd !== undefined) {
-      ctx.protectedUntil = htmlEnd
-      continue
-    }
-    const math = scanDisplayMath(source, line, format, final, ctx.stack.at(-1))
-    if (math) {
-      ctx.protectedUntil = math.marker.end
-      ctx.markers.push(math.marker)
-      if (math.stop) break
-      continue
-    }
-    if (format === 'mdc' && isMdcUnsupportedBody(source, line, ctx.stack)) {
-      ctx.stack.at(-1)!.unsupported ??= { start, end: line.end }
-      continue
-    }
-    if (scanTagOrInline(ctx, line)) break
+    if (processBodyLine(ctx, line)) break
   }
   if (fence) ctx.markers.push({ start: fenceStart, end: source.length, kind: 'fence', name: '', level: 0, raw: '', base: fenceStart })
   return ctx.markers
