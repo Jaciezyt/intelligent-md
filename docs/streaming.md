@@ -1,6 +1,6 @@
 # 流式渲染、预览与容错
 
-[快速上手](getting-started.md) · [组件与 UI 库](components.md) · [动作、服务与模型接入](actions-services.md) · [官方套件](kits.md) · [API 参考](api.md)
+[快速上手](getting-started.md) · [组件与 UI 库](components.md) · [Markdown 与方言](markdown.md) · [UI 预设](presets.md) · [动作、服务与模型接入](actions-services.md) · [API 参考](api.md)
 
 `intelligent-md` 面向大模型的逐块输出设计：在回复尚未结束时，已到达的正文、公式、布局和组件即可渲染与交互；单个标签残缺或单个组件抛错只会局部降级，不会阻塞整篇文档。
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 省略（默认） | 不声明 `services` / `actions` / `requires` 的普通组件 | 注册层自动开启 `preview: true`：块容器与行内容器在开始标签 `>` 校验通过后立即挂载并流式展示子内容；已完整闭合的子控件在未闭合预览容器内按源码顺序立即挂载 |
 | `preview: false` | 需要等待完整闭合标签或完全由骨架占位的组件 | 关闭预览；闭合前保留在 `Snapshot.placeholders`，流中断时未闭合容器回退为文本并尝试恢复后续顶层标题 |
-| `preview: 'partial'` | 不声明外部副作用的组件 | 一旦开始标签名确认（如 `<Progress ` 或 `::progress{`），即可提前挂载同一实例并流式解析已闭合属性、`bind` 及未闭合字符串 / 数组 / 对象前缀，同时透传 `streaming: true` |
+| `preview: 'partial'` | 不声明外部副作用的组件 | 一旦开始标签名确认（如 `<ProgressBar ` 或 `::progress-bar{`），即可提前挂载同一实例并流式解析已闭合属性、`bind` 及未闭合字符串 / 数组 / 对象前缀，同时透传 `streaming: true` |
 | `preview: { partial: true, atomic?, require? }` | 第三方组件或含不可拆字段（如数学表达式）的组件 | `require` 指定的属性路径尚未就绪前自动走 `placeholders` / `skeleton`，满足后再挂载并流式更新其余字段；`atomic` 指定的路径等待完整闭合后再提交 |
 | `preview: { items: '<prop>' }` | 含必填对象数组属性的展示叶组件 | 仅在每个数组元素对象完整闭合并通过校验后逐条追加展示 |
 
@@ -114,8 +114,8 @@ const FeatureCard: Registration = {
 
 ### 接入动效时的两个常见坑
 
-1. **React `<StrictMode>` 下共享时间轴的 `useLayoutEffect` 幂等保护**：同一批流式内容挂载时，`<StrictMode>` 会对整个新挂载子树执行「首轮挂载 → 模拟卸载 → 二次挂载」。如果逐字文本组件（如 `AnimatedText`）用 ref 跳过了二次入队、保留了较早的 `animation-delay`，而公式包装组件（如 `AnimatedMath`）在 cleanup 里清除了动画并在重挂载时重新向共享时间轴申请延迟，公式就会被排到同批后续文字之后，表现为「后面的文字已出现、前面的公式还空着」。应对一次性入场包装组件加 ref 幂等保护，且由 `animationend`/`animationcancel` 自行清理动画状态（参考 [playground/astra/document.tsx](../playground/astra/document.tsx)）。
-2. **列表圆点与外层装饰提前悬空**：当模型高速突发输出时，逐字/公式的 `animation-delay` 只作用于内部子节点，外层 `<li>` 的 `::marker` 圆点（以及 `<blockquote>` 左边框、`<pre>`/`<code>` 背景块）会立刻以 `opacity: 1` 出现，形成「圆点先排一串、文字慢半拍」；流暂停在 `- ` 或行尾未闭合 `$...` 被暂扣时也会先出现空 `<li></li>`。建议在首个可见字符或公式拿到 `delay` 时，给尚未入场的祖先 `li` / `blockquote` / `pre` / `code` 同步挂上相同 `animation-delay` 的纯透明度淡入（不加 `filter: blur`，避免双重模糊或影响嵌套组件），并配合 CSS 对 `:is(li, blockquote):empty` 设 `opacity: 0`（参考 [playground/text-animation.ts](../playground/text-animation.ts) 与 [playground/blur-in.css](../playground/blur-in.css)）。
+1. **React `<StrictMode>` 下共享时间轴的 `useLayoutEffect` 幂等保护**：`<StrictMode>` 会对新挂载子树执行二次挂载；若逐字文本组件用 ref 跳过重入队而公式包装组件在 cleanup 清空动画并重新申请延迟，就会导致后续文字先出现、前面公式仍空白。应为一次性入场包装组件加 ref 幂等保护，并由 `animationend` / `animationcancel` 自行清理动画状态（参考 [playground/astra/document.tsx](../playground/astra/document.tsx)）。
+2. **列表圆点与外层装饰提前悬空**：逐字/公式的 `animation-delay` 仅作用于子节点，突发流式输出时外层 `<li>` `::marker`、`<blockquote>` 左边框与 `<pre>`/`<code>` 背景会立刻显形，暂停在 `- ` 或行尾未闭合 `$...$` 时也会先出现空 `<li>`。应在首个可见节点拿到 `delay` 时同步给未入场祖先挂上同延迟的纯透明度淡入（不加 `filter: blur`），并配合 `:is(li, blockquote):empty { opacity: 0 }`（参考 [playground/text-animation.ts](../playground/text-animation.ts) 与 [playground/blur-in.css](../playground/blur-in.css)）。
 
 ---
 
@@ -183,13 +183,7 @@ Vue 渲染器通过 `onErrorCaptured`、React 渲染器通过独立 `ErrorBounda
 
 ---
 
-## 6. 解析额度（`limits`）
+## 6. 解析与流式额度（`limits`）
 
-可在 `runtime.open({ limits })` 或 `parse({ limits })` 中配置解析保护上限（单位均为 UTF-16 码元，均须为正安全整数，`maxDepth <= 100`）：
-
-| 字段 | 默认值 | 超限行为 |
-| --- | ---: | --- |
-| `maxInputLength` | `1,048,576` | 前缀按未结束输入解析，超出部分保留静态文字并报告 `INPUT_LIMIT` |
-| `maxDepth` | `100` | 超深嵌套局部回退并报告 `INVALID_NESTING` |
-| `maxAttributeLength` | `65,536` | 单个组件属性片段超长时回退并报告 `ATTRIBUTE_LIMIT` |
-| `maxPendingLength` | `65,536` | 待定片段超长时暂作原文显示并报告 `PENDING_LIMIT` |
+可在 `runtime.open({ limits })` 或 `parse({ limits })` 中配置 `maxInputLength`、`maxDepth`、`maxAttributeLength` 与 `maxPendingLength` 保护上限。
+完整默认值、UTF-16 码元单位约定与超限恢复行为请参阅 [../COMPATIBILITY.md](../COMPATIBILITY.md#解析与流式额度)。

@@ -1,8 +1,8 @@
-# Web 首版兼容表
+# 语法兼容表
 
 宿主显式选择 `'mdx'` 或 `'mdc'`。本项目支持两者的**声明式块级子集**。解析器读取注册契约，不编译文档、不执行 JavaScript、不加载 UI 库。两种格式生成同一类语义树。原文位置单独保存，偏移量以原始字符串的 UTF-16 码元计，范围为左闭右开。
 
-[快速上手](docs/getting-started.md) · [双格式输入与手写期望树](docs/examples/README.md) · [故障输入](docs/examples/recovery.json) · [流式与容错指南](docs/streaming.md)
+[快速上手](docs/getting-started.md) · [布局与方言](docs/markdown.md) · [双格式输入与手写期望树](docs/examples/README.md) · [故障输入](docs/examples/recovery.json) · [流式与容错指南](docs/streaming.md)
 
 ## 输入约定
 
@@ -10,7 +10,7 @@
 
 | 用例 | MDX | MDC | 结果 |
 | --- | --- | --- | --- |
-| 正文 | `## 行程`、`**西湖**`、`~~旧~~`、`![图](url)`、GFM 表格与任务列表 | 同左 | 标题、段落、列表、任务列表、表格、图片、引用、强调、删除线、分隔线、换行、链接、行内和块代码 |
+| 正文 | `## 行程`、`**西湖**`、`~~旧~~`、`![图](url)`、GFM 表格与任务列表 | 同左；图片还支持 `![图](url){width="480" height="300"}` | 标题、段落、列表、任务列表、表格、图片（含可选宽高）、引用、强调、删除线、分隔线、换行、链接、行内和块代码 |
 | Frontmatter | 文件开头 `---\ntitle: ...\n---` | 同左 | 解析到 `tree.frontmatter`，流式阶段静默等待闭合 |
 | 数学 | `$\xi$`、独占一行的 `$$x^2$$`、前后两行 `$$` 包围的多行公式 | 同左 | `inlineMath` 与 `math`，原样保留 TeX，代码内不转换 |
 | 独立组件 | `<Slider />` | `::slider` 后另起一行 `::` | 注册过的 `Slider` |
@@ -18,7 +18,7 @@
 | 字符串 | `place="杭州"` | `place="杭州"` | 保留字符串，`min="0"` 也仍为字符串 |
 | 数字、布尔 | `min={0}`、`wrap={false}` | `:min="0"`、`:wrap="false"` | 数字 0、布尔值 false |
 | 复合值 | `args={{"place":"西湖"}}` | `:args='{"place":"西湖"}'` | 对象、数组递归按契约校验，只有可空字段接受 `null` |
-| 共享值 | `bind="zoom"` | 同左 | 只允许声明了模型的组件读写，受值域和步长约束 |
+| 共享值 | `bind="zoom"` | 同左 | 只允许声明了模型的组件读写，受值域和步长约束（默认 `bindingFallback: 'snap'` 自动对齐同键数值步长/范围并吸附偏移写入，可切 `'keep'` 或 `'strict'`） |
 | 实例动作 | `action="travel-map.flyTo"` | 同左 | `args` 按目标动作校验，目标就绪并获准后响应点击 |
 | 非法表达式 | `min={1+1}` | `:min="1+1"` | 记录诊断，不执行。可选字段有默认值时按规则回退 |
 | 字段冲突 | `min={0} min={1}` | `min="0" :min="1"` | 在归一化后的重复字段处报告冲突 |
@@ -26,8 +26,9 @@
 | 缺失闭合 | 缺 `</Card>` | 缺结束行 `::` | 输入期间待定，结束后局部回退并尝试恢复后续独立标题 |
 
 - MDX 使用大写开头的组件名。已注册的标准布局也可写成 `<stack>`、`<grid>` 等小写别名，开始和结束标签保持一致（导出为标准 MDX 时统一转为 PascalCase 并自动补齐块级空行与正文转义）。MDC 使用短横线名称，同时支持标准 `@nuxtjs/mdc` 的外层多冒号嵌套（`::::stack` → `:::row` → `::box`）与流式内层递增写法，导出时统一输出标准外层多冒号格式。字段可按规范名或短横线形式匹配。`id`、`bind`、`action` 和 `args` 由运行时处理。
-- `content` 的值为 `none`、`inline` 或 `blocks`。按钮使用单段行内内容，内嵌链接和控件不会在按钮内再挂载。卡片和布局容器可包含块级子内容。[布局属性](docs/components.md#5-内置布局layouts)有显式取值范围。
-- 原始 HTML 按静态内容处理，不通过 `innerHTML` 注入；仅安全白名单内的静态 `<img src alt title width height />` 会与 Markdown `![alt](url)` 统一解析为 `image` 节点（含 `on*`、`style` 或未知属性时回退为纯文本）。链接与图片默认支持 HTTP(S) 与相对地址，拒绝协议相对地址和不支持的协议；宿主可通过 `images` 开关关闭图片或提供自定义 URL Resolver，也可通过 `markdown` 路由表（`hr`/`img`/`table`/`a`/`blockquote`/`code`）把原生 Markdown 元素直接路由到已绑定的 UI 组件（带热换库与自动回退）。未映射的 Markdown 节点保留原文。
+- `content` 的值为 `none`、`inline` 或 `blocks`。按钮使用单段行内内容，内嵌链接和控件不会在按钮内再挂载。卡片和布局容器可包含块级子内容。[布局属性](docs/markdown.md#1-内置布局layouts)有显式取值范围。
+- 原始 HTML 按静态内容处理，不通过 `innerHTML` 注入；仅安全白名单内的静态 `<img src alt title width height />` 会与 Markdown `![alt](url)` 及 MDC 尺寸后缀 `![alt](url){width="480" height="300"}` 统一解析为 `image` 节点（含 `on*`、`style` 或未知属性时回退为纯文本）。链接与图片默认支持 HTTP(S) 与相对地址，拒绝协议相对地址和不支持的协议；宿主可通过 `images` 开关关闭图片或提供自定义 URL Resolver，也可通过 `markdown` 路由表（`hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`/`callout`/`kbd`/`mark`/`code` 共 14 项）把原生 Markdown 元素直接路由到已绑定的 UI 组件（带热换库与自动回退）。未映射的 Markdown 节点保留原文。
+- 可选 `dialects` 扩展默认除 `codeMeta` 外均关闭（可通过布尔值或逐项配置按需开启）；开启后支持 GitHub Alerts（`> [!NOTE]`）、Obsidian Callouts（含自定义标题与 `+/-` 折叠）、MDX 下的 Docusaurus / VitePress `:::type` 容器、MkDocs `!!!` / `???` 提示块、粗体前缀 Callout（`> **Note:**`）、`<kbd>` 按键与 `==mark==` 高亮，详见[布局与方言](docs/markdown.md)。
 - 不支持任意 JSX、导入模块、命名空间、展开属性、函数、变量求值、MDC 组件 YAML、具名插槽或内联组件扩展。文档无需编写脚本。`generatePrompt` 导出当前可用的[字段和类型](docs/actions-services.md#4-导出组件契约与大模型流式集成)。
 
 ## 解析与流式额度

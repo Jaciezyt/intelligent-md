@@ -317,9 +317,11 @@ const mdcBlog = createMDCBlog({ presets: [presetElementPlus()] })
       { id: 'getting-started', label: 'Getting Started' },
       { id: 'presets', label: 'UI Presets Guide' },
       { id: 'components', label: 'Components & UI Libraries' },
+      { id: 'markdown', label: 'Layouts, Dialects & Routing' },
       { id: 'streaming', label: 'Streaming & Fault Tolerance' },
       { id: 'blog-portability', label: 'Blog Portability' },
-      { id: 'kits', label: 'Official Kits' },
+      { id: 'function-plot', label: 'Function Plot Kit' },
+      { id: 'map', label: 'Map Kit' },
       { id: 'api', label: 'API Reference' }
     ],
     openSourceTitle: 'Open Source & Formats'

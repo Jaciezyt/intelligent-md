@@ -1,6 +1,6 @@
 # Getting Started
 
-[Project Home](../../README.md) · [Components & UI Libraries](components.md) · [Streaming & Fault Tolerance](streaming.md) · [Actions, Services & Model Integration](actions-services.md) · [Official Kits](kits.md) · [API Reference](api.md)
+[Project Home](../../README.md) · [UI Presets](presets.md) · [Components & UI Libraries](components.md) · [Markdown Dialects](markdown.md) · [Streaming & Fault Tolerance](streaming.md) · [Actions, Services & Model Integration](actions-services.md) · [Function Plot Kit](function-plot.md) · [Map Kit](map.md) · [API Reference](api.md)
 
 `intelligent-md` safely parses, validates, and renders streaming Markdown and declarative components (an MDX / MDC subset) into interactive **Vue 3** or **React 18 / 19** pages.
 
@@ -15,61 +15,40 @@ The parser never compiles documents, executes arbitrary JavaScript, or injects r
 | `@intelligent-md/core` | `packages/core` | Contract types, semantic tree, diagnostic types, and JSON Schema validation | Framework-agnostic, zero DOM dependencies |
 | `@intelligent-md/parser` | `packages/parser` | Incremental Markdown / MDX / MDC parser, streaming preview, and fault-tolerant recovery | `core`, `mdast-util-from-markdown` |
 | `@intelligent-md/runtime` | `packages/runtime` | Component registration, session management, shared state, action routing, service scheduling, and Prompt export | `core`, `parser` |
+| `@intelligent-md/compiler` | `packages/compiler` | Compile-time automatic contract extraction and Vite plugin (`@intelligent-md/compiler/vite`) | `core`, `runtime`, `typescript` |
 | `@intelligent-md/vue` | `packages/vue` | Vue 3 renderer, built-in layouts, KaTeX math, error isolation, and hooks | `core`, `runtime`, `vue >= 3.5` |
 | `@intelligent-md/react` | `packages/react` | React 18/19 renderer, built-in layouts, KaTeX math, error isolation, and hooks | `core`, `runtime`, `react >= 18.3` |
-| `@intelligent-md/map` | `kits/map` | Optional map kit (contracts, Vue / React views, [Google, Mapbox, OSM, AMap, and Apple Maps adapters](kits.md#integrating-third-party-maps)) | `core` (optional peers `vue` / `react` / `leaflet`) |
+| `@intelligent-md/preset-astra` / `@intelligent-md/preset-element-plus` / `@intelligent-md/preset-reka` | `presets/*` | Official UI presets (one-line contracts, skeletons, and styles for AstraFoundry / Element Plus / Reka UI) | `core`, `runtime`, target framework & UI library |
+| `@intelligent-md/map` | `kits/map` | Optional map kit (contracts, Vue / React views, [Google, Mapbox, OSM, AMap, and Apple Maps adapters](map.md#integrating-third-party-maps)) | `core` (optional peers `vue` / `react` / `leaflet`) |
 | `@intelligent-md/function-plot` | `kits/function-plot` | Optional general-purpose function plot kit (safe expression engine, sampling, and pure SVG interactive canvas) | `core` (optional peers `vue` / `react`) |
 
 > [!NOTE]
 > This repository is currently a private pnpm workspace whose package entry points resolve directly to TypeScript source files (`packages/react` and `packages/vue` can both be loaded directly in Node 22+ and Vite without JSX precompilation).
 
 Minimal dependency combinations:
-- **Vue 3 app**: `@intelligent-md/runtime` + `@intelligent-md/vue`
-- **React 18 / 19 app**: `@intelligent-md/runtime` + `@intelligent-md/react`
+- **Vue 3 app**: `@intelligent-md/runtime` + `@intelligent-md/vue` (optionally paired with `@intelligent-md/preset-element-plus` or `@intelligent-md/preset-reka`)
+- **React 18 / 19 app**: `@intelligent-md/runtime` + `@intelligent-md/react` (optionally paired with `@intelligent-md/preset-astra`)
 - **Server-side / headless validation & Prompt export**: `@intelligent-md/runtime` (or just `@intelligent-md/core` + `@intelligent-md/parser`)
 
 ---
 
 ## 2. Vue 3 Quick Integration
 
+### Recommended: Official UI Preset (`presetElementPlus`)
+
 ```ts
 import { createApp, defineComponent, h, onBeforeUnmount } from 'vue'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/vue'
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import 'element-plus/dist/index.css'
 import '@intelligent-md/vue/math.css'
+import '@intelligent-md/preset-element-plus/style.css'
 
-// 1. Prepare any Vue component (or map directly to Element Plus / Reka UI components)
-const AppSlider = defineComponent({
-  props: { value: Number, label: String, min: Number, max: Number, step: Number },
-  emits: ['change'],
-  setup(props, { emit }) {
-    return () => h('label', [
-      props.label,
-      h('input', {
-        type: 'range',
-        value: props.value,
-        min: props.min,
-        max: props.max,
-        step: props.step,
-        onInput: (e: Event) => emit('change', (e.target as HTMLInputElement).valueAsNumber)
-      })
-    ])
-  }
-})
-
-// 2. Create a runtime (app-level singleton or per-page configuration)
 const runtime = createIntelligentMD({
-  components: {
-    Card: 'section',
-    Button: { component: 'button', events: { press: 'click' } },
-    Slider: AppSlider
-  },
-  onDiagnostic: ({ kind, diagnostic }) => {
-    console.debug('[imd]', kind, diagnostic.code, diagnostic.message)
-  }
+  presets: [presetElementPlus()]
 })
 
-// 3. Open a session inside a component and pass it to <IntelligentMarkdown>
 const App = defineComponent({
   setup() {
     const session = runtime.open({
@@ -77,11 +56,8 @@ const App = defineComponent({
       format: 'mdx',
       initialState: { zoom: 8 }
     })
-
-    session.append('## Hangzhou Day Trip\n\n')
-    session.append('<Slider label="Zoom" bind="zoom" max={18} />')
+    session.append('## Hangzhou Day Trip\n\n<Slider label="Zoom" bind="zoom" max={18} />')
     session.finish()
-
     onBeforeUnmount(() => session.dispose())
     return () => h(IntelligentMarkdown, { session })
   }
@@ -90,53 +66,49 @@ const App = defineComponent({
 createApp(App).mount('#app')
 ```
 
+### Registering Bare Custom Components
+
+To wire your own components directly without a preset, pass native tags or Vue components to `components` (see [Components & UI Libraries](components.md) for full contracts):
+
+```ts
+const AppSlider = defineComponent({
+  props: { value: Number, label: String, min: Number, max: Number, step: Number },
+  emits: ['change'],
+  setup(props, { emit }) {
+    return () => h('input', {
+      type: 'range', 'aria-label': props.label, value: props.value,
+      min: props.min, max: props.max, step: props.step,
+      onInput: (e: Event) => emit('change', (e.target as HTMLInputElement).valueAsNumber)
+    })
+  }
+})
+
+const runtime = createIntelligentMD({
+  components: {
+    Card: 'section',
+    Button: { component: 'button', events: { press: 'click' } },
+    Slider: AppSlider
+  }
+})
+```
+
 ---
 
 ## 3. React 18 / 19 Quick Integration
+
+### Recommended: Official UI Preset (`presetAstra`)
 
 ```tsx
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createIntelligentMD, type Session } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/react'
+import { presetAstra } from '@intelligent-md/preset-astra'
 import '@intelligent-md/react/math.css'
-
-function AppSlider({
-  value = 0,
-  label,
-  min = 0,
-  max = 100,
-  step = 1,
-  onChange
-}: {
-  value?: number
-  label?: string
-  min?: number
-  max?: number
-  step?: number
-  onChange?: (next: number) => void
-}) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input
-        type="range"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={e => onChange?.(e.currentTarget.valueAsNumber)}
-      />
-    </label>
-  )
-}
+import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
-  components: {
-    Card: 'section',
-    Button: { component: 'button', events: { press: 'onClick' } },
-    Slider: AppSlider
-  }
+  presets: [presetAstra()]
 })
 
 function Reader({ source }: { source: string }) {
@@ -162,6 +134,27 @@ createRoot(document.getElementById('root')!).render(
     <Reader source={'## Hangzhou Day Trip\n\n<Slider label="Zoom" bind="zoom" max={18} />'} />
   </StrictMode>
 )
+```
+
+### Registering Bare Custom Components
+
+You can also register custom components directly or combine them with presets:
+
+```tsx
+function AppSlider({ value = 0, label, min = 0, max = 100, step = 1, onChange }: {
+  value?: number; label?: string; min?: number; max?: number; step?: number; onChange?: (n: number) => void
+}) {
+  return <input type="range" aria-label={label} value={value} min={min} max={max} step={step}
+    onChange={e => onChange?.(e.currentTarget.valueAsNumber)} />
+}
+
+const runtime = createIntelligentMD({
+  components: {
+    Card: 'section',
+    Button: { component: 'button', events: { press: 'onClick' } },
+    Slider: AppSlider
+  }
+})
 ```
 
 > [!TIP] React `<StrictMode>` & Vite Notes
@@ -195,6 +188,8 @@ Set Max
 :::
 ::
 ```
+
+> To demonstrate state binding here, the docs sandbox registers a custom numeric-target `Button` (`target` + `bind`), whereas the default `Button` in presets emits `press` for `action` routing.
 
 Quick reference for differences:
 - **Tag names**: MDX uses PascalCase (e.g., `<Card>`; built-in layouts also accept lowercase aliases like `<stack>`); MDC uses kebab-case (e.g., `::card`), adding one colon for each additional nesting level (`::` → `:::` → `::::`).

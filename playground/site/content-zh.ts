@@ -317,9 +317,11 @@ const mdcBlog = createMDCBlog({ presets: [presetElementPlus()] })
       { id: 'getting-started', label: '快速上手' },
       { id: 'presets', label: 'UI 预设指南' },
       { id: 'components', label: '组件与 UI 库适配' },
+      { id: 'markdown', label: '布局、方言与路由' },
       { id: 'streaming', label: '流式渲染与容错' },
       { id: 'blog-portability', label: '博客站无缝移植' },
-      { id: 'kits', label: '官方套件指南' },
+      { id: 'function-plot', label: '函数图套件' },
+      { id: 'map', label: '地图套件' },
       { id: 'api', label: 'API 参考' }
     ],
     openSourceTitle: '开源与双格式'

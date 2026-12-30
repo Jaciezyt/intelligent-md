@@ -2,7 +2,7 @@
 
 [项目入口](../README.zh-CN.md) · [官网首页](../playground/site/main.tsx) · [Element Plus](../playground/element/main.ts) · [AstraFoundry](../playground/astra/main.tsx) · [Reka UI](../playground/reka/main.ts) · [服务端代理](../playground/shared/server.ts)
 
-Playground 全部直接接入现成 UI 库（Vue 3：`element-plus` + `vue-echarts` / `reka-ui`；React 19：`@astrafoundry/design`），不再维护内置示例组件库。
+全部 3 个 Playground 均直接接入官方 UI 预设（`@intelligent-md/preset-element-plus`、`@intelligent-md/preset-astra`、`@intelligent-md/preset-reka`），并搭配真实 UI 库（Vue 3：`element-plus` + `vue-echarts` / `reka-ui`；React 19：`@astrafoundry/design`）。
 
 ## 启动方式与模型对话模式
 
@@ -24,33 +24,33 @@ Playground 全部直接接入现成 UI 库（Vue 3：`element-plus` + `vue-echar
 
 ## 在线文档中心 (`?docs`)
 
-访问 `?docs` 或 `?docs=<slug>`（如 `?docs=components`、`?docs=api`、`?docs=streaming#4-展示属性容错recoverdisplayprops`）进入在线文档中心，直接由 `@intelligent-md/react` 渲染仓库内全部文档（`README.md`、`docs/*.md`、`COMPATIBILITY.md` 与 `docs/examples/`），支持 `⌘K` 全文检索、右侧本页目录、站内相对链接与锚点无缝跳转、样例源码抽屉以及明暗主题切换。
+访问 `?docs` 或 `?docs=<slug>`（如 `?docs=components`、`?docs=api`、`?docs=streaming#4-展示属性容错recoverdisplayprops`）进入在线文档中心，直接由 `@intelligent-md/react` 渲染中英文双语文档（支持 `?lang=en` / `?lang=zh` 切换，覆盖 `README.md`、`docs/*.md`、`docs/en/*.md`、`COMPATIBILITY.md` 与 `docs/examples/`），内置内联 `mdx live` / `mdc live` 交互沙盒、Markdown 提示块（Callout）方言渲染、`⌘K` 全文检索、右侧本页目录、站内相对链接与锚点无缝跳转、样例源码抽屉以及明暗主题切换。
 
 ## Element Plus Playground (`?element`)
 
-[Element Plus Playground](../playground/element/main.ts) 直接使用 `element-plus` 与按需加载的 `vue-echarts`（关闭内置布局，由 `ElRow` / `ElCol` 排版），包含 17 个双格式示例：
+[Element Plus Playground](../playground/element/main.ts) 使用 `@intelligent-md/preset-element-plus`、`element-plus` 与按需加载的 `vue-echarts`（关闭内置布局，由 `ElRow` / `ElCol` 排版），包含 18 个双格式示例：
 
 | 分组 | 示例 | 地址中的 `example` 参数 |
 | --- | --- | --- |
 | 基础示例 | 阅读计划、项目周报、杭州行程、体验反馈 | `reading`、`report`、`itinerary`、`feedback` |
 | 对话示例 | 中值定理、柱状图、指标卡、飞机对比、航站楼、数学证明、地图、二次函数、函数对比 | `mean-value`、`bars`、`metrics`、`aircraft`、`terminal`、`proof`、`map`、`quadratic`、`functions` |
-| 文档示例 | 杭州一日游、流式行程、内置布局、局部容错 | `tour`、`stream`、`layout`、`recovery` |
+| 文档示例 | 杭州一日游、流式行程、内置布局、局部容错、博客移植 | `tour`、`stream`、`layout`、`recovery`、`blog` |
 
 所有图表组件均按需加载 ECharts，并提供等高骨架占位与部分属性流式预览。
 
 ## AstraFoundry Playground (`?astra`)
 
-[AstraFoundry Playground](../playground/astra/main.tsx) 使用 React 19、`@astrafoundry/design/ui` 与 `@intelligent-md/function-plot/react`，支持明暗主题切换，包含 9 个可编辑示例：
+[AstraFoundry Playground](../playground/astra/main.tsx) 使用 React 19、`@intelligent-md/preset-astra`、`@astrafoundry/design/ui` 与 `@intelligent-md/function-plot/react`，支持明暗主题切换，包含 10 个可编辑示例：
 
-- 交互与布局：`reading`、`dashboard`、`feedback`、`tour`、`layout`、`stream`、`recovery`
+- 交互与布局：`reading`、`dashboard`、`feedback`、`tour`、`layout`、`stream`、`recovery`、`blog`
 - 参数化通用函数图：`quadratic`、`functions`
 
 ## Reka UI Playground (`?reka`)
 
-[Reka UI Playground](../playground/reka/main.ts) 使用 Vue 3、`reka-ui` 无头原语、`@intelligent-md/function-plot` 与 `@intelligent-md/map`（默认使用 OpenStreetMap 底图），并保持运行时内置布局开启：
+[Reka UI Playground](../playground/reka/main.ts) 使用 Vue 3、`@intelligent-md/preset-reka`、`reka-ui` 无头原语、`@intelligent-md/function-plot` 与 `@intelligent-md/map`（默认使用 OpenStreetMap 底图），并保持运行时内置布局开启：
 
 - 8 个可编辑示例：`reading`、`map`、`quadratic`、`functions`、`layout`、`controls`、`stream`、`recovery`
-- 打开 `?reka&example=map` 可编辑[景点标记和路线](kits.md#让模型标记地点和绘制路线)。底图加载在线瓦片，地点查询仍使用本地数据。无网络时可在「底图」中选择离线示意图。其他地图 SDK 见[接入第三方地图](kits.md#接入第三方地图)。
+- 打开 `?reka&example=map` 可编辑[景点标记和路线](map.md#让模型标记地点和绘制路线)。底图加载在线瓦片，地点查询仍使用本地数据。无网络时可在「底图」中选择离线示意图。其他地图 SDK 见[接入第三方地图](map.md#接入第三方地图)。
 - 演示数组值滑块的 `encode` / `decode` 映射、`geocode` 服务调度、`action` 实例路由，以及工具栏一键热换滑块库（`Reka UI ⇄ Element Plus`，调用 `runtime.replaceComponents()` 且不丢失共享状态）。
 
 ## 对话模型接入：本机代理 vs 浏览器 BYOK
@@ -75,5 +75,8 @@ Playground 全部直接接入现成 UI 库（Vue 3：`element-plus` + `vue-echar
 ```sh
 pnpm run check
 pnpm run test:browser
+pnpm run build
 pnpm run build:playground
 ```
+
+其中 `pnpm run build` 通过 `wrangler.jsonc` 将静态资源构建到 `dist/`（用于 Cloudflare Workers 部署），`pnpm run build:playground` 用于本地构建预览产物。

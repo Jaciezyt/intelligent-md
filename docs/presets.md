@@ -1,6 +1,6 @@
 # UI 预设指南（Presets）
 
-[快速上手](getting-started.md) · [组件与 UI 库](components.md) · [博客站无缝移植](blog-portability.md) · [官方套件](kits.md) · [API 参考](api.md)
+[快速上手](getting-started.md) · [组件与 UI 库](components.md) · [内置布局与 Markdown](markdown.md) · [博客站无缝移植](blog-portability.md) · [函数图像套件](function-plot.md) · [地图套件](map.md) · [API 参考](api.md)
 
 `intelligent-md` 提供类似 UnoCSS `presets: [presetWind4()]` 的组合式预设系统。你可以用一行配置接入一整套 UI 组件库（含契约、事件映射、流式骨架、原生 Markdown 路由与套件私有 `ui` 控件），并随时用后续预设或顶层配置按需覆写。
 
@@ -33,20 +33,23 @@ const runtime = createIntelligentMD({
 
 ### 合并规则
 - `presets` 数组支持条件值（自动忽略 `false` / `null` / `undefined`）与嵌套子预设（`preset.presets`）。
-- 数组从左到右覆盖，顶层传入的 `components`、`markdown`、`ui`、`services`、`layouts` 始终优先。
+- 数组从左到右覆盖，顶层传入的 `components`、`markdown`、`ui`、`services`、`layouts`、`dialects` 始终优先。
+- 预设支持通过 `dialects?: DialectsConfig` 声明默认 Markdown 方言扩展，与顶层及会话级 `dialects` 按层合并（详见[内置布局与 Markdown](markdown.md#2-markdown-方言开关dialects)）。
 - 预设提供的私有 `ui`（供 `@intelligent-md/function-plot` / `@intelligent-md/map` 通过 `useComponents()` 消费，不进入模型契约）会自动透传到 `session.ui` 与博客 `store.ui`，渲染器 `<IntelligentMarkdown ui={...} />` 仍可局部覆写。
 
-### 自定义预设
+### `Preset` 结构与自定义预设
 
 ```ts
-import { definePreset, scopePreset } from '@intelligent-md/runtime'
+import { definePreset, scopePreset, type Preset } from '@intelligent-md/runtime'
 
-export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}) =>
+// Preset 完整字段：name, presets?, components?, markdown?, ui?, services?, layouts?, dialects?
+export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}): Preset =>
   scopePreset({
     name: 'my-company',
     components: { /* ... */ },
     markdown: { hr: 'Divider' },
-    ui: { Text: 'span' }
+    ui: { Text: 'span' },
+    dialects: { githubAlerts: true }
   }, options)
 )
 ```
@@ -74,6 +77,7 @@ export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}) 
 - `include?: readonly Name[]` / `exclude?: readonly Name[]`：裁剪暴露给模型与运行时的组件集合
 - `markdown?: boolean | MarkdownRoutes`：关闭或覆写原生 Markdown 路由（含 `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img`）
 - `layouts?: boolean`：开启或关闭运行时内置响应式布局
+- `dialects?: DialectsConfig`：为预设启用或定制 Markdown 方言扩展（三套官方预设均支持透传该选项）
 - `labels?: Partial<...>`：覆写默认文案（默认英文，可配置中文或其他语言）
 
 > [!TIP] 一套文档语法，三套官方预设通用

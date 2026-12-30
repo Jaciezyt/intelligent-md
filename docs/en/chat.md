@@ -2,7 +2,7 @@
 
 [Project Home](../../README.md) · [Landing Site](../../playground/site/main.tsx) · [Element Plus](../../playground/element/main.ts) · [AstraFoundry](../../playground/astra/main.tsx) · [Reka UI](../../playground/reka/main.ts) · [Server Proxy](../../playground/shared/server.ts)
 
-All Playgrounds connect directly to ready-made UI libraries (Vue 3: `element-plus` + `vue-echarts` / `reka-ui`; React 19: `@astrafoundry/design`) and no longer maintain an internal sample component library.
+All three Playgrounds use the official UI presets (`@intelligent-md/preset-element-plus`, `@intelligent-md/preset-astra`, `@intelligent-md/preset-reka`) paired with ready-made UI libraries (Vue 3: `element-plus` + `vue-echarts` / `reka-ui`; React 19: `@astrafoundry/design`).
 
 ## Launch Modes & Model Chat Modes
 
@@ -24,33 +24,33 @@ Visit the root path `/` to open the landing site ([playground/site/main.tsx](../
 
 ## Online Docs Hub (`?docs`)
 
-Visit `?docs` or `?docs=<slug>` (such as `?docs=components`, `?docs=api`, or `?docs=streaming#4-display-prop-recovery-recoverdisplayprops`) to open the online docs hub. Rendered directly by `@intelligent-md/react` across all repository documentation (`README.md`, `docs/*.md`, `COMPATIBILITY.md`, and `docs/examples/`), it supports `⌘K` full-text search, a right-hand table of contents, seamless in-app relative links and anchor jumps, an example source drawer, and light/dark theme switching.
+Visit `?docs` or `?docs=<slug>` (such as `?docs=components`, `?docs=api`, or `?docs=streaming#4-display-prop-recovery-recoverdisplayprops`) to open the online docs hub. Rendered directly by `@intelligent-md/react` across bilingual English & Chinese documentation (switching via `?lang=en` / `?lang=zh` across `README.md`, `docs/*.md`, `docs/en/*.md`, `COMPATIBILITY.md`, and `docs/examples/`), it supports inline interactive `mdx live` / `mdc live` sandboxes, Markdown callout dialects, `⌘K` full-text search, a right-hand table of contents, seamless in-app relative links and anchor jumps, an example source drawer, and light/dark theme switching.
 
 ## Element Plus Playground (`?element`)
 
-[Element Plus Playground](../../playground/element/main.ts) uses `element-plus` and on-demand `vue-echarts` directly (with built-in layouts disabled in favor of `ElRow` / `ElCol`), and includes 17 dual-format examples:
+[Element Plus Playground](../../playground/element/main.ts) uses `@intelligent-md/preset-element-plus`, `element-plus`, and on-demand `vue-echarts` (with built-in layouts disabled in favor of `ElRow` / `ElCol`), and includes 18 dual-format examples:
 
 | Group | Examples | `example` URL Parameter |
 | --- | --- | --- |
 | Basic Examples | Reading Plan, Weekly Report, Hangzhou Itinerary, Experience Feedback | `reading`, `report`, `itinerary`, `feedback` |
 | Chat Examples | Mean Value Theorem, Bar Chart, Metric Cards, Aircraft Comparison, Terminal, Math Proof, Map, Quadratic Function, Function Comparison | `mean-value`, `bars`, `metrics`, `aircraft`, `terminal`, `proof`, `map`, `quadratic`, `functions` |
-| Docs Examples | Hangzhou Day Trip, Streaming Itinerary, Built-in Layout, Partial Fault Tolerance | `tour`, `stream`, `layout`, `recovery` |
+| Docs Examples | Hangzhou Day Trip, Streaming Itinerary, Built-in Layout, Partial Fault Tolerance, Blog Portability | `tour`, `stream`, `layout`, `recovery`, `blog` |
 
 All chart components load ECharts on demand and provide matched-height skeleton placeholders and partial-prop streaming previews.
 
 ## AstraFoundry Playground (`?astra`)
 
-[AstraFoundry Playground](../../playground/astra/main.tsx) uses React 19, `@astrafoundry/design/ui`, and `@intelligent-md/function-plot/react`, supports light/dark theme switching, and includes 9 editable examples:
+[AstraFoundry Playground](../../playground/astra/main.tsx) uses React 19, `@intelligent-md/preset-astra`, `@astrafoundry/design/ui`, and `@intelligent-md/function-plot/react`, supports light/dark theme switching, and includes 10 editable examples:
 
-- Interaction & layout: `reading`, `dashboard`, `feedback`, `tour`, `layout`, `stream`, `recovery`
+- Interaction & layout: `reading`, `dashboard`, `feedback`, `tour`, `layout`, `stream`, `recovery`, `blog`
 - Parameterized general-purpose function plots: `quadratic`, `functions`
 
 ## Reka UI Playground (`?reka`)
 
-[Reka UI Playground](../../playground/reka/main.ts) uses Vue 3, `reka-ui` headless primitives, `@intelligent-md/function-plot`, and `@intelligent-md/map` (using OpenStreetMap tiles by default) with runtime built-in layouts kept enabled:
+[Reka UI Playground](../../playground/reka/main.ts) uses Vue 3, `@intelligent-md/preset-reka`, `reka-ui` headless primitives, `@intelligent-md/function-plot`, and `@intelligent-md/map` (using OpenStreetMap tiles by default) with runtime built-in layouts kept enabled:
 
 - 8 editable examples: `reading`, `map`, `quadratic`, `functions`, `layout`, `controls`, `stream`, `recovery`
-- Open `?reka&example=map` to edit [POI markers and routes](kits.md#letting-the-model-mark-places-and-draw-routes). The basemap loads online tiles while place lookups use local data. When offline, choose the offline schematic under "Basemap". For other map SDKs, see [Integrating Third-Party Maps](kits.md#integrating-third-party-maps).
+- Open `?reka&example=map` to edit [POI markers and routes](map.md#letting-the-model-mark-places-and-draw-routes). The basemap loads online tiles while place lookups use local data. When offline, choose the offline schematic under "Basemap". For other map SDKs, see [Integrating Third-Party Maps](map.md#integrating-third-party-maps).
 - Demonstrates `encode` / `decode` mapping for array-valued sliders, `geocode` service scheduling, `action` instance routing, and one-click toolbar hot-swapping of the slider library (`Reka UI ⇄ Element Plus`, calling `runtime.replaceComponents()` without losing shared state).
 
 ## Chat Model Integration: Local Proxy vs. Browser BYOK
@@ -75,5 +75,8 @@ All three UI library Playgrounds share [playground/shared/prompt.ts](../../playg
 ```sh
 pnpm run check
 pnpm run test:browser
+pnpm run build
 pnpm run build:playground
 ```
+
+`pnpm run build` builds static assets to `dist/` for Cloudflare Workers via `wrangler.jsonc`, while `pnpm run build:playground` builds local preview output.

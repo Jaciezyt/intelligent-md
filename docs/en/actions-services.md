@@ -1,6 +1,6 @@
 # Shared State, Instance Actions, External Services & LLM Integration
 
-[Quick Start](getting-started.md) · [Components & UI Libraries](components.md) · [Streaming & Fault Tolerance](streaming.md) · [Official Kits](kits.md) · [API Reference](api.md)
+[Quick Start](getting-started.md) · [Components & UI Libraries](components.md) · [Streaming & Fault Tolerance](streaming.md) · [FunctionPlot Kit](function-plot.md) · [Map Kit](map.md) · [API Reference](api.md)
 
 ---
 
@@ -19,9 +19,15 @@ Multiple components that declare `model` can share the same session state via `b
 </Card>
 ```
 
+Note: `<Button bind="reading" target={...}>` above uses a custom numeric-target `Button` registration in the docs sandbox (while standard `Button` emits `press` for `action`).
+
 How it works:
 - **Initial value source**: If `runtime.open({ initialState })` already contains the key, all bound components read from `initialState`; otherwise, the first confirmed mounted bound component writes its prop value or default value into session state.
-- **Constraint validation**: Before writing, the runtime checks that **every** active component bound to the same key can accept the new value (for example, `Slider`'s `min`, `max`, `step`, and type constraints). Invalid values are rejected and report `INVALID_EVENT`.
+- **Constraint validation & numeric fallback (`bindingFallback`)**: Before writing, the runtime checks that **every** active component bound to the same key can accept the new value (such as `min`, `max`, `step`, and type constraints on `Slider` and `NumberField`). When numeric controls sharing a `bind` key specify different steps or ranges (for example, a `Slider` with default `step=1` paired with a `NumberField` using `step=5`), or a user types an off-step number, configure `bindingFallback` on `createIntelligentMD`, `runtime.open`, or `createBlogStore`:
+  - `'snap'` (default): Intersects `min`/`max`/`step` across active numeric peers sharing the same `bind` key and aligns their projected props (so both slider dragging and keyboard arrow keys step smoothly on the shared grid); off-step or peer-clamped writes within the emitter's own bounds snap/clamp to the nearest valid shared value without reporting `INVALID_EVENT`.
+  - `'keep'`: Leaves projected props unchanged and silently retains the last valid value on off-step or peer-range mismatches without reporting `INVALID_EVENT`.
+  - `'strict'`: Strictly rejects any write that fails any bound control's `step` or bounds and reports `INVALID_EVENT`.
+  - Across all modes, invalid types (`NaN`, strings), values outside the emitter's own `[min, max]`, and `integer` shape violations still reject and report `INVALID_EVENT`.
 - **Host read/write**: The host can read the current value anytime via `session.getSnapshot().state`, or update state externally by calling `session.setState('reading', 80)`.
 
 ---

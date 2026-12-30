@@ -1,6 +1,6 @@
 # 博客站无缝移植指南（MDX / MDC）
 
-[项目主页](../README.zh-CN.md) · [快速上手](getting-started.md) · [动作、服务与模型接入](actions-services.md) · [API 参考](api.md) · [语法兼容表](../COMPATIBILITY.md)
+[项目主页](../README.zh-CN.md) · [快速上手](getting-started.md) · [UI 预设](presets.md) · [Markdown 与方言](markdown.md) · [动作、服务与模型接入](actions-services.md) · [API 参考](api.md) · [语法兼容表](../COMPATIBILITY.md)
 
 `intelligent-md` 支持把大模型生成的交互式文档无缝移植到标准 **MDX（`@mdx-js/mdx` v2/v3：Next.js、Astro、Docusaurus、Fumadocs 等）** 与 **MDC（`@nuxtjs/mdc` / Nuxt Content）** 博客站。根据博客站是否需要保留 `bind` / `action` 交互，提供两条开箱即用的路径：
 
@@ -99,23 +99,20 @@ export default function Page() {
 }
 ```
 
-### 完整保留 `bind`、`action`、服务与套件
+### 使用官方预设一行接入全部组件与原生路由
 
 ```tsx
 // mdx-blog.tsx
 import { createMDXBlog } from '@intelligent-md/react/blog'
-import { functionPlotView, Plot } from '@intelligent-md/function-plot/react'
-import { Card, Slider, Button } from './components/ui'
+import { presetAstra } from '@intelligent-md/preset-astra'
+import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import '@intelligent-md/preset-astra/style.css'
 
 export const mdxBlog = createMDXBlog({
-  components: {
-    Card,
-    Slider,
-    Button: { component: Button, events: { press: 'onClick' } },
-    FunctionPlot: functionPlotView({ Plot, Slider, Button: { component: Button, events: { press: 'onClick' } }, Text: 'span' })
-  },
+  presets: [presetAstra(), presetAstraFunctionPlot()],
   services: { geocode },
-  layouts: true
+  // 仍可通过 components / markdown 叠加自定义组件或覆写原生元素路由
+  components: { Callout: MyCallout }
 })
 
 // pages/blog/[slug].tsx
@@ -141,20 +138,15 @@ export default function BlogPost() {
 ```ts
 // plugins/intelligent-md-blog.ts
 import { createMDCBlog } from '@intelligent-md/vue/blog'
-import { functionPlotView, Plot } from '@intelligent-md/function-plot'
-import Card from '~/components/Card.vue'
-import Slider from '~/components/Slider.vue'
-import Button from '~/components/Button.vue'
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import 'element-plus/dist/index.css'
+import '@intelligent-md/preset-element-plus/style.css'
 
 export const mdcBlog = createMDCBlog({
-  components: {
-    Card,
-    Slider,
-    Button,
-    FunctionPlot: functionPlotView({ Plot, Slider, Button, Text: 'span' })
-  },
+  presets: [presetElementPlus()],
   services: { geocode },
-  layouts: true
+  // 仍可通过 components / markdown 叠加自定义组件或覆写原生元素路由
+  components: { Callout: MyCallout }
 })
 ```
 
@@ -167,28 +159,9 @@ export const mdcBlog = createMDCBlog({
 
 ## 6. 原生 Markdown 写法直通已绑定组件（表格 / 图片 / 分割线）
 
-为了让大模型直接输出 100% 可移植的原生 Markdown（`---`、`![alt](url)`、`<img src="..." width="480" />`、GFM 表格、`[link](url)`、`> quote`、代码块），而渲染端仍使用宿主自己的 UI 组件库（如 `ElDivider`、`ElImage`、`ElTable`、`RekaSeparator`、`Separator` 等），可以通过 `markdown` 路由表将原生 Markdown 元素绑定到已注册组件或直接组件：
-
-```ts
-const runtime = createIntelligentMD({
-  components: { ElDivider, ElImage },
-  markdown: {
-    hr: 'ElDivider',                         // `---` 复用已注册 ElDivider（支持 replaceComponents 热换库）
-    img: 'ElImage',                          // `![alt](url)` 与安全 `<img ... />` 复用 ElImage 的 props/encode
-    table: {
-      component: MyDataTable,                // 支持直接接数据驱动表格组件
-      mapProps: ({ headers, rows, records, align }) => ({ columns: headers, data: records, align })
-    },
-    blockquote: MyCallout,
-    a: MyLink,
-    code: MyCodeBlock
-  }
-})
-```
-
-- **安全自动路由**：未传 `markdown` 时，如果宿主在 `components` 中显式覆写了 `Divider`、或注册了带 `src` 的 `Image`、或注册了块级 `Table`（`content: 'blocks'`），对应原生 Markdown 会自动路由到这些组件；可传 `markdown: { hr: false }` 单独关闭。
-- **自动回退**：若 `img` 路由到的已注册组件通过 Schema 限制了白名单（例如 `ElImage` 仅接受本地素材键）或 `encode` 抛错，未命中的普通外链图片会自动平滑回退为原生 `<img>`，不会报错中断正文。
-- **博客端同步生效**：在 `createMDXBlog({ presets, components, markdown })` 中会自动导出 `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`，在 `createMDCBlog({ presets, components, markdown })` 中会自动导出 `ProseHr`/`ProseImg`/`ProseTable`/`ProseThead`/`ProseTbody`/`ProseTr`/`ProseTh`/`ProseTd`/`ProseA`/`ProseBlockquote`，博客原生编译产物也能走同一套复合表格与 UI 预设。
+在博客端传入 `presets` 或自定义 `markdown` 路由表时，`createMDXBlog` 会自动导出 `hr` / `img` / `table` / `thead` / `tbody` / `tr` / `th` / `td` / `a` / `blockquote` 组件映射，`createMDCBlog` 会自动导出对应的 `ProseHr` / `ProseImg` / `ProseTable` / `ProseThead` / `ProseTbody` / `ProseTr` / `ProseTh` / `ProseTd` / `ProseA` / `ProseBlockquote` 组件。
+大模型无需输出特殊 JSX 标签，只要生成标准 Markdown 的 `---`、图片与 GFM 表格，博客原生编译产物就能直接复用与运行时相同的复合表格、分割线和 UI 预设样式，并在未命中白名单时平滑回退到原生标签。
+完整的 `markdown` 路由表配置与自动回退规则见 [Markdown 与方言：原生 Markdown 元素路由](markdown.md#4-原生-markdown-元素路由markdown)。
 
 ```mdx live title="原生 Markdown 路由与可移植组件实时预览"
 ---

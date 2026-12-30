@@ -1,6 +1,6 @@
 # 快速上手
 
-[项目主页](../README.zh-CN.md) · [组件与 UI 库](components.md) · [流式与容错](streaming.md) · [动作、服务与模型接入](actions-services.md) · [官方套件](kits.md) · [API 参考](api.md)
+[项目主页](../README.zh-CN.md) · [UI 预设](presets.md) · [组件与 UI 库](components.md) · [Markdown 方言](markdown.md) · [流式与容错](streaming.md) · [动作、服务与模型接入](actions-services.md) · [函数图套件](function-plot.md) · [地图套件](map.md) · [API 参考](api.md)
 
 `intelligent-md` 将流式生成的 Markdown 与声明式组件（MDX / MDC 子集）安全地解析、校验并渲染为可交互的 **Vue 3** 或 **React 18 / 19** 页面。
 
@@ -15,61 +15,40 @@
 | `@intelligent-md/core` | `packages/core` | 契约类型、语义树、诊断类型与 JSON Schema 校验 | 无框架、无 DOM 依赖 |
 | `@intelligent-md/parser` | `packages/parser` | Markdown / MDX / MDC 增量解析器、流式预览与容错恢复 | `core`、`mdast-util-from-markdown` |
 | `@intelligent-md/runtime` | `packages/runtime` | 组件注册、会话管理、共享状态、动作路由、服务调度与 Prompt 导出 | `core`、`parser` |
+| `@intelligent-md/compiler` | `packages/compiler` | 编译期契约自动提取与 Vite 插件（`@intelligent-md/compiler/vite`） | `core`、`runtime`、`typescript` |
 | `@intelligent-md/vue` | `packages/vue` | Vue 3 渲染器、内置布局、KaTeX 公式、错误隔离与 Hooks | `core`、`runtime`、`vue >= 3.5` |
 | `@intelligent-md/react` | `packages/react` | React 18/19 渲染器、内置布局、KaTeX 公式、错误隔离与 Hooks | `core`、`runtime`、`react >= 18.3` |
-| `@intelligent-md/map` | `kits/map` | 可选地图套件（契约、Vue / React 视图、[Google、Mapbox、OSM、高德与 Apple 地图适配](kits.md#接入第三方地图)） | `core`（peer 可选 `vue` / `react` / `leaflet`） |
+| `@intelligent-md/preset-astra` / `@intelligent-md/preset-element-plus` / `@intelligent-md/preset-reka` | `presets/*` | 官方 UI 预设（一键接入 AstraFoundry / Element Plus / Reka UI 契约、骨架与样式） | `core`、`runtime`、对应框架与 UI 库 |
+| `@intelligent-md/map` | `kits/map` | 可选地图套件（契约、Vue / React 视图、[Google、Mapbox、OSM、高德与 Apple 地图适配](map.md#接入第三方地图)） | `core`（peer 可选 `vue` / `react` / `leaflet`） |
 | `@intelligent-md/function-plot` | `kits/function-plot` | 可选通用函数图套件（安全表达式引擎、采样与纯 SVG 交互画布） | `core`（peer 可选 `vue` / `react`） |
 
 > [!NOTE]
 > 当前仓库为私有 pnpm 工作区，各包入口直接指向 TypeScript 源文件（`packages/react` 与 `packages/vue` 均不依赖 JSX 预编译即可在 Node 22+ 与 Vite 中直接加载）。
 
 最小依赖组合：
-- **Vue 3 应用**：`@intelligent-md/runtime` + `@intelligent-md/vue`
-- **React 18 / 19 应用**：`@intelligent-md/runtime` + `@intelligent-md/react`
+- **Vue 3 应用**：`@intelligent-md/runtime` + `@intelligent-md/vue`（推荐搭配 `@intelligent-md/preset-element-plus` 或 `@intelligent-md/preset-reka`）
+- **React 18 / 19 应用**：`@intelligent-md/runtime` + `@intelligent-md/react`（推荐搭配 `@intelligent-md/preset-astra`）
 - **服务端 / 无界面校验与 Prompt 导出**：`@intelligent-md/runtime`（或仅 `@intelligent-md/core` + `@intelligent-md/parser`）
 
 ---
 
 ## 2. Vue 3 快速接入
 
+### 推荐：使用官方 UI 预设（`presetElementPlus`）
+
 ```ts
 import { createApp, defineComponent, h, onBeforeUnmount } from 'vue'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/vue'
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import 'element-plus/dist/index.css'
 import '@intelligent-md/vue/math.css'
+import '@intelligent-md/preset-element-plus/style.css'
 
-// 1. 准备任意 Vue 组件（也可直接映射 Element Plus / Reka UI 等第三方组件）
-const AppSlider = defineComponent({
-  props: { value: Number, label: String, min: Number, max: Number, step: Number },
-  emits: ['change'],
-  setup(props, { emit }) {
-    return () => h('label', [
-      props.label,
-      h('input', {
-        type: 'range',
-        value: props.value,
-        min: props.min,
-        max: props.max,
-        step: props.step,
-        onInput: (e: Event) => emit('change', (e.target as HTMLInputElement).valueAsNumber)
-      })
-    ])
-  }
-})
-
-// 2. 创建运行时（应用级单例或按页面配置）
 const runtime = createIntelligentMD({
-  components: {
-    Card: 'section',
-    Button: { component: 'button', events: { press: 'click' } },
-    Slider: AppSlider
-  },
-  onDiagnostic: ({ kind, diagnostic }) => {
-    console.debug('[imd]', kind, diagnostic.code, diagnostic.message)
-  }
+  presets: [presetElementPlus()]
 })
 
-// 3. 在组件内打开会话并交给 <IntelligentMarkdown>
 const App = defineComponent({
   setup() {
     const session = runtime.open({
@@ -77,11 +56,8 @@ const App = defineComponent({
       format: 'mdx',
       initialState: { zoom: 8 }
     })
-
-    session.append('## 杭州一日游\n\n')
-    session.append('<Slider label="缩放" bind="zoom" max={18} />')
+    session.append('## 杭州一日游\n\n<Slider label="缩放" bind="zoom" max={18} />')
     session.finish()
-
     onBeforeUnmount(() => session.dispose())
     return () => h(IntelligentMarkdown, { session })
   }
@@ -90,53 +66,49 @@ const App = defineComponent({
 createApp(App).mount('#app')
 ```
 
+### 注册裸自定义组件
+
+如需从零接入自有组件，可直接向 `components` 传入原生标签或 Vue 组件（完整契约配置见 [组件与 UI 库](components.md)）：
+
+```ts
+const AppSlider = defineComponent({
+  props: { value: Number, label: String, min: Number, max: Number, step: Number },
+  emits: ['change'],
+  setup(props, { emit }) {
+    return () => h('input', {
+      type: 'range', 'aria-label': props.label, value: props.value,
+      min: props.min, max: props.max, step: props.step,
+      onInput: (e: Event) => emit('change', (e.target as HTMLInputElement).valueAsNumber)
+    })
+  }
+})
+
+const runtime = createIntelligentMD({
+  components: {
+    Card: 'section',
+    Button: { component: 'button', events: { press: 'click' } },
+    Slider: AppSlider
+  }
+})
+```
+
 ---
 
 ## 3. React 18 / 19 快速接入
+
+### 推荐：使用官方 UI 预设（`presetAstra`）
 
 ```tsx
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createIntelligentMD, type Session } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/react'
+import { presetAstra } from '@intelligent-md/preset-astra'
 import '@intelligent-md/react/math.css'
-
-function AppSlider({
-  value = 0,
-  label,
-  min = 0,
-  max = 100,
-  step = 1,
-  onChange
-}: {
-  value?: number
-  label?: string
-  min?: number
-  max?: number
-  step?: number
-  onChange?: (next: number) => void
-}) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input
-        type="range"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={e => onChange?.(e.currentTarget.valueAsNumber)}
-      />
-    </label>
-  )
-}
+import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
-  components: {
-    Card: 'section',
-    Button: { component: 'button', events: { press: 'onClick' } },
-    Slider: AppSlider
-  }
+  presets: [presetAstra()]
 })
 
 function Reader({ source }: { source: string }) {
@@ -162,6 +134,27 @@ createRoot(document.getElementById('root')!).render(
     <Reader source={'## 杭州一日游\n\n<Slider label="缩放" bind="zoom" max={18} />'} />
   </StrictMode>
 )
+```
+
+### 注册裸自定义组件
+
+同样支持只注册自定义组件或与预设混用：
+
+```tsx
+function AppSlider({ value = 0, label, min = 0, max = 100, step = 1, onChange }: {
+  value?: number; label?: string; min?: number; max?: number; step?: number; onChange?: (n: number) => void
+}) {
+  return <input type="range" aria-label={label} value={value} min={min} max={max} step={step}
+    onChange={e => onChange?.(e.currentTarget.valueAsNumber)} />
+}
+
+const runtime = createIntelligentMD({
+  components: {
+    Card: 'section',
+    Button: { component: 'button', events: { press: 'onClick' } },
+    Slider: AppSlider
+  }
+})
 ```
 
 > [!TIP] React `<StrictMode>` 与 Vite 提示
@@ -195,6 +188,8 @@ createRoot(document.getElementById('root')!).render(
 :::
 ::
 ```
+
+> 文档沙盒为了演示状态联动，额外注册了支持数值 `target` 与 `bind` 的定制 `Button`；官方预设中的默认 `Button` 则触发 `press` 事件用于 `action` 动作路由。
 
 关键差异速查：
 - **标签名**：MDX 使用大写驼峰（如 `<Card>`，内置布局也接受 `<stack>` 等小写别名）；MDC 使用短横线（如 `::card`），每深入一层嵌套增加一个冒号（`::` → `:::` → `::::`）。

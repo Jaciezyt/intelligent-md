@@ -1,6 +1,6 @@
 # Seamless Blog Portability Guide (MDX / MDC)
 
-[Home](../../README.md) · [Getting Started](getting-started.md) · [Actions, Services & Model Integration](actions-services.md) · [API Reference](api.md) · [Syntax Compatibility](COMPATIBILITY.md)
+[Home](../../README.md) · [Getting Started](getting-started.md) · [UI Presets](presets.md) · [Markdown & Dialects](markdown.md) · [Actions, Services & Model Integration](actions-services.md) · [API Reference](api.md) · [Syntax Compatibility](COMPATIBILITY.md)
 
 `intelligent-md` lets you seamlessly port LLM-generated interactive documents to standard **MDX (`@mdx-js/mdx` v2/v3: Next.js, Astro, Docusaurus, Fumadocs, etc.)** and **MDC (`@nuxtjs/mdc` / Nuxt Content)** blog sites. Depending on whether your blog needs to preserve `bind` / `action` interactivity, two out-of-the-box paths are available:
 
@@ -99,23 +99,20 @@ export default function Page() {
 }
 ```
 
-### Full Preservation of `bind`, `action`, Services, and Kits
+### Full Interactive Suite via Official Presets
 
 ```tsx
 // mdx-blog.tsx
 import { createMDXBlog } from '@intelligent-md/react/blog'
-import { functionPlotView, Plot } from '@intelligent-md/function-plot/react'
-import { Card, Slider, Button } from './components/ui'
+import { presetAstra } from '@intelligent-md/preset-astra'
+import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import '@intelligent-md/preset-astra/style.css'
 
 export const mdxBlog = createMDXBlog({
-  components: {
-    Card,
-    Slider,
-    Button: { component: Button, events: { press: 'onClick' } },
-    FunctionPlot: functionPlotView({ Plot, Slider, Button: { component: Button, events: { press: 'onClick' } }, Text: 'span' })
-  },
+  presets: [presetAstra(), presetAstraFunctionPlot()],
   services: { geocode },
-  layouts: true
+  // Custom components and markdown route overrides still work on top of presets
+  components: { Callout: MyCallout }
 })
 
 // pages/blog/[slug].tsx
@@ -141,20 +138,15 @@ export default function BlogPost() {
 ```ts
 // plugins/intelligent-md-blog.ts
 import { createMDCBlog } from '@intelligent-md/vue/blog'
-import { functionPlotView, Plot } from '@intelligent-md/function-plot'
-import Card from '~/components/Card.vue'
-import Slider from '~/components/Slider.vue'
-import Button from '~/components/Button.vue'
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import 'element-plus/dist/index.css'
+import '@intelligent-md/preset-element-plus/style.css'
 
 export const mdcBlog = createMDCBlog({
-  components: {
-    Card,
-    Slider,
-    Button,
-    FunctionPlot: functionPlotView({ Plot, Slider, Button, Text: 'span' })
-  },
+  presets: [presetElementPlus()],
   services: { geocode },
-  layouts: true
+  // Custom components and markdown route overrides still work on top of presets
+  components: { Callout: MyCallout }
 })
 ```
 
@@ -167,28 +159,9 @@ Registration and usage:
 
 ## 6. Routing Native Markdown Syntax to Bound Components (Tables / Images / Dividers)
 
-To let LLMs output 100% portable native Markdown (`---`, `![alt](url)`, `<img src="..." width="480" />`, GFM tables, `[link](url)`, `> quote`, code blocks) while still rendering with your host's own UI component library (such as `ElDivider`, `ElImage`, `ElTable`, `RekaSeparator`, `Separator`, etc.), use the `markdown` routing table to bind native Markdown elements to registered or direct components:
-
-```ts
-const runtime = createIntelligentMD({
-  components: { ElDivider, ElImage },
-  markdown: {
-    hr: 'ElDivider',                         // `---` reuses the registered ElDivider (supports hot-swapping via replaceComponents)
-    img: 'ElImage',                          // `![alt](url)` and safe `<img ... />` reuse ElImage's props/encode
-    table: {
-      component: MyDataTable,                // Supports connecting data-driven table components directly
-      mapProps: ({ headers, rows, records, align }) => ({ columns: headers, data: records, align })
-    },
-    blockquote: MyCallout,
-    a: MyLink,
-    code: MyCodeBlock
-  }
-})
-```
-
-- **Safe Auto-Routing**: When `markdown` is omitted, if the host explicitly overrides `Divider`, registers an `Image` with a `src` prop, or registers a block-level `Table` (`content: 'blocks'`), the corresponding native Markdown automatically routes to those components; pass `markdown: { hr: false }` to disable individually.
-- **Automatic Fallback**: If the registered component routed from `img` enforces a schema allowlist (for example, `ElImage` accepting only local asset keys) or `encode` throws, unmatched external image URLs gracefully fall back to a native `<img>` without throwing or interrupting prose.
-- **Synced to Blog Adapters**: `createMDXBlog({ presets, components, markdown })` automatically exports `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`, and `createMDCBlog({ presets, components, markdown })` automatically exports `ProseHr`/`ProseImg`/`ProseTable`/`ProseThead`/`ProseTbody`/`ProseTr`/`ProseTh`/`ProseTd`/`ProseA`/`ProseBlockquote`, so statically compiled blog output uses the exact same composite tables and UI presets.
+When `presets` or custom `markdown` routes are passed to a blog adapter, `createMDXBlog` automatically exports `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`, while `createMDCBlog` automatically exports their `ProseHr`/`ProseImg`/`ProseTable`/`ProseThead`/`ProseTbody`/`ProseTr`/`ProseTh`/`ProseTd`/`ProseA`/`ProseBlockquote` equivalents.
+This lets LLMs emit plain `---`, images, and GFM tables while statically compiled blog output renders with the exact same composite tables, dividers, and UI presets—falling back cleanly to native HTML tags when an allowlist misses.
+See [Markdown & Dialects: Native Markdown Element Routing](markdown.md#4-native-markdown-element-routing-markdown) for full `markdown` routing options and fallback rules.
 
 ```mdx live title="Native Markdown Routing & Portable Components"
 ---

@@ -5,16 +5,20 @@ import actionsServicesZh from '../../docs/actions-services.md?raw'
 import apiZh from '../../docs/api.md?raw'
 import blogPortabilityZh from '../../docs/blog-portability.md?raw'
 import chatZh from '../../docs/chat.md?raw'
+import compilerZh from '../../docs/compiler.md?raw'
 import componentsZh from '../../docs/components.md?raw'
 import actionsServicesEn from '../../docs/en/actions-services.md?raw'
 import apiEn from '../../docs/en/api.md?raw'
 import blogPortabilityEn from '../../docs/en/blog-portability.md?raw'
 import chatEn from '../../docs/en/chat.md?raw'
 import compatibilityEn from '../../docs/en/COMPATIBILITY.md?raw'
+import compilerEn from '../../docs/en/compiler.md?raw'
 import componentsEn from '../../docs/en/components.md?raw'
 import examplesReadmeEn from '../../docs/en/examples/README.md?raw'
+import functionPlotEn from '../../docs/en/function-plot.md?raw'
 import gettingStartedEn from '../../docs/en/getting-started.md?raw'
-import kitsEn from '../../docs/en/kits.md?raw'
+import mapEn from '../../docs/en/map.md?raw'
+import markdownEn from '../../docs/en/markdown.md?raw'
 import presetsEn from '../../docs/en/presets.md?raw'
 import streamingEn from '../../docs/en/streaming.md?raw'
 import examplesReadmeZh from '../../docs/examples/README.md?raw'
@@ -25,8 +29,10 @@ import layoutMdcSource from '../../docs/examples/layout.mdc?raw'
 import layoutMdxSource from '../../docs/examples/layout.mdx?raw'
 import meanValueMdxSource from '../../docs/examples/mean-value.mdx?raw'
 import recoveryJsonSource from '../../docs/examples/recovery.json?raw'
+import functionPlotZh from '../../docs/function-plot.md?raw'
 import gettingStartedZh from '../../docs/getting-started.md?raw'
-import kitsZh from '../../docs/kits.md?raw'
+import mapZh from '../../docs/map.md?raw'
+import markdownZh from '../../docs/markdown.md?raw'
 import presetsZh from '../../docs/presets.md?raw'
 import streamingZh from '../../docs/streaming.md?raw'
 import type { Locale } from '../shared/i18n.ts'
@@ -37,11 +43,13 @@ export const docGroupsByLocale: Record<Locale, ReadonlyArray<{ id: DocGroupId; l
   zh: [
     { id: 'start', label: '入门与总览' },
     { id: 'guides', label: '核心指南' },
+    { id: 'kits', label: '官方套件' },
     { id: 'reference', label: '参考与样例' }
   ],
   en: [
     { id: 'start', label: 'Getting Started' },
     { id: 'guides', label: 'Core Guides' },
+    { id: 'kits', label: 'Official Kits' },
     { id: 'reference', label: 'Reference & Samples' }
   ]
 }
@@ -54,7 +62,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: '快速上手',
       shortTitle: '快速上手',
       path: 'docs/getting-started.md',
-      description: '包架构、Vue 3 / React 18+ 接入、MDX / MDC 切换、流式会话与数学公式',
+      description: '包架构、Presets 与自定义组件接入、MDX / MDC 双格式、流式会话与数学公式',
       source: gettingStartedZh,
       related: [
         { label: 'AstraFoundry (React)', href: demoHref('astra') },
@@ -68,7 +76,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: '项目总览',
       shortTitle: '项目总览 (README)',
       path: 'README.zh-CN.md',
-      description: '核心定位、文档导航、本地演示入口、最小接入代码与仓库目录',
+      description: '核心定位、文档导航、本地演示入口、Presets 最小接入与部署说明',
       source: readmeZh,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },
@@ -81,7 +89,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Playground 与对话联调',
       shortTitle: 'Playground 与对话',
       path: 'docs/chat.md',
-      description: '本地模拟对话、本机代理与浏览器 BYOK 配置、三大 UI 库演示说明',
+      description: '本地模拟对话、本机代理与浏览器 BYOK 配置、三套官方预设 Playground 说明',
       source: chatZh,
       related: [
         { label: 'AstraFoundry 对话', href: demoHref('astra', { chat: true }) },
@@ -90,16 +98,52 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       ]
     },
     {
+      id: 'presets',
+      group: 'guides',
+      title: 'UI 预设指南（Presets）',
+      shortTitle: 'UI 预设指南',
+      path: 'docs/presets.md',
+      description: 'definePreset / presets 组合机制、dialects 选项与三大官方预设',
+      source: presetsZh,
+      related: [
+        { label: 'AstraFoundry Demo', href: demoHref('astra') },
+        { label: 'Element Plus Demo', href: demoHref('element') },
+        { label: 'Reka UI Demo', href: demoHref('reka') }
+      ]
+    },
+    {
       id: 'components',
       group: 'guides',
       title: '组件注册与 UI 库适配',
       shortTitle: '组件与 UI 库适配',
       path: 'docs/components.md',
-      description: 'ComponentContract、Shape 校验、编译器提取、第三方库映射、内置布局与热换库',
+      description: 'ComponentContract、Shape 校验、第三方库映射、useComponents、热换库与降级文案',
       source: componentsZh,
       related: [
         { label: 'Reka UI 热换库示例', href: demoHref('reka') },
         { label: 'Element Plus 注册示例', href: demoHref('element') }
+      ]
+    },
+    {
+      id: 'compiler',
+      group: 'guides',
+      title: '编译期契约提取（Compiler）',
+      shortTitle: '编译期契约提取',
+      path: 'docs/compiler.md',
+      description: '@intelligent-md/compiler Vite 插件、Vue / React 提取规则与 @imd-* JSDoc 注解',
+      source: compilerZh
+    },
+    {
+      id: 'markdown',
+      group: 'guides',
+      title: '内置布局、Markdown 方言与元素路由',
+      shortTitle: '布局、方言与路由',
+      path: 'docs/markdown.md',
+      description: '内置响应式 layouts、可选 dialects 方言开关、图片策略与 14 个原生 markdown 元素路由',
+      source: markdownZh,
+      related: [
+        { label: 'Reka UI 内置布局', href: demoHref('reka', { example: 'layout' }) },
+        { label: 'AstraFoundry 博客路由', href: demoHref('astra', { example: 'blog' }) }
       ]
     },
     {
@@ -134,7 +178,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: '博客站无缝移植（MDX / MDC）',
       shortTitle: '博客站无缝移植',
       path: 'docs/blog-portability.md',
-      description: '标准 MDX v2/v3 与 @nuxtjs/mdc 导出、状态固化、原生 Markdown 路由与博客适配层',
+      description: '标准 MDX v2/v3 与 @nuxtjs/mdc 导出、状态固化与基于预设的 React / Vue 博客适配层',
       source: blogPortabilityZh,
       related: [
         { label: 'AstraFoundry 博客移植', href: demoHref('astra', { example: 'blog' }) },
@@ -142,30 +186,29 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       ]
     },
     {
-      id: 'kits',
-      group: 'guides',
-      title: '官方套件指南',
-      shortTitle: '官方套件指南',
-      path: 'docs/kits.md',
-      description: '@intelligent-md/function-plot 函数图与 @intelligent-md/map 地图套件接入',
-      source: kitsZh,
+      id: 'function-plot',
+      group: 'kits',
+      title: '函数图套件（@intelligent-md/function-plot）',
+      shortTitle: '函数图套件',
+      path: 'docs/function-plot.md',
+      description: '参数化交互函数图预设与 React / Vue 接入、安全表达式语法与 SVG 主题变量',
+      source: functionPlotZh,
       related: [
-        { label: 'AstraFoundry 函数图', href: demoHref('astra', { example: 'quadratic' }) },
-        { label: 'Reka UI 地图示例', href: demoHref('reka', { example: 'map' }) }
+        { label: 'AstraFoundry 二次函数', href: demoHref('astra', { example: 'quadratic' }) },
+        { label: 'Reka UI 函数对比', href: demoHref('reka', { example: 'functions' }) }
       ]
     },
     {
-      id: 'presets',
-      group: 'guides',
-      title: 'UI 预设指南（Presets）',
-      shortTitle: 'UI 预设指南',
-      path: 'docs/presets.md',
-      description: 'definePreset / presets 组合机制与 AstraFoundry、Element Plus、Reka UI 官方预设',
-      source: presetsZh,
+      id: 'map',
+      group: 'kits',
+      title: '地图套件（@intelligent-md/map）',
+      shortTitle: '地图套件',
+      path: 'docs/map.md',
+      description: '声明式 POI 标记与路线绘制、OSM / Google / Mapbox / 高德 / Apple 适配器与自定义 MapAdapter',
+      source: mapZh,
       related: [
-        { label: 'AstraFoundry Demo', href: demoHref('astra') },
-        { label: 'Element Plus Demo', href: demoHref('element') },
-        { label: 'Reka UI Demo', href: demoHref('reka') }
+        { label: 'Reka UI 地图示例', href: demoHref('reka', { example: 'map' }) },
+        { label: 'Element Plus 杭州行程', href: demoHref('element', { example: 'tour' }) }
       ]
     },
     {
@@ -174,7 +217,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'API 参考',
       shortTitle: 'API 参考',
       path: 'docs/api.md',
-      description: 'runtime、react、vue、parser、compiler 与 core 全部公开接口与类型签名',
+      description: 'runtime、presets、dialects、react/blog、vue/blog、parser、compiler 与 core 完整公开签名',
       source: apiZh
     },
     {
@@ -183,7 +226,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: '语法兼容表',
       shortTitle: '语法兼容表',
       path: 'COMPATIBILITY.md',
-      description: 'MDX / MDC 声明式子集输入约定、解析与流式额度及容错降级边界',
+      description: 'MDX / MDC 输入约定、可选方言、14 元素路由、解析额度与容错降级边界',
       source: compatibilityZh
     },
     {
@@ -207,7 +250,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Getting Started',
       shortTitle: 'Getting Started',
       path: 'docs/en/getting-started.md',
-      description: 'Package architecture, Vue 3 / React 18+ setup, MDX / MDC switching, streaming sessions, and math',
+      description: 'Package architecture, Preset-first & custom setup, MDX / MDC switching, streaming sessions, and math',
       source: gettingStartedEn,
       related: [
         { label: 'AstraFoundry (React)', href: demoHref('astra') },
@@ -221,7 +264,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Overview',
       shortTitle: 'Overview (README)',
       path: 'README.md',
-      description: 'Core architecture, doc map, local playgrounds, minimal integration, and repository layout',
+      description: 'Core overview, doc map, local playgrounds, preset quick start, and Cloudflare deployment',
       source: readmeEn,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },
@@ -234,7 +277,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Playground & Chat',
       shortTitle: 'Playground & Chat',
       path: 'docs/en/chat.md',
-      description: 'Local mock chat, local proxy & browser BYOK setup, and the 3 UI library playgrounds',
+      description: 'Local mock chat, local proxy & browser BYOK setup, and all 3 official preset playgrounds',
       source: chatEn,
       related: [
         { label: 'AstraFoundry Chat', href: demoHref('astra', { chat: true }) },
@@ -243,16 +286,52 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       ]
     },
     {
+      id: 'presets',
+      group: 'guides',
+      title: 'UI Presets',
+      shortTitle: 'UI Presets',
+      path: 'docs/en/presets.md',
+      description: 'definePreset / presets composition, dialects option, and official AstraFoundry, Element Plus, and Reka UI presets',
+      source: presetsEn,
+      related: [
+        { label: 'AstraFoundry Demo', href: demoHref('astra') },
+        { label: 'Element Plus Demo', href: demoHref('element') },
+        { label: 'Reka UI Demo', href: demoHref('reka') }
+      ]
+    },
+    {
       id: 'components',
       group: 'guides',
       title: 'Components & UI Libraries',
       shortTitle: 'Components & UI Libraries',
       path: 'docs/en/components.md',
-      description: 'ComponentContract, Shape validation, compiler extraction, UI library mapping, layouts, and hot-swap',
+      description: 'ComponentContract, Shape validation, third-party UI library mapping, useComponents, hot-swap, and fallbacks',
       source: componentsEn,
       related: [
         { label: 'Reka UI Hot-Swap Demo', href: demoHref('reka') },
         { label: 'Element Plus Registration', href: demoHref('element') }
+      ]
+    },
+    {
+      id: 'compiler',
+      group: 'guides',
+      title: 'Compile-Time Contracts (Compiler)',
+      shortTitle: 'Compiler Extraction',
+      path: 'docs/en/compiler.md',
+      description: '@intelligent-md/compiler Vite plugin, Vue / React extraction rules, and @imd-* JSDoc annotations',
+      source: compilerEn
+    },
+    {
+      id: 'markdown',
+      group: 'guides',
+      title: 'Layouts, Dialects & Markdown Routing',
+      shortTitle: 'Layouts, Dialects & Routing',
+      path: 'docs/en/markdown.md',
+      description: 'Built-in responsive layouts, opt-in dialects switch, image policy, and 14 native Markdown element routes',
+      source: markdownEn,
+      related: [
+        { label: 'Reka UI Built-in Layouts', href: demoHref('reka', { example: 'layout' }) },
+        { label: 'AstraFoundry Blog Routing', href: demoHref('astra', { example: 'blog' }) }
       ]
     },
     {
@@ -287,7 +366,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Blog Portability (MDX / MDC)',
       shortTitle: 'Blog Portability',
       path: 'docs/en/blog-portability.md',
-      description: 'Standard MDX v2/v3 & @nuxtjs/mdc export, frozen state, native Markdown routing, and blog adapters',
+      description: 'Standard MDX v2/v3 & @nuxtjs/mdc export, frozen state, and preset-powered React / Vue blog adapters',
       source: blogPortabilityEn,
       related: [
         { label: 'AstraFoundry Blog Export', href: demoHref('astra', { example: 'blog' }) },
@@ -295,30 +374,29 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       ]
     },
     {
-      id: 'kits',
-      group: 'guides',
-      title: 'Official Kits',
-      shortTitle: 'Official Kits',
-      path: 'docs/en/kits.md',
-      description: '@intelligent-md/function-plot and @intelligent-md/map kit integration guides',
-      source: kitsEn,
+      id: 'function-plot',
+      group: 'kits',
+      title: 'Function Plot Kit',
+      shortTitle: 'Function Plot Kit',
+      path: 'docs/en/function-plot.md',
+      description: 'Parametric interactive plots via preset or React / Vue adapters, safe expression syntax, and CSS theme variables',
+      source: functionPlotEn,
       related: [
-        { label: 'AstraFoundry Function Plot', href: demoHref('astra', { example: 'quadratic' }) },
-        { label: 'Reka UI Map Demo', href: demoHref('reka', { example: 'map' }) }
+        { label: 'AstraFoundry Quadratic Plot', href: demoHref('astra', { example: 'quadratic' }) },
+        { label: 'Reka UI Function Comparison', href: demoHref('reka', { example: 'functions' }) }
       ]
     },
     {
-      id: 'presets',
-      group: 'guides',
-      title: 'UI Presets',
-      shortTitle: 'UI Presets',
-      path: 'docs/en/presets.md',
-      description: 'definePreset / presets composition and official AstraFoundry, Element Plus, and Reka UI presets',
-      source: presetsEn,
+      id: 'map',
+      group: 'kits',
+      title: 'Map Kit',
+      shortTitle: 'Map Kit',
+      path: 'docs/en/map.md',
+      description: 'Declarative POI markers & routes, OSM / Google / Mapbox / AMap / Apple Maps providers, and custom MapAdapter',
+      source: mapEn,
       related: [
-        { label: 'AstraFoundry Demo', href: demoHref('astra') },
-        { label: 'Element Plus Demo', href: demoHref('element') },
-        { label: 'Reka UI Demo', href: demoHref('reka') }
+        { label: 'Reka UI Map Demo', href: demoHref('reka', { example: 'map' }) },
+        { label: 'Element Plus Hangzhou Tour', href: demoHref('element', { example: 'tour' }) }
       ]
     },
     {
@@ -327,7 +405,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'API Reference',
       shortTitle: 'API Reference',
       path: 'docs/en/api.md',
-      description: 'Public APIs and TypeScript signatures across runtime, react, vue, parser, compiler, and core',
+      description: 'Complete public signatures across runtime, presets, dialects, react/blog, vue/blog, parser, compiler, and core',
       source: apiEn
     },
     {
@@ -336,7 +414,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Compatibility Matrix',
       shortTitle: 'Compatibility Matrix',
       path: 'docs/en/COMPATIBILITY.md',
-      description: 'Declarative MDX / MDC subset input rules, streaming limits, and degradation guarantees',
+      description: 'Declarative MDX / MDC input conventions, opt-in dialects, 14 element routes, limits, and degradation rules',
       source: compatibilityEn
     },
     {

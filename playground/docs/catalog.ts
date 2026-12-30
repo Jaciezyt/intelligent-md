@@ -5,7 +5,7 @@ import { docGroupsByLocale, docPagesByLocale, exampleFiles } from './catalog-dat
 
 export { exampleFiles } from './catalog-data.ts'
 
-export type DocGroupId = 'start' | 'guides' | 'reference'
+export type DocGroupId = 'start' | 'guides' | 'kits' | 'reference'
 export type RelatedDemo = { label: string; href: string }
 export type ExampleFile = { path: string; name: string; lang: string; content: string }
 export type DocHeading = { id: string; depth: number; text: string }

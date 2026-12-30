@@ -1,6 +1,6 @@
 # 共享状态、实例动作、外部服务与大模型集成
 
-[快速上手](getting-started.md) · [组件与 UI 库](components.md) · [流式与容错](streaming.md) · [官方套件](kits.md) · [API 参考](api.md)
+[快速上手](getting-started.md) · [组件与 UI 库](components.md) · [流式与容错](streaming.md) · [FunctionPlot 套件](function-plot.md) · [Map 套件](map.md) · [API 参考](api.md)
 
 ---
 
@@ -19,9 +19,15 @@
 </Card>
 ```
 
+注：上方示例中的 `<Button bind="reading" target={...}>` 使用了文档沙箱自定义的数值目标 `Button` 注册（标准 `Button` 仅声明 `press` 事件以配合 `action`）。
+
 工作机制：
 - **初始值来源**：若 `runtime.open({ initialState })` 已经包含该键，所有绑定组件读取 `initialState`；否则第一个确认挂载的绑定组件把自身属性或默认值写入会话状态。
-- **约束校验**：写入前运行时会校验**所有**绑定同一键的可用组件是否都能接受新值（例如 `Slider` 的 `min`、`max`、`step` 与类型约束），不合法的值会被拒绝并报告 `INVALID_EVENT`。
+- **约束校验与数值容错（`bindingFallback`）**：写入前运行时会校验**所有**绑定同一键的可用组件是否都能接受新值（例如 `Slider`、`NumberField` 的 `min`、`max`、`step` 与类型约束）。当多个数值控件共用 `bind` 但步长/范围不同（例如 `Slider` 默认 `step=1` 与 `NumberField` 的 `step=5`），或手动输入偏移步长值时，可通过 `createIntelligentMD({ bindingFallback })` / `runtime.open({ bindingFallback })` / `createBlogStore({ bindingFallback })` 控制回退策略：
+  - `'snap'`（默认）：自动求同 `bind` 活跃数值控件的 `min`/`max`/`step` 交集并对齐投影属性（拖滑块与键盘方向键均按交集步长平滑步进）；写入落在自身值域内但偏移步长或超出对端范围的数值时，自动就近吸附/夹紧到合法值，不报 `INVALID_EVENT`。
+  - `'keep'`：不改写控件投影属性，偏移步长或对端范围冲突的写入静默保留上次合法值，不报 `INVALID_EVENT`。
+  - `'strict'`：严格校验，任何不符合任意绑定控件步长或范围的写入一律拒绝并报告 `INVALID_EVENT`。
+  - 无论何种模式，类型非法（如 `NaN`、字符串）、超出触发控件自身 `[min, max]` 或违反 `integer` 契约的写入仍始终拒绝并报告 `INVALID_EVENT`。
 - **宿主读写**：宿主可随时通过 `session.getSnapshot().state` 读取当前值，或调用 `session.setState('reading', 80)` 从外部更新状态。
 
 ---

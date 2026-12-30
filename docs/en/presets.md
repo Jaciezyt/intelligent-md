@@ -1,6 +1,6 @@
 # UI Presets Guide (Presets)
 
-[Getting Started](getting-started.md) · [Components & UI Libraries](components.md) · [Seamless Blog Portability](blog-portability.md) · [Official Kits](kits.md) · [API Reference](api.md)
+[Getting Started](getting-started.md) · [Components & UI Libraries](components.md) · [Layouts & Markdown](markdown.md) · [Seamless Blog Portability](blog-portability.md) · [Function Plot Kit](function-plot.md) · [Map Kit](map.md) · [API Reference](api.md)
 
 `intelligent-md` provides a composable preset system similar to UnoCSS's `presets: [presetWind4()]`. With a single line of configuration, you can wire up an entire UI component library—including contracts, event mappings, streaming skeletons, native Markdown routing, and private `ui` controls for kits—and override any part on demand with subsequent presets or top-level options.
 
@@ -33,20 +33,23 @@ const runtime = createIntelligentMD({
 
 ### Merging Rules
 - The `presets` array supports conditional entries (`false` / `null` / `undefined` are ignored automatically) and nested sub-presets (`preset.presets`).
-- Entries merge left-to-right, and top-level `components`, `markdown`, `ui`, `services`, and `layouts` always take precedence.
+- Entries merge left-to-right, and top-level `components`, `markdown`, `ui`, `services`, `layouts`, and `dialects` always take precedence.
+- Presets can declare default Markdown dialect extensions via `dialects?: DialectsConfig`, merged sequentially with runtime and session `dialects` (see [Layouts & Markdown](markdown.md#2-markdown-dialects-switch-dialects)).
 - Private `ui` controls provided by presets (consumed by `@intelligent-md/function-plot` / `@intelligent-md/map` via `useComponents()`, never exposed to the model contract) are automatically forwarded to `session.ui` and blog `store.ui`, and can still be overridden locally via `<IntelligentMarkdown ui={...} />`.
 
-### Custom Presets
+### `Preset` Type & Custom Presets
 
 ```ts
-import { definePreset, scopePreset } from '@intelligent-md/runtime'
+import { definePreset, scopePreset, type Preset } from '@intelligent-md/runtime'
 
-export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}) =>
+// Preset fields: name, presets?, components?, markdown?, ui?, services?, layouts?, dialects?
+export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}): Preset =>
   scopePreset({
     name: 'my-company',
     components: { /* ... */ },
     markdown: { hr: 'Divider' },
-    ui: { Text: 'span' }
+    ui: { Text: 'span' },
+    dialects: { githubAlerts: true }
   }, options)
 )
 ```
@@ -74,6 +77,7 @@ All official presets share these common options:
 - `include?: readonly Name[]` / `exclude?: readonly Name[]`: Subsets the components exposed to the model and runtime
 - `markdown?: boolean | MarkdownRoutes`: Disables or overrides native Markdown routing (including `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img`)
 - `layouts?: boolean`: Enables or disables the runtime's built-in responsive layouts
+- `dialects?: DialectsConfig`: Enables or customizes Markdown dialect extensions for the preset (accepted by all three official presets)
 - `labels?: Partial<...>`: Overrides default copy (defaults to English; can be configured for Chinese or other locales)
 
 > [!TIP] One Document Contract Across All Three Official Presets

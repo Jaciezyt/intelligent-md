@@ -1,8 +1,11 @@
 # Component Registration, Contracts & UI Library Integration
 
-[Quick Start](getting-started.md) · [Streaming & Fault Tolerance](streaming.md) · [Actions, Services & LLM Integration](actions-services.md) · [Official Kits](kits.md) · [API Reference](api.md)
+[Quick Start](getting-started.md) · [UI Presets](presets.md) · [Compiler](compiler.md) · [Layouts & Markdown](markdown.md) · [Streaming & Fault Tolerance](streaming.md) · [API Reference](api.md)
 
 `intelligent-md` maps declarative tags in a document to real host components through a `components` registry. Native HTML tags, third-party UI libraries (such as Element Plus, Reka UI, AstraFoundry, Radix, and Ant Design), and custom composite views all integrate through the same contract system.
+
+> [!TIP]
+> Built-in responsive layouts (`layouts`) and native Markdown element routing (`markdown`) are documented in [Built-in Layouts, Markdown Dialects & Element Routing](markdown.md).
 
 ---
 
@@ -29,36 +32,33 @@ Each entry passed to `createIntelligentMD({ components })` can be either:
 
 ```ts
 type Registration = {
-  component: unknown                         // View component, native tag name, or null
+  component: unknown // View component, native tag name, or null
   contract?: Omit<ComponentContract, 'name' | 'actions' | 'services' | 'requires' | 'layout' | 'preview'>
-  props?: Record<string, string>             // Logical prop name -> target component prop name
-  events?: Record<string, string>            // Logical event name -> target component event/callback name
+  props?: Record<string, string>                  // Logical prop name -> target component prop name
+  events?: Record<string, string>                 // Logical event name -> target component event/callback name
   encode?: Record<string, (v: unknown) => unknown> // Logical value -> target component input value
   decode?: Record<string, (v: unknown) => unknown> // Target component event payload -> logical event value
-  preview?: PreviewConfig | false            // Streaming preview policy (defaults to true for components without external side effects)
-  skeleton?: boolean | Component             // Pending placeholder skeleton (false disables renderer-level default skeleton)
+  preview?: PreviewConfig | false                 // Streaming preview policy (defaults to true without external side effects)
+  skeleton?: boolean | Component                  // Pending placeholder skeleton (false disables default skeleton)
   fallback?: string | ((props: Readonly<Record<string, Json>>, content: string) => string)
-  actions?: Record<string, Shape>            // Declares actions and argument schemas accepted by the instance
-  services?: readonly string[]               // Declares service names the component is allowed to call
-  requires?: {                               // Declares service permissions required by props or actions
-    props?: Record<string, readonly string[]>
-    actions?: Record<string, readonly string[]>
-  }
+  actions?: Record<string, Shape>                 // Actions and argument schemas accepted by the instance
+  services?: readonly string[]                    // Service names the component may call
+  requires?: { props?: Record<string, readonly string[]>; actions?: Record<string, readonly string[]> }
 }
 ```
 
 > [!IMPORTANT] Reserved Name Rules
-> `id`, `bind`, `action`, and `args` are reserved by the runtime and cannot be used as field names in `contract.props`. Writing native HTML reserved tag names (such as `<textarea>`) in a document causes the Markdown scanner to treat them as raw HTML; use prefixed component names instead (such as `AstraTextarea` or `ElInput`).
+> `id`, `bind`, `action`, and `args` are reserved by the runtime and cannot be used as field names in `contract.props`. Writing native HTML reserved tag names (such as `<input>`, `<textarea>`, or `<progress>`) in a document causes the Markdown scanner to treat them as raw HTML; use semantic component names instead (such as `TextField` or `ProgressBar`).
 
 ---
 
 ## 3. Defining `contract` and the `Shape` Type System
 
-`contract` is a pure JSON structure that drives parse validation, state boundary checks, and `generatePrompt()` export simultaneously:
+`contract` is a pure JSON structure that drives parse validation, state boundary checks, and `generatePrompt()` export simultaneously. To extract contracts automatically from TypeScript types, enable [Compile-Time Contract Extraction (Compiler)](compiler.md):
 
 ```ts
-const ProgressRegistration: Registration = {
-  component: MyProgress,
+const ProgressBarRegistration: Registration = {
+  component: MyProgressBar,
   contract: {
     content: 'none', // 'none' | 'inline' | 'blocks'
     props: {
@@ -77,7 +77,7 @@ const ProgressRegistration: Registration = {
 | Value | Meaning | Renderer Guarantee |
 | --- | --- | --- |
 | `'none'` | Leaf component; accepts no child content | Passing child content reports `INVALID_CONTENT`; no default slot / `children` is passed |
-| `'inline'` | Single-paragraph inline copy (e.g., buttons, badges, checkboxes, tooltips) | Allows only single-paragraph inline text, emphasis, inline code, inline math, and line breaks; embedded links and nested controls are downgraded to plain text |
+| `'inline'` | Single-paragraph inline copy (e.g., buttons, badges, checkboxes) | Allows only single-paragraph inline text, emphasis, inline code, inline math, and line breaks; embedded links and nested controls are downgraded to plain text |
 | `'blocks'` | Block container (e.g., cards, layouts, accordions) | Recursively renders headings, paragraphs, lists, code blocks, math, and valid child components |
 
 ### Supported `Shape` Types
@@ -96,68 +96,16 @@ All types support the optional common fields `required?: boolean`, `nullable?: b
 
 ---
 
-## 3.5 Compile-Time Contract Generation (`@intelligent-md/compiler`)
-
-If you prefer not to hand-write `contract` for every custom or third-party component, you can enable the compile-time extraction plugin `@intelligent-md/compiler/vite`. During build and dev compilation, the plugin statically scans `createIntelligentMD({ components })` and `replaceComponents(...)`, and for any component **without a `contract` that is not a built-in standard or layout tag**, automatically injects a pure JSON contract derived from its TypeScript types and slot declarations (updating via HMR when component sources change):
-
-```ts
-// vite.config.ts
-import { defineConfig } from 'vite'
-import { intelligentMDContracts } from '@intelligent-md/compiler/vite'
-
-export default defineConfig({
-  plugins: [
-    intelligentMDContracts({
-      onUnavailable: 'warn' // 'warn' | 'error' | 'silent'
-    })
-  ]
-})
-```
-
-Once enabled, you can omit `contract` directly:
-
-```ts
-import { createIntelligentMD } from '@intelligent-md/runtime'
-import MetricCard from './MetricCard.vue'
-import { TagPill } from './TagPill.tsx'
-
-export const runtime = createIntelligentMD({
-  components: { MetricCard, TagPill }
-})
-```
-
-### Supported Extraction Rules
-- **Vue 3 SFCs (`.vue`)**: Supports `defineProps<T>()`, `withDefaults(...)`, destructured defaults, `defineSlots<T>()`, `defineEmits<T>()`, `defineModel<T>()`, `<slot>` scanning in `<template>` inside `<script setup lang="ts">`, as well as `defineComponent(...)` in `<script lang="ts">`.
-- **Vue `.ts` / `.d.ts` components**: Supports `defineComponent(...)`, Element Plus, and Reka UI (including Volar generic `.d.ts` files), automatically filtering Vue internal props (`class` / `style` / `key` / `ref` / `onVnode*`).
-- **React `.tsx` / `.d.ts` components**: Supports function components, `forwardRef`, `memo`, and class components; infers `content` from the `children` type (plain string/number -> `'inline'`, other non-empty elements -> `'blocks'`, no `children` or void HTML elements -> `'none'`), and automatically filters inherited `@types/react` / DOM props.
-- **Supplementary JSDoc annotations**:
-  - Component-level: `@imd-content none | inline | blocks` explicitly overrides the content boundary; summary text is automatically populated into `contract.description`.
-  - Prop-level: `@imd-integer`, `@imd-min <n>`, `@imd-max <n>`, `@imd-min-length <n>`, `@imd-max-length <n>`, `@imd-ignore`.
-
-### Diagnostics for Unavailable or Partial Contracts
-- **Running without the compiler plugin**: `createIntelligentMD` throws `ContractError` at runtime, clearly instructing you to provide an explicit `contract` or enable `@intelligent-md/compiler/vite`.
-- **Unable to statically analyze at compile time**: When encountering `component: null`, native HTML tags (e.g., `'div'`), untyped JS components (`any`/`unknown`), computed property keys, unverifiable `...spread` properties, dynamic `components` variables, or unsupported SFC syntax (such as `<script src="...">`), the plugin emits diagnostics with file, line, and column info (`CONTRACT_UNAVAILABLE` / `SPREAD_UNAVAILABLE` / `DYNAMIC_KEY_UNAVAILABLE` / `SFC_UNAVAILABLE`) according to `onUnavailable` (defaults to `'warn'`; can be set to `'error'` in CI).
-- **Partially inexpressible metadata**: Skipping runtime-reserved names (`id`/`bind`/`action`/`args` -> `RESERVED_PROP_SKIPPED`), non-JSON prop types (`UNSUPPORTED_PROP_TYPE`), named slots (`NAMED_SLOTS_IGNORED`), indeterminate slots (`SLOTS_INDETERMINATE`, falling back to `defaultContent`), non-JSON event payloads (`EVENT_NOT_SERIALIZABLE`), or untyped `encode`/`decode` functions (`CONVERTER_UNTYPED`) emits the corresponding diagnostic (partial warnings can be disabled with `warnPartial: false`).
-
----
-
 ## 4. Adapting Third-Party UI Libraries (Prop Mapping & Converters)
 
-When a target UI library's prop names, event names, or value formats differ from the document contract, you don't need wrapper components—map them directly via `props`, `events`, `encode`, and `decode`.
+When a target UI library's prop names, event names, or value formats differ from the document contract, map them directly via `props`, `events`, `encode`, and `decode` without wrapper components (common libraries are also available pre-wrapped in the [Official Presets](presets.md)).
 
-### Vue 3 Example (Reka UI Array Slider & Element Plus Slider)
+### Adapter Examples (Vue 3 Reka Slider & React `TextField`)
+
+`@intelligent-md/react` supports both logical event names and React callback names in `events` mappings (unmapped logical event `foo` automatically maps to `onFoo`):
 
 ```ts
-import { ElSlider } from 'element-plus'
-
-// Element Plus: v-model uses modelValue / update:modelValue
-const elementSlider = {
-  component: ElSlider,
-  props: { value: 'modelValue' },
-  events: { change: 'update:modelValue' }
-}
-
-// Reka UI: single-thumb slider uses a [number] array
+// Vue 3: Reka UI single-thumb slider uses a [number] array
 const rekaSlider = {
   component: RekaSliderRoot,
   props: { value: 'modelValue' },
@@ -172,40 +120,19 @@ const rekaSlider = {
     }
   }
 }
-```
 
-### React Example (Base UI / `@astrafoundry/design` and Native `<input>`)
-
-`@intelligent-md/react` supports both logical event names (`click`, `valueChange`) and React callback names (`onClick`, `onValueChange`) in `events` mappings. Any unmapped logical event `foo` is automatically converted to `onFoo`:
-
-```tsx
-import type { ChangeEvent } from 'react'
-import { Button, Input, Slider } from '@astrafoundry/design/ui'
-
-const components = {
-  Button: { component: Button, events: { press: 'onClick' } },
-  Slider: {
-    component: Slider,
-    props: { label: 'aria-label' },
-    events: { change: 'onValueChange' },
-    decode: { change: (val: unknown) => Array.isArray(val) ? val[0] : val }
+// React: adapt @astrafoundry/design Input as TextField
+const TextField = {
+  component: Input,
+  contract: {
+    content: 'none',
+    props: { value: { type: 'string', default: '' }, label: { type: 'string' }, placeholder: { type: 'string' } },
+    model: { prop: 'value', event: 'change' },
+    events: { change: { type: 'string' } }
   },
-  Input: {
-    component: Input,
-    contract: {
-      content: 'none',
-      props: {
-        value: { type: 'string', default: '' },
-        label: { type: 'string' },
-        placeholder: { type: 'string' }
-      },
-      model: { prop: 'value', event: 'change' },
-      events: { change: { type: 'string' } }
-    },
-    props: { label: 'aria-label' },
-    events: { change: 'onChange' },
-    decode: { change: (e: ChangeEvent<HTMLInputElement>) => e.target.value }
-  }
+  props: { label: 'aria-label' },
+  events: { change: 'onChange' },
+  decode: { change: (e: ChangeEvent<HTMLInputElement>) => e.target.value }
 }
 ```
 
@@ -214,56 +141,20 @@ const components = {
 
 ---
 
-## 5. Built-in Layouts (`layouts`)
+## 5. Custom Views & `useComponents`
 
-`createIntelligentMD()` includes 6 presentational layout components out of the box. The renderer outputs responsive Flex / Grid styles directly with no external UI library dependency. To delegate layout completely to the host UI library (such as Element Plus's `ElRow`/`ElCol`), pass `layouts: false` or register components with the same names in `components` to override them.
+Complex views can reuse the host's controls and built-in layouts without exposing internal helper controls to LLMs. Resolution priority: (1) explicit `useComponents(overrides)` -> (2) private `<IntelligentMarkdown ui={ui} />` (Vue: `:ui="ui"`) controls (**never enter the document contract or `generatePrompt()`**) -> (3) `createIntelligentMD({ components })` and enabled built-in layouts.
 
-| Tag | MDX Lowercase Alias | `content` | Props & Defaults |
-| --- | --- | --- | --- |
-| `Stack` | `<stack>` | `'blocks'` | `gap='md'`, `align='stretch'`, `justify='start'` |
-| `Row` | `<row>` | `'blocks'` | `gap='md'`, `align='center'`, `justify='start'`, `wrap=true` |
-| `Grid` | `<grid>` | `'blocks'` | `gap='md'`, `columns=1` (integer `1..6`; wraps automatically on narrow screens with a `16rem` min track width) |
-| `Box` | `<box>` | `'blocks'` | `padding='none'`, `width='auto'` (`'auto' \| 'full' \| 'fit'`) |
-| `Spacer` | `<spacer />` | `'none'` | `size='none'` |
-| `Divider` | `<divider />` | `'none'` | None |
-
-Spacing enum values for `gap` / `padding` / `size` are `'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'` (corresponding to `0px`, `0.25rem`, `0.5rem`, `1rem`, `1.5rem`, `2rem`). `align` accepts `'start' | 'center' | 'end' | 'stretch'`; `justify` accepts `'start' | 'center' | 'end' | 'between' | 'around' | 'evenly'`.
-
-```mdx live title="Live Built-in Responsive Layout"
-<Grid columns={2} gap="md">
-<Card title="Progress & Slider">
-<ProgressBar label="Completion" bind="layoutDemo" value={68} tone="result" />
-<Slider label="Adjust progress" bind="layoutDemo" />
-</Card>
-<Card title="Form Primitives">
-<Switch checked={true}>Enable streaming preview</Switch>
-<Checkbox checked={true}>Preserve local state</Checkbox>
-<TextField label="Notes" placeholder="Type anything to test live input…" />
-</Card>
-</Grid>
-```
-
----
-
-## 6. Custom Views & `useComponents`
-
-Complex views (such as a function plot with parameter sliders, or a map with a status bar and retry button) can reuse the host's controls and built-in layouts without exposing internal helper controls to LLM prompts.
-
-### Component Resolution Priority
-1. Explicit per-call overrides passed to `useComponents(overrides)`
-2. Private UI components passed via `<IntelligentMarkdown ui={ui} />` (Vue: `:ui="ui"`) (**never enter the document contract or `generatePrompt()`**)
-3. The `createIntelligentMD({ components })` registry and enabled built-in layouts
-
-### React Custom View Example
+### React / Vue Examples
 
 ```tsx
+// React (@intelligent-md/react)
 import { useState } from 'react'
 import { useComponents } from '@intelligent-md/react'
 
 export function TypeSample({ sample }: { sample: string }) {
   const { Stack, Row, Text, Slider, Button } = useComponents()
   const [size, setSize] = useState(16)
-
   return (
     <Stack gap="sm">
       <Text style={{ fontSize: size + 'px' }}>{sample}</Text>
@@ -276,18 +167,15 @@ export function TypeSample({ sample }: { sample: string }) {
 }
 ```
 
-### Vue 3 Custom View Example
-
 ```vue
+<!-- Vue 3 (@intelligent-md/vue) -->
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useComponents } from '@intelligent-md/vue'
-
-defineProps<{ sample: string }>()
+const { sample } = defineProps<{ sample: string }>()
 const { Stack, Row, Text, Slider, Button } = useComponents()
 const size = ref(16)
 </script>
-
 <template>
   <Stack gap="sm">
     <Text :style="{ fontSize: size + 'px' }">{{ sample }}</Text>
@@ -299,17 +187,11 @@ const size = ref(16)
 </template>
 ```
 
-The host passes private `ui` at render time (for example, `ui = { Text: 'span' }`):
-- In React: `<IntelligentMarkdown session={session} ui={ui} />`
-- In Vue: `<IntelligentMarkdown :session="session" :ui="ui" />`
-
-Wrapped controls destructured from `useComponents()` automatically reuse `props` / `events` / `encode` / `decode` mappings from their registrations, seamlessly switch to new implementations after a host hot-swap, and discard stale callbacks from previous implementations.
-
 ---
 
-## 7. Hot-Swapping Libraries at Runtime (`replaceComponents`)
+## 6. Hot-Swapping Libraries at Runtime (`replaceComponents`)
 
-Calling `runtime.replaceComponents(nextComponents)` hot-swaps any component implementation while preserving the document tree, shared state, other unchanged component instances, and current keyboard focus:
+Calling `runtime.replaceComponents(nextComponents)` hot-swaps any component implementation while preserving the document tree, shared state, unchanged component instances, and current keyboard focus:
 
 ```ts
 runtime.replaceComponents({
@@ -318,16 +200,14 @@ runtime.replaceComponents({
 })
 ```
 
-Constraints:
-- You must pass the **complete component map**, and the set of component names and each component's logical `contract` must remain identical (otherwise the call fails atomically with `ContractError` and leaves the previous map intact).
-- You may change `component`, `props`, `events`, `encode`, `decode`, `fallback`, and `skeleton`.
-- Unchanged registrations retain their original references and versions, so corresponding components (such as maps or charts) are not unmounted and recreated; replaced components attempt to restore prior focus after updating.
+- You must pass the **complete component map**, and the set of component names and each component's logical `contract` must remain identical (otherwise the call fails atomically with `ContractError`, leaving the previous map intact).
+- You may change `component`, `props`, `events`, `encode`, `decode`, `fallback`, and `skeleton`; unchanged entries keep their original references without unmounting, and replaced components attempt to restore prior focus after updating.
 
 ---
 
-## 8. Fallback Rendering (`fallback`) & Localized Messages (`messages`)
+## 7. Fallback Rendering (`fallback`) & Localized Messages (`messages`)
 
-- **Component-level fallback**: When a component is registered as `component: null` (to recognize tags in historical documents without providing a view) or fails to render, the registration's `fallback` (a string or `(props, content) => string` function) is called first:
+- **Component-level fallback**: When a component is registered as `component: null` or fails to render, the registration's `fallback` (a string or `(props, content) => string` function) is called first:
 
 ```ts
 Weather: {
@@ -337,13 +217,4 @@ Weather: {
 }
 ```
 
-- **Renderer message overrides**: `<IntelligentMarkdown>` accepts an optional `messages` prop (English by default), supporting strings or `(name: string) => string` functions:
-
-```ts
-const messages = {
-  componentUnavailable: (name: string) => `${name} is temporarily unavailable`,
-  controlUnavailable: (name: string) => `${name} failed to render`,
-  retry: 'Retry',
-  loading: (name: string) => `Loading ${name}…`
-}
-```
+- **Renderer message overrides**: `<IntelligentMarkdown>` accepts an optional `messages` prop (English by default), supporting strings or `(name: string) => string` functions for `componentUnavailable`, `controlUnavailable`, `retry`, and `loading`.

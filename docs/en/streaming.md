@@ -1,6 +1,6 @@
 # Streaming Rendering, Preview & Fault Tolerance
 
-[Quick Start](getting-started.md) · [Components & UI Libraries](components.md) · [Actions, Services & LLM Integration](actions-services.md) · [Official Kits](kits.md) · [API Reference](api.md)
+[Quick Start](getting-started.md) · [Components & UI Libraries](components.md) · [Markdown & Dialects](markdown.md) · [UI Presets](presets.md) · [Actions, Services & LLM Integration](actions-services.md) · [API Reference](api.md)
 
 `intelligent-md` is built for chunk-by-chunk LLM output: prose, math, layouts, and components that have already arrived become interactive immediately before the response finishes, while an incomplete tag or a throwing component degrades locally without blocking the rest of the document.
 
@@ -14,7 +14,7 @@ A component's `preview` option determines how it mounts **while the component it
 | --- | --- | --- |
 | Omitted (default) | Standard components that do not declare `services` / `actions` / `requires` | Registration automatically enables `preview: true`: block and inline containers mount immediately once the opening tag `>` passes validation and stream child content; fully closed child controls inside an unclosed preview container mount immediately in source order |
 | `preview: false` | Components that must wait for a complete closing tag or rely entirely on skeleton placeholders | Disables preview; held in `Snapshot.placeholders` until closed. If the stream breaks, unclosed containers fall back to text and attempt to recover subsequent top-level headings |
-| `preview: 'partial'` | Components without external side effects | Once the opening tag name is confirmed (e.g., `<Progress ` or `::progress{`), mounts the same instance early and streams parsed closed props, `bind`, and unclosed string / array / object prefixes while passing `streaming: true` |
+| `preview: 'partial'` | Components without external side effects | Once the opening tag name is confirmed (e.g., `<ProgressBar ` or `::progress-bar{`), mounts the same instance early and streams parsed closed props, `bind`, and unclosed string / array / object prefixes while passing `streaming: true` |
 | `preview: { partial: true, atomic?, require? }` | Third-party components or components with indivisible fields (such as math expressions) | Automatically stays in `placeholders` / `skeleton` until every prop path in `require` is ready, then mounts and streams remaining fields; paths in `atomic` wait until fully closed before committing |
 | `preview: { items: '<prop>' }` | Presentational leaf components with a required array-of-objects prop | Appends each array element object incrementally only after that element object is fully closed and validated |
 
@@ -114,8 +114,8 @@ The renderers expose interception hooks for text and math so you can synchronize
 
 ### Two Common Pitfalls When Integrating Animations
 
-1. **Idempotency guard in `useLayoutEffect` under React `<StrictMode>` with a shared timeline**: When a batch of streamed content mounts, `<StrictMode>` runs "initial mount -> simulated unmount -> remount" across the newly mounted subtree. If a per-character text component (such as `AnimatedText`) uses a ref to skip re-queuing and keeps its earlier `animation-delay`, while a math wrapper (such as `AnimatedMath`) clears its animation in cleanup and requests a new delay from the shared timeline on remount, the math expression gets scheduled after subsequent text in the same batch—appearing as if later text has already appeared while the preceding formula is still blank. Add a ref-based idempotency guard to one-shot entrance wrappers and let `animationend` / `animationcancel` clean up animation state (see [playground/astra/document.tsx](../../playground/astra/document.tsx)).
-2. **List markers and outer decorations appearing prematurely**: During high-speed model bursts, per-character/math `animation-delay` only applies to inner child nodes, so outer `<li>` `::marker` bullets (as well as `<blockquote>` left borders and `<pre>`/`<code>` background boxes) immediately appear at `opacity: 1`—creating a line of floating bullets ahead of lagging text. Similarly, pausing mid-stream on `- ` or held-back trailing `$...$` produces an empty `<li></li>`. When the first visible character or formula receives its `delay`, synchronize an opacity-only fade-in with the same `animation-delay` on any un-entered ancestor `li` / `blockquote` / `pre` / `code` (without `filter: blur`, to avoid double blurring or affecting nested components), paired with CSS `:is(li, blockquote):empty { opacity: 0 }` (see [playground/text-animation.ts](../../playground/text-animation.ts) and [playground/blur-in.css](../../playground/blur-in.css)).
+1. **Idempotency guard in `useLayoutEffect` under React `<StrictMode>`**: `<StrictMode>` remounts newly mounted subtrees; if text wrappers skip re-queuing via a ref while math wrappers clear animations on cleanup and re-request a delay from the shared timeline, later prose appears before earlier formulas. Guard one-shot entrance wrappers with a ref and let `animationend` / `animationcancel` clean up animation state (see [playground/astra/document.tsx](../../playground/astra/document.tsx)).
+2. **List markers and outer decorations appearing prematurely**: Per-character/math `animation-delay` targets inner child nodes, so outer `<li>` `::marker` bullets, `<blockquote>` borders, and `<pre>`/`<code>` boxes flash at `opacity: 1` during bursts (and pausing on `- ` or held-back `$...$` leaves an empty `<li>`). Sync an opacity-only fade-in with the same `animation-delay` onto un-entered `li` / `blockquote` / `pre` / `code` ancestors (without `filter: blur`) and hide empty containers via `:is(li, blockquote):empty { opacity: 0 }` (see [playground/text-animation.ts](../../playground/text-animation.ts) and [playground/blur-in.css](../../playground/blur-in.css)).
 
 ---
 
@@ -183,13 +183,7 @@ The Vue renderer wraps each custom component instance with `onErrorCaptured`, an
 
 ---
 
-## 6. Parsing Limits (`limits`)
+## 6. Parse & Streaming Limits (`limits`)
 
-You can configure parser protection limits in `runtime.open({ limits })` or `parse({ limits })` (all length units are UTF-16 code units, all values must be positive safe integers, and `maxDepth <= 100`):
-
-| Field | Default | Behavior When Exceeded |
-| --- | ---: | --- |
-| `maxInputLength` | `1,048,576` | Parses the prefix as unfinished input, keeps the excess as static text, and reports `INPUT_LIMIT` |
-| `maxDepth` | `100` | Falls back locally on excessive nesting and reports `INVALID_NESTING` |
-| `maxAttributeLength` | `65,536` | Falls back when a single component attribute segment is too long and reports `ATTRIBUTE_LIMIT` |
-| `maxPendingLength` | `65,536` | Displays pending segment as raw text temporarily when too long and reports `PENDING_LIMIT` |
+Configure `maxInputLength`, `maxDepth`, `maxAttributeLength`, and `maxPendingLength` protection bounds via `runtime.open({ limits })` or `parse({ limits })`.
+See [COMPATIBILITY.md](COMPATIBILITY.md#parse-streaming-limits) for canonical default values, UTF-16 code unit conventions, and overflow recovery behavior.

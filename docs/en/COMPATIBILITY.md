@@ -1,8 +1,8 @@
-# Web v1 Compatibility Matrix
+# Syntax Compatibility Matrix
 
 The host explicitly selects `'mdx'` or `'mdc'`. This project supports a **declarative block-level subset** of both formats. The parser reads registered contracts without compiling documents, executing JavaScript, or loading UI libraries. Both formats produce the same semantic tree structure. Source positions are stored separately, with offsets measured in UTF-16 code units of the raw string as half-open ranges `[start, end)`.
 
-[Getting Started](getting-started.md) · [Dual-Format Inputs & Expected Trees](examples/README.md) · [Recovery Inputs](../examples/recovery.json) · [Streaming & Fault Tolerance Guide](streaming.md)
+[Getting Started](getting-started.md) · [Layouts & Dialects](markdown.md) · [Dual-Format Inputs & Expected Trees](examples/README.md) · [Recovery Inputs](../examples/recovery.json) · [Streaming & Fault Tolerance Guide](streaming.md)
 
 ## Input Conventions
 
@@ -10,7 +10,7 @@ Component tags start at the beginning of a line. MDX opening tags may break line
 
 | Case | MDX | MDC | Result |
 | --- | --- | --- | --- |
-| Prose | `## Itinerary`, `**West Lake**`, `~~old~~`, `![photo](url)`, GFM tables & task lists | Same | Headings, paragraphs, lists, task lists, tables, images, blockquotes, emphasis, strikethrough, thematic breaks, line breaks, links, inline and fenced code |
+| Prose | `## Itinerary`, `**West Lake**`, `~~old~~`, `![photo](url)`, GFM tables & task lists | Same; images also support `![photo](url){width="480" height="300"}` | Headings, paragraphs, lists, task lists, tables, images (with optional dimensions), blockquotes, emphasis, strikethrough, thematic breaks, line breaks, links, inline and fenced code |
 | Frontmatter | `---\ntitle: ...\n---` at file start | Same | Parsed into `tree.frontmatter`; silently waits for closure while streaming |
 | Math | `$\xi$`, standalone `$$x^2$$`, multi-line formulas wrapped by `$$` on preceding/following lines | Same | `inlineMath` and `math`; preserves TeX verbatim and does not transform inside code |
 | Standalone component | `<Slider />` | `::slider` followed by `::` on a new line | Registered `Slider` |
@@ -18,7 +18,7 @@ Component tags start at the beginning of a line. MDX opening tags may break line
 | String | `place="Hangzhou"` | `place="Hangzhou"` | Preserves string (`min="0"` also remains a string) |
 | Number, Boolean | `min={0}`, `wrap={false}` | `:min="0"`, `:wrap="false"` | Number `0`, boolean `false` |
 | Composite value | `args={{"place":"West Lake"}}` | `:args='{"place":"West Lake"}'` | Objects and arrays recursively validated against contract; only nullable fields accept `null` |
-| Shared state | `bind="zoom"` | Same | Read/write restricted to components declaring a model, constrained by range and step |
+| Shared state | `bind="zoom"` | Same | Read/write restricted to components declaring a model, constrained by range and step (`bindingFallback: 'snap'` aligns shared numeric bounds/steps and snaps off-grid writes by default; configurable to `'keep'` or `'strict'`) |
 | Instance action | `action="travel-map.flyTo"` | Same | `args` validated against target action; fires on click once target is ready and authorized |
 | Invalid expression | `min={1+1}` | `:min="1+1"` | Records a diagnostic without executing; optional fields with defaults fall back per rules |
 | Field conflict | `min={0} min={1}` | `min="0" :min="1"` | Reports a conflict at the normalized duplicate field |
@@ -26,8 +26,9 @@ Component tags start at the beginning of a line. MDX opening tags may break line
 | Missing close | Missing `</Card>` | Missing closing `::` line | Remains pending during input; locally falls back after end and attempts recovery of subsequent standalone headings |
 
 - MDX uses PascalCase component names. Registered standard layouts can also be written as lowercase aliases such as `<stack>` or `<grid>`, with matching opening and closing tags (when exported to standard MDX, they are normalized to PascalCase with block blank lines and prose escaping automatically added). MDC uses kebab-case names, supporting both standard `@nuxtjs/mdc` outer-more-colons nesting (`::::stack` -> `:::row` -> `::box`) and streaming inner-incrementing syntax, while normalizing to standard outer-more-colons format on export. Fields match by canonical or kebab-case name. `id`, `bind`, `action`, and `args` are handled by the runtime.
-- `content` values are `none`, `inline`, or `blocks`. Buttons use single-paragraph inline content; embedded links and controls will not mount inside buttons. Cards and layout containers can contain block children. [Layout props](components.md#5-built-in-layouts-layouts) have explicit value ranges.
-- Raw HTML is treated as static content and is never injected via `innerHTML`. Only static `<img src alt title width height />` tags matching the safe allowlist are normalized into `image` nodes alongside Markdown `![alt](url)` (tags containing `on*`, `style`, or unknown attributes fall back to plain text). Links and images allow HTTP(S) and relative URLs by default, rejecting protocol-relative URLs and unsupported protocols. The host can disable images via the `images` option, provide a custom URL resolver, or use the `markdown` route map (`hr`/`img`/`table`/`a`/`blockquote`/`code`) to route native Markdown elements directly to bound UI components (with hot-swapping and automatic fallback). Unmapped Markdown nodes preserve their original text.
+- `content` values are `none`, `inline`, or `blocks`. Buttons use single-paragraph inline content; embedded links and controls will not mount inside buttons. Cards and layout containers can contain block children. [Layout props](markdown.md#1-built-in-layouts-layouts) have explicit value ranges.
+- Raw HTML is treated as static content and is never injected via `innerHTML`. Only static `<img src alt title width height />` tags matching the safe allowlist are normalized into `image` nodes alongside Markdown `![alt](url)` and the MDC dimension suffix `![alt](url){width="480" height="300"}` (tags containing `on*`, `style`, or unknown attributes fall back to plain text). Links and images allow HTTP(S) and relative URLs by default, rejecting protocol-relative URLs and unsupported protocols. The host can disable images via the `images` option, provide a custom URL resolver, or use the `markdown` route map (all 14 elements: `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`/`callout`/`kbd`/`mark`/`code`) to route native Markdown elements directly to bound UI components (with hot-swapping and automatic fallback). Unmapped Markdown nodes preserve their original text.
+- Opt-in `dialects` extensions are off by default except `codeMeta` (enable via a boolean or per-dialect flags); when enabled, they support GitHub Alerts (`> [!NOTE]`), Obsidian Callouts (with custom titles and `+/-` folding), Docusaurus / VitePress `:::type` containers in MDX, MkDocs `!!!` / `???` admonitions, bold-prefix callouts (`> **Note:**`), `<kbd>` keys, and `==mark==` highlights. See [Layouts & Dialects](markdown.md).
 - Arbitrary JSX, module imports, namespaces, spread attributes, functions, variable evaluation, MDC component YAML, named slots, and inline component extensions are unsupported. Documents require no scripting. `generatePrompt` exports currently available [fields and types](actions-services.md#4-exporting-component-contracts-llm-streaming-integration).
 
 ## Parse & Streaming Limits

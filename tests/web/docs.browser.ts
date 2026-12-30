@@ -28,14 +28,17 @@ const expectedDocsEn = [
   ['Getting Started', 'getting-started', 'Getting Started'],
   ['Overview (README)', 'overview', 'intelligent-md'],
   ['Playground & Chat', 'chat', 'Playground Landing Site & Multi-Turn Chat Debugging'],
+  ['UI Presets', 'presets', 'UI Presets Guide (Presets)'],
   ['Components & UI Libraries', 'components', 'Component Registration, Contracts & UI Library Integration'],
+  ['Compiler Extraction', 'compiler', 'Compile-Time Contract Extraction (Compiler)'],
+  ['Layouts, Dialects & Routing', 'markdown', 'Built-in Layouts, Markdown Dialects & Element Routing'],
   ['Streaming & Fault Tolerance', 'streaming', 'Streaming Rendering, Preview & Fault Tolerance'],
   ['State, Actions & Services', 'actions-services', 'Shared State, Instance Actions, External Services & LLM Integration'],
   ['Blog Portability', 'blog-portability', 'Seamless Blog Portability Guide (MDX / MDC)'],
-  ['Official Kits', 'kits', 'Official Kits Guide'],
-  ['UI Presets', 'presets', 'UI Presets Guide (Presets)'],
+  ['Function Plot Kit', 'function-plot', 'Function Plot Kit (@intelligent-md/function-plot)'],
+  ['Map Kit', 'map', 'Map Kit (@intelligent-md/map)'],
   ['API Reference', 'api', 'API Reference'],
-  ['Compatibility Matrix', 'compatibility', 'Web v1 Compatibility Matrix'],
+  ['Compatibility Matrix', 'compatibility', 'Syntax Compatibility Matrix'],
   ['Samples & Fixtures', 'examples', 'Sample Inputs, Expected Trees, and Recovery Cases']
 ] as const
 
@@ -43,14 +46,17 @@ const expectedDocsZh = [
   ['快速上手', 'getting-started', '快速上手'],
   ['项目总览 (README)', 'overview', 'intelligent-md'],
   ['Playground 与对话', 'chat', 'Playground 官网与多轮对话联调'],
+  ['UI 预设指南', 'presets', 'UI 预设指南（Presets）'],
   ['组件与 UI 库适配', 'components', '组件注册、契约与 UI 库适配'],
+  ['编译期契约提取', 'compiler', '编译期契约提取（Compiler）'],
+  ['布局、方言与路由', 'markdown', '内置布局、Markdown 方言与元素路由'],
   ['流式渲染与容错', 'streaming', '流式渲染、预览与容错'],
   ['状态、动作与服务', 'actions-services', '共享状态、实例动作、外部服务与大模型集成'],
   ['博客站无缝移植', 'blog-portability', '博客站无缝移植指南（MDX / MDC）'],
-  ['官方套件指南', 'kits', '官方套件指南'],
-  ['UI 预设指南', 'presets', 'UI 预设指南（Presets）'],
+  ['函数图套件', 'function-plot', '函数图套件（@intelligent-md/function-plot）'],
+  ['地图套件', 'map', '地图套件（@intelligent-md/map）'],
   ['API 参考', 'api', 'API 参考'],
-  ['语法兼容表', 'compatibility', 'Web 首版兼容表'],
+  ['语法兼容表', 'compatibility', '语法兼容表'],
   ['样例与容错夹具', 'examples', '输入、期望树和容错样例']
 ] as const
 
@@ -98,7 +104,7 @@ test('docs viewer renders all 12 English docs by default on en-US browsers with 
 
   // Follow cross-doc link + anchor (getting-started -> COMPATIBILITY -> streaming#4-display-prop-recovery-recoverdisplayprops)
   await page.locator('article').getByRole('link', { name: 'COMPATIBILITY.md', exact: true }).click()
-  await page.getByRole('heading', { level: 1, name: 'Web v1 Compatibility Matrix' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Syntax Compatibility Matrix' }).waitFor()
   await page.locator('article').getByRole('link', { name: 'display prop recovery', exact: true }).click()
   await page.getByRole('heading', { level: 1, name: 'Streaming Rendering, Preview & Fault Tolerance' }).waitFor()
   assert.match(decodeURIComponent(page.url()), /\?docs=streaming#4-display-prop-recovery-recoverdisplayprops/)
@@ -107,7 +113,7 @@ test('docs viewer renders all 12 English docs by default on en-US browsers with 
 
   // Browser back returns to COMPATIBILITY.md, then back to getting-started
   await page.goBack()
-  await page.getByRole('heading', { level: 1, name: 'Web v1 Compatibility Matrix' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Syntax Compatibility Matrix' }).waitFor()
   await page.goBack()
   await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
 
@@ -161,7 +167,7 @@ test('docs viewer renders all 12 English docs by default on en-US browsers with 
   const mobileDrawer = page.getByRole('dialog', { name: 'Documentation' })
   await mobileDrawer.waitFor()
   await mobileDrawer.getByRole('link', { name: 'Compatibility Matrix', exact: true }).click()
-  await page.getByRole('heading', { level: 1, name: 'Web v1 Compatibility Matrix' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Syntax Compatibility Matrix' }).waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 
   // Docs viewer must stay isolated from Vue / Element Plus / Reka UI / ECharts / Leaflet
@@ -180,7 +186,7 @@ test('docs viewer auto-detects zh-CN locale, renders all 12 Chinese docs, and sw
 
   // Cross-doc anchor jump in Chinese
   await page.locator('article').getByRole('link', { name: 'COMPATIBILITY.md', exact: true }).click()
-  await page.getByRole('heading', { level: 1, name: 'Web 首版兼容表' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: '语法兼容表' }).waitFor()
   await page.locator('article').getByRole('link', { name: '展示属性容错', exact: true }).click()
   await page.getByRole('heading', { level: 1, name: '流式渲染、预览与容错' }).waitFor()
   assert.match(decodeURIComponent(page.url()), /\?docs=streaming#4-展示属性容错recoverdisplayprops/)
@@ -286,8 +292,30 @@ test('docs viewer renders interactive live sandboxes and callout dialects across
   await foldableToggle.click()
   assert.equal(await foldableToggle.getAttribute('aria-expanded'), 'true')
 
-  // Kits: live FunctionPlot SVG renders and reacts to parameter button clicks
-  await sidebar.getByRole('link', { name: 'Official Kits', exact: true }).click()
+  // Layouts, Dialects & Routing: live layout demo + rendered callouts, kbd and mark
+  await sidebar.getByRole('link', { name: 'Layouts, Dialects & Routing', exact: true }).click()
+  await page.locator('.docs-live-demo').first().waitFor()
+  await page.locator('article kbd, article [data-callout]').first().waitFor()
+  await page.locator('article mark.docs-mark').first().waitFor()
+
+  // UI Presets: shared bind between Slider (default step=1) and NumberField (step=5) aligns cleanly with zero errors
+  await sidebar.getByRole('link', { name: 'UI Presets', exact: true }).click()
+  const presetDemo = page.locator('.docs-live-demo').first()
+  const sliderInput = presetDemo.locator('input[type="range"], [role="slider"]').first()
+  await sliderInput.waitFor()
+  await sliderInput.focus()
+  await page.keyboard.press('ArrowLeft')
+  await presetDemo.getByText('75%').waitFor()
+  const numInput = presetDemo.locator('[data-imd-component="NumberField"] input').first()
+  await numInput.fill('52')
+  await numInput.blur()
+  await presetDemo.getByText('50%').waitFor()
+  // Zero danger/diagnostic alerts (no INVALID_EVENT)
+  assert.equal(await presetDemo.getByRole('alert').count(), 0)
+  assert.equal(await presetDemo.getByText('INVALID_EVENT').count(), 0)
+
+  // Function Plot Kit: live FunctionPlot SVG renders and reacts to parameter button clicks
+  await sidebar.getByRole('link', { name: 'Function Plot Kit', exact: true }).click()
   const plotDemo = page.locator('.docs-live-demo').first()
   await plotDemo.locator('svg[role=slider] path').waitFor()
   await plotDemo.getByRole('button', { name: 'Increase' }).first().click()

@@ -9,14 +9,35 @@ const englishDocs = [
   'docs/en/COMPATIBILITY.md',
   'docs/en/getting-started.md',
   'docs/en/chat.md',
+  'docs/en/presets.md',
   'docs/en/components.md',
+  'docs/en/compiler.md',
+  'docs/en/markdown.md',
   'docs/en/streaming.md',
   'docs/en/actions-services.md',
   'docs/en/blog-portability.md',
-  'docs/en/kits.md',
-  'docs/en/presets.md',
+  'docs/en/function-plot.md',
+  'docs/en/map.md',
   'docs/en/api.md',
   'docs/en/examples/README.md'
+] as const
+
+const chineseDocs = [
+  'README.zh-CN.md',
+  'COMPATIBILITY.md',
+  'docs/getting-started.md',
+  'docs/chat.md',
+  'docs/presets.md',
+  'docs/components.md',
+  'docs/compiler.md',
+  'docs/markdown.md',
+  'docs/streaming.md',
+  'docs/actions-services.md',
+  'docs/blog-portability.md',
+  'docs/function-plot.md',
+  'docs/map.md',
+  'docs/api.md',
+  'docs/examples/README.md'
 ] as const
 
 function slugifyHeading(text: string): string {
@@ -111,20 +132,23 @@ test('buildLocaleHref preserves existing query params and hash fragments', () =>
   )
 })
 
-test('all 12 English docs (root README.md + docs/en/) have zero CJK prose and valid relative links & anchors', () => {
+test('all 30 bilingual docs (15 English + 15 Chinese) have valid relative links, anchors, and zero stray CJK in English', () => {
+  const allDocs = [...englishDocs, ...chineseDocs]
   const headingsByFile = new Map<string, Set<string>>()
-  for (const file of englishDocs) {
+  for (const file of allDocs) {
     assert.ok(fs.existsSync(file), `missing ${file}`)
     const content = fs.readFileSync(file, 'utf8')
-    const stripped = file === 'README.md' ? content.replace('[简体中文](README.zh-CN.md)', '') : content
-    assert.equal(/[\u4e00-\u9fff]/.test(stripped), false, `unexpected CJK character in ${file}`)
+    if (englishDocs.includes(file as (typeof englishDocs)[number])) {
+      const stripped = file === 'README.md' ? content.replace('[简体中文](README.zh-CN.md)', '') : content
+      assert.equal(/[\u4e00-\u9fff]/.test(stripped), false, `unexpected CJK character in ${file}`)
+    }
     headingsByFile.set(file, collectHeadingIds(content))
   }
-  assert.ok(fs.existsSync('README.zh-CN.md'), 'missing README.zh-CN.md')
   assert.match(fs.readFileSync('README.zh-CN.md', 'utf8'), /\[English\]\(README\.md\)/)
 
   const linkRe = /(?<!!)\[([^\]]*)\]\(([^)\s]+)\)/g
-  for (const file of englishDocs) {
+  for (const file of allDocs) {
+    const isEnglish = englishDocs.includes(file as (typeof englishDocs)[number])
     const content = fs.readFileSync(file, 'utf8')
     let inFence = false
     for (const line of content.split('\n')) {
@@ -145,7 +169,7 @@ test('all 12 English docs (root README.md + docs/en/) have zero CJK prose and va
         const [filePart, hash] = href.split('#')
         const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), filePart))
         assert.ok(fs.existsSync(resolved), `broken target ${href} -> ${resolved} in ${file}`)
-        if (resolved.startsWith('docs/') && !resolved.startsWith('docs/examples/')) {
+        if (isEnglish && resolved.startsWith('docs/') && !resolved.startsWith('docs/examples/')) {
           assert.ok(resolved.startsWith('docs/en/'), `English doc ${file} must not link to Chinese doc ${resolved}`)
         }
         if (hash && headingsByFile.has(resolved)) {

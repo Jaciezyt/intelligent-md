@@ -1,112 +1,12 @@
-# Official Kits Guide
+# Map Kit (@intelligent-md/map)
 
-[Getting Started](getting-started.md) · [Components & UI Libraries](components.md) · [Streaming & Error Recovery](streaming.md) · [Actions, Services & Model Integration](actions-services.md) · [API Reference](api.md)
+[Getting Started](getting-started.md) · [Function Plot Kit](function-plot.md) · [State, Actions & Services](actions-services.md) · [API Reference](api.md)
 
-The repository provides two optional domain-view kits under `kits/`: `@intelligent-md/map` and `@intelligent-md/function-plot`. Both share framework-agnostic contracts and computation logic, with separate **Vue 3** and **React** view entrypoints (the React entrypoint has zero Vue dependencies, and the Vue entrypoint has zero React dependencies).
-
----
-
-## 1. General Function Plotter `@intelligent-md/function-plot`
-
-Supports plotting 1–4 mathematical function curves and up to 6 interactive parameter sliders via declarative JSON in documents. Includes a safe numerical expression parser (never calls `eval` or `Function`), automatic discontinuity/pole gap sampling, and a pure SVG canvas supporting mouse and keyboard arrow-key point inspection.
-
-### Subpath Exports
-
-| Import Path | Target Environment | Primary Exports |
-| --- | --- | --- |
-| `@intelligent-md/function-plot` | Vue 3 | `functionPlotView`, `Plot`, `functionPlotContract`, `expressionSyntax`, `parameterNames`, `compileExpression`, `samplePlot`, `ticks`, `formatNumber` |
-| `@intelligent-md/function-plot/react` | React 18/19 | `functionPlotView`, `Plot`, `functionPlotContract`, `expressionSyntax`, `parameterNames` |
-| `@intelligent-md/function-plot/view` | Vue 3 (without default canvas) | `functionPlotView`, `Curve`, `Parameter`, `PlotProps` |
-| `@intelligent-md/function-plot/canvas` | Vue 3 | `Plot` |
-| `@intelligent-md/function-plot/contract` | Framework-agnostic / Server | `functionPlotContract`, `expressionSyntax`, `parameterNames` |
-| `@intelligent-md/function-plot/expression` | Framework-agnostic / Server | `compileExpression` |
-| `@intelligent-md/function-plot/plot` | Framework-agnostic / Server | `samplePlot`, `ticks`, `formatNumber` |
-
-### Integrating in React
-
-```tsx
-import { createIntelligentMD } from '@intelligent-md/runtime'
-import { IntelligentMarkdown } from '@intelligent-md/react'
-import { functionPlotView, Plot } from '@intelligent-md/function-plot/react'
-
-const runtime = createIntelligentMD({
-  components: {
-    Button: { component: 'button', events: { press: 'onClick' } },
-    Slider: MySlider,
-    FunctionPlot: {
-      ...functionPlotView(),
-      // Optional: enable streaming preview with atomic updates for complete curve expressions and parameter items
-      preview: { partial: true, atomic: ['curves.expression', 'parameters'] }
-    }
-  }
-})
-
-// Provide private Plot and Text via ui at render time (not exposed to the model contract)
-// You can also override them explicitly in functionPlotView({ Plot, Slider, Button, Text })
-<IntelligentMarkdown session={session} ui={{ Plot, Text: 'strong' }} />
-```
-
-### Integrating in Vue 3
-
-```ts
-import { createIntelligentMD } from '@intelligent-md/runtime'
-import { functionPlotView, Plot } from '@intelligent-md/function-plot'
-
-const runtime = createIntelligentMD({
-  components: {
-    Button: { component: 'button', events: { press: 'click' } },
-    Slider: MyVueSlider,
-    FunctionPlot: {
-      ...functionPlotView(),
-      preview: { partial: true, atomic: ['curves.expression', 'parameters'] }
-    }
-  }
-})
-// Pass :ui="{ Plot, Text: 'strong' }" when rendering
-```
-
-### Document Usage Example
-
-Drag parameters $a$ and $b$ or scrub along the axes below to try `@intelligent-md/function-plot` live:
-
-```mdx live title="Interactive FunctionPlot Demo"
-<FunctionPlot
-  title="Parabola $y = ax^2 + bx$"
-  curves={[{"expression":"a*x^2 + b*x","label":"$y = ax^2 + bx$"}]}
-  parameters={[
-    {"name":"a","min":-3,"max":3,"value":1,"step":0.25},
-    {"name":"b","min":-4,"max":4,"value":0,"step":0.5}
-  ]}
-  xMin={-5}
-  xMax={5}
-  yMin={-10}
-  yMax={10}
-  cursor={2}
-/>
-```
-
-### Supported Expression Syntax
-- Independent variable: `x`; parameter names: `a..z` (excluding `e` and `x`); constants: `pi` (or `π`), `e`.
-- Operators: `+` `-` `*` `/` `^` (supports implicit multiplication such as `2x`, `ax^2`, `(x-1)(x-3)`).
-- Unary functions: `sin` `cos` `tan` `asin` `acos` `atan` `sinh` `cosh` `tanh` `sqrt` `cbrt` `abs` `exp` `ln` `log` `log10` `log2` `floor` `ceil` `round` `sign`.
-- Binary functions: `min` `max` `pow` `atan2`; piecewise conditional: `if(cond, thenExpr, elseExpr)` (supports `<` `<=` `>` `>=` `==` `!=`).
-
-### React `Plot` SVG CSS Theme Variables
-
-The React `Plot` component supports customizing colors via CSS variables:
-- `--imd-plot-curve-1` – `--imd-plot-curve-4`: colors for curves 1–4 and their readout values
-- `--imd-plot-axis`: coordinate axis color
-- `--imd-plot-grid`: grid line color
-- `--imd-plot-cursor`: dashed inspection cursor line color
-- `--imd-plot-surface`: stroke background color for inspection dots
+`@intelligent-md/map` provides a declarative `<Map>` contract supporting `markers` POIs, `routes` polylines, `place`, `zoom`, `bind="zoom"` two-way zoom sync, `flyTo` and `fitBounds` actions, optional `geocode` service integration, container-size readiness waiting, and failure retry. Its contracts and core logic are framework-agnostic, with independent **Vue 3** and **React** view entrypoints.
 
 ---
 
-## 2. Map Kit `@intelligent-md/map`
-
-Provides a declarative `<Map>` contract supporting `markers` POIs, `routes` polylines, `place`, `zoom`, `bind="zoom"` two-way zoom sync, `flyTo` and `fitBounds` actions, optional `geocode` service, container-size readiness waiting, and failure retry.
-
-### Subpath Exports
+## Subpath Exports
 
 | Import Path | Target Environment | Primary Exports |
 | --- | --- | --- |
@@ -118,7 +18,9 @@ Provides a declarative `<Map>` contract supporting `markers` POIs, `routes` poly
 | `@intelligent-md/map/providers` | Shared Vue / React, lazy-loads SDKs | `createGoogleMap`, `createMapboxMap`, `createAMap`, `createAppleMap`, `MapFactory`, `MapAdapter`, `MapController` |
 | `@intelligent-md/map/leaflet` | Browser (requires `leaflet`) | `createOpenStreetMap`, `addOpenStreetMap`, `createLeafletMap` |
 
-### Letting the Model Mark Places and Draw Routes
+---
+
+## Letting the Model Mark Places and Draw Routes
 
 Once the map view is registered, `runtime.generatePrompt({ format })` lists the JSON schemas and constraints for `markers` and `routes` under the map's `props`. The model outputs only data, while the Vue and React views handle rendering. Both props can be used independently or together without a `geocode` service.
 
@@ -144,13 +46,15 @@ The MDX and MDC snippets below represent the same illustrative route. Coordinate
 
 When `place` is omitted, a single point centers the map while preserving zoom, and multiple points automatically fit the map bounds. When `place` is specified, geocoding by place name takes precedence. Panning, zooming, or switching the sample basemap does not clear markers. When space is tight, overlapping labels automatically avoid collisions or hide.
 
-**Example Prompt for the Model**
-
+> [!TIP] Example Prompt for the Model
 > Using the provided coordinates, mark the start and end points in Map's markers and connect waypoints in order in routes' points. Omit place so the map automatically fits all locations. Ask the user if coordinates are unknown, and explicitly state when approximate values are used for an illustrative route.
 
-Polylines connect coordinates in input order—they do not query roads, plan walking or driving directions, or calculate distance and duration. To follow actual roads, the host can fetch route geometry from a routing service first and pass point-limited polylines to `routes`. For AMap, markers and routes must also use the same coordinate system as the basemap.
+> [!NOTE] Polylines and Coordinate Systems
+> Polylines connect coordinates in input order—they do not query roads, plan walking or driving directions, or calculate distance and duration. To follow actual roads, the host can fetch route geometry from a routing service first and pass point-limited polylines to `routes`. For AMap, markers and routes must also use the same coordinate system as the basemap.
 
-### Integrating Third-Party Maps
+---
+
+## Integrating Third-Party Maps
 
 The host picks a map `factory` and passes it to `createMapView`. All basemaps share the same MDX / MDC markup, zoom state, and actions. SDKs, credentials, and tile URLs stay in host code and never enter the component contract or model prompt.
 
@@ -186,7 +90,7 @@ session.finish()
 
 `geocode` is supplied separately by the host and can be backed by your own place directory or an async lookup accepting `signal`. Switching basemaps does not forward place names to map providers automatically. If you only need an initial center, zoom, and `fitBounds`, you can omit `services` and `place`.
 
-#### OpenStreetMap (OSM)
+### OpenStreetMap (OSM)
 
 `createOpenStreetMap(center)` uses Leaflet to load standard OSM tiles with contributor attribution and requires no API key. When using public servers, comply with the OSM tile usage policy, preserve attribution, and avoid bulk downloading or offline prefetching.
 
@@ -196,7 +100,7 @@ Existing Leaflet instances can call `addOpenStreetMap(map, options)` to add the 
 
 After running `pnpm dev`, open `?reka&example=map` to load online OSM tiles by default. You can switch to the offline schematic map under "Basemap" while keeping the current position and zoom level. For SSR apps, import `@intelligent-md/map/leaflet` only in the browser.
 
-#### Other Map SDKs
+### Other Map SDKs
 
 Each snippet below replaces the Leaflet import and `factory` definition in the example above while reusing `center`. Install only the dependency for your chosen provider. `load(signal)` can return an already-initialized SDK object or a Promise; it executes only after the canvas has non-zero dimensions, and multiple instances can share the same SDK. If loading or initialization fails, clicking "Retry map" calls `load` again. Use domain-restricted browser credentials and keep signing keys and server secrets on the server.
 
@@ -247,7 +151,9 @@ const factory = createAppleMap({
 })
 ```
 
-### Integrating a Custom Map SDK (Implementing `MapAdapter`)
+---
+
+## Integrating a Custom Map SDK (Implementing `MapAdapter`)
 
 Custom SVG maps or other SDKs can implement the same adapter interface.
 
@@ -268,7 +174,9 @@ Custom canvases can receive the full current drawing payload via `setDrawing({ m
 
 Pass `createMapView((container, initialZoom, signal) => adapter)`, which may return synchronously or return `Promise<MapAdapter>`. The third parameter is optional, so existing two-parameter factories continue to work. `createMapCanvas` uses `ResizeObserver` to wait for non-zero container dimensions, aborts pending loads on unmount, and calls `destroy()`. Custom async factories can call `signal?.throwIfAborted()` after loading and before instantiating the map.
 
-### Customizing UI Controls with `mapView()`
+---
+
+## Customizing UI Controls with `mapView()`
 
 If you also want status text and the "Retry map" / "Retry location" buttons to use your host UI library components, use `mapView()` together with `useComponents` / `ui`:
 
@@ -278,6 +186,9 @@ Map: mapView({ MapCanvas: createMapCanvas(myMapFactory) })
 // Pass { Text: MyText, Button: MyButton } via renderer ui (or reuse components.Button)
 ```
 
-### Graceful Degradation
+---
+
+## Graceful Degradation
+
 - **Omitting `services.geocode`**: The map still renders normally, supports manual zoom, syncs `bind="zoom"` with sliders, and runs `fitBounds`; `place` and the `flyTo` action, which depend on `geocode`, are automatically disabled.
 - **Registering `component: null`**: Displays only the `mapFallback` text (the place name if `place` is present, otherwise "Map unavailable"), makes no service calls, and keeps bound action buttons disabled.
