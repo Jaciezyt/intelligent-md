@@ -4,7 +4,6 @@ import { Code } from '@astrafoundry/icons/code'
 import { Pause } from '@astrafoundry/icons/pause'
 import { Play } from '@astrafoundry/icons/play'
 import { RotateCcw } from '@astrafoundry/icons/rotate-ccw'
-import { Sparkles } from '@astrafoundry/icons/sparkles'
 import { presetAstra } from '@intelligent-md/preset-astra'
 import { presetAstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
 import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
@@ -164,7 +163,6 @@ function getDocsLiveRuntime(locale: Locale): Runtime {
 
 const liveCopy = {
   zh: {
-    liveBadge: '实时交互',
     streaming: '流式输入中…',
     stream: '流式回放',
     stop: '停止',
@@ -176,7 +174,6 @@ const liveCopy = {
     editorAria: '交互示例源码'
   },
   en: {
-    liveBadge: 'Live',
     streaming: 'Streaming…',
     stream: 'Stream',
     stop: 'Stop',
@@ -300,10 +297,6 @@ export function DocsLiveDemo({
   return <div className="docs-live-demo" data-live-format={format}>
     <div className="docs-live-header">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Badge tone="success">
-          <Sparkles size={11} />
-          {copy.liveBadge}
-        </Badge>
         {title && <span className="truncate text-sm font-medium text-foreground">{title}</span>}
         <Badge variant="outline">{format.toUpperCase()}</Badge>
         {streaming && <Badge tone="info" variant="soft">{copy.streaming}</Badge>}
