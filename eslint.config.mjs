@@ -31,7 +31,8 @@ export default tseslint.config(
     files: [
       'packages/react/**/*.ts',
       'packages/vue/**/*.ts',
-      'kits/*/src/{view,canvas,leaflet,index,react,react-canvas}.ts',
+      'kits/*/src/{view,canvas,adapter,drawing,overlay,projections,providers,leaflet,index,react,react-canvas}.ts',
+      'presets/*/**/*.{ts,tsx}',
       'playground/**/*.{ts,tsx}'
     ],
     languageOptions: {

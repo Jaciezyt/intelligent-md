@@ -1,0 +1,196 @@
+/* Structural styles for @intelligent-md/preset-astra.
+   Load alongside @astrafoundry/design/styles.css; no Tailwind @source scan required. */
+
+.imd-astra-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.imd-astra-table-card {
+  padding: 0.5rem;
+}
+
+.imd-astra-code-block.imd-astra-code-no-ready[data-state="complete"] > div:first-child > span.ml-auto {
+  display: none;
+}
+
+.imd-astra-code-block.imd-astra-code-no-ready[data-state="complete"] > div:first-child > button:last-child {
+  margin-left: auto;
+}
+
+.imd-astra-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.imd-astra-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.imd-astra-meter-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.imd-astra-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.imd-astra-plot-param {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.imd-astra-plot-param-label {
+  font-weight: 500;
+}
+
+.imd-astra-plot-slider {
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+.imd-astra-plot-number {
+  width: 7rem;
+}
+
+.intelligent-markdown [data-imd-component="Checkbox"] + [data-imd-component="Checkbox"] {
+  margin-top: -5px;
+}
+
+.intelligent-markdown [data-imd-component="Badge"] > span {
+  white-space: normal;
+}
+
+.intelligent-markdown [data-imd-component="Slider"] {
+  padding-inline: 2px;
+}
+
+.imd-astra-skel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.imd-astra-skel {
+  width: 100%;
+}
+
+.imd-astra-skel-alert {
+  height: 3.25rem;
+  border-radius: 1rem;
+}
+
+.imd-astra-skel-line {
+  width: 8rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+}
+
+.imd-astra-skel-track {
+  height: 0.5rem;
+  border-radius: 9999px;
+}
+
+.imd-astra-skel-input {
+  height: 2.25rem;
+  border-radius: 0.75rem;
+}
+
+.imd-astra-skel-textarea {
+  height: 5rem;
+  border-radius: 0.75rem;
+}
+
+.imd-astra-skel-choice {
+  width: 10rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+}
+
+.imd-function {
+  --imd-plot-surface: var(--card);
+  --imd-plot-grid: color-mix(in srgb, var(--card-foreground) 12%, transparent);
+  --imd-plot-axis: color-mix(in srgb, var(--card-foreground) 45%, transparent);
+  --imd-plot-cursor: var(--muted-foreground);
+  --imd-plot-curve-1: light-dark(var(--info), #80baff);
+  --imd-plot-curve-2: color-mix(in srgb, var(--success) 78%, var(--card-foreground));
+  --imd-plot-curve-3: light-dark(var(--yellow-700), var(--yellow-300));
+  --imd-plot-curve-4: light-dark(#8341b2, #ce92ff);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  background: var(--imd-plot-surface);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.imd-function figcaption {
+  gap: 10px;
+}
+
+.imd-function figcaption strong {
+  min-width: 0;
+}
+
+.imd-function figcaption button {
+  flex: none;
+}
+
+.imd-function svg[role="slider"] {
+  width: 100%;
+  fill: var(--muted-foreground);
+  font-size: 12px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: 12px;
+}
+
+.imd-function svg[role="slider"]:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+.imd-function .if-values {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 10px 2px 0;
+  font-size: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.imd-function .if-values > div {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 10em;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.imd-function .if-values > div > span {
+  min-width: 0;
+}
+
+.imd-function .if-values output {
+  font-weight: 600;
+}
+
+.imd-function .imd-skel-text {
+  display: inline-block;
+  height: 0.8em;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}

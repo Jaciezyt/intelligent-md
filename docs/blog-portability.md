@@ -187,5 +187,5 @@ const runtime = createIntelligentMD({
 
 - **安全自动路由**：未传 `markdown` 时，如果宿主在 `components` 中显式覆写了 `Divider`、或注册了带 `src` 的 `Image`、或注册了块级 `Table`（`content: 'blocks'`），对应原生 Markdown 会自动路由到这些组件；可传 `markdown: { hr: false }` 单独关闭。
 - **自动回退**：若 `img` 路由到的已注册组件通过 Schema 限制了白名单（例如 `ElImage` 仅接受本地素材键）或 `encode` 抛错，未命中的普通外链图片会自动平滑回退为原生 `<img>`，不会报错中断正文。
-- **博客端同步生效**：在 `createMDXBlog({ components, markdown })` 中会自动导出 `hr`/`img`/`table`/`a`/`blockquote`，在 `createMDCBlog({ components, markdown })` 中会自动导出 `ProseHr`/`ProseImg`/`ProseTable`/`ProseA`/`ProseBlockquote`，博客原生编译产物也能走同一套组件。
+- **博客端同步生效**：在 `createMDXBlog({ presets, components, markdown })` 中会自动导出 `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`，在 `createMDCBlog({ presets, components, markdown })` 中会自动导出 `ProseHr`/`ProseImg`/`ProseTable`/`ProseThead`/`ProseTbody`/`ProseTr`/`ProseTh`/`ProseTd`/`ProseA`/`ProseBlockquote`，博客原生编译产物也能走同一套复合表格与 UI 预设。
 

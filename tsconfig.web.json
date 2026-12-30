@@ -17,6 +17,8 @@
   },
   "include": [
     "kits/*/**/*.ts",
+    "presets/*/**/*.ts",
+    "presets/*/**/*.tsx",
     "packages/react/**/*.ts",
     "packages/vue/**/*.ts",
     "tests/web/**/*.ts",

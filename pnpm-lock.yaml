@@ -42,6 +42,15 @@ importers:
       '@intelligent-md/map':
         specifier: workspace:*
         version: link:kits/map
+      '@intelligent-md/preset-astra':
+        specifier: workspace:*
+        version: link:presets/astra
+      '@intelligent-md/preset-element-plus':
+        specifier: workspace:*
+        version: link:presets/element-plus
+      '@intelligent-md/preset-reka':
+        specifier: workspace:*
+        version: link:presets/reka
       '@intelligent-md/react':
         specifier: workspace:*
         version: link:packages/react
@@ -276,6 +285,69 @@ importers:
       katex:
         specifier: ^0.16.22
         version: 0.16.47
+      vue:
+        specifier: ^3.5.0
+        version: 3.5.48(typescript@5.9.3)
+
+  presets/astra:
+    dependencies:
+      '@astrafoundry/design':
+        specifier: ^0.3.0
+        version: 0.3.0(@types/react@19.3.4)(motion@13.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.8.2)(tailwindcss@4.3.5)
+      '@intelligent-md/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@intelligent-md/function-plot':
+        specifier: workspace:*
+        version: link:../../kits/function-plot
+      '@intelligent-md/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      '@intelligent-md/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      motion:
+        specifier: ^13.4.2
+        version: 13.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      shiki:
+        specifier: ^4.0.0
+        version: 4.8.2
+
+  presets/element-plus:
+    dependencies:
+      '@intelligent-md/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@intelligent-md/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@intelligent-md/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
+      element-plus:
+        specifier: ^2.10.0
+        version: 2.14.10(vue@3.5.48(typescript@5.9.3))
+      vue:
+        specifier: ^3.5.0
+        version: 3.5.48(typescript@5.9.3)
+
+  presets/reka:
+    dependencies:
+      '@intelligent-md/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@intelligent-md/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@intelligent-md/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
+      reka-ui:
+        specifier: ^2.0.0
+        version: 2.13.1(vue@3.5.48(typescript@5.9.3))
       vue:
         specifier: ^3.5.0
         version: 3.5.48(typescript@5.9.3)

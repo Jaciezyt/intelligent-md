@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'kits/*'
+  - 'presets/*'
 
 allowBuilds:
   esbuild: false
