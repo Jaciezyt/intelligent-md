@@ -40,12 +40,12 @@
 ## 2. Markdown 方言开关（`dialects`）
 
 为保持与标准 CommonMark/GFM 文档的零侵入兼容，`dialects`（`DialectsConfig = boolean | DialectOptions`）采用**显式 opt-in** 设计：
-- **省略 `dialects`**：退回纯净 CommonMark/GFM（默认仅开启 `codeMeta: true`，其余 7 项方言全部为 `false`）。
-- **`dialects: false`**：关闭全部 8 项方言扩展（含 `codeMeta`）。
-- **`dialects: true`**：开启全部 8 项方言扩展。
+- **省略 `dialects`**：退回纯净 CommonMark/GFM（默认仅开启 `codeMeta: true`，其余 8 项方言全部为 `false`）。
+- **`dialects: false`**：关闭全部 9 项方言扩展（含 `codeMeta`）。
+- **`dialects: true`**：开启全部 9 项方言扩展。
 - **`dialects: { ... }`**：按字段精细开关；`codeMeta` 默认 `true`（仅显式传 `false` 关闭），其余字段默认 `false`。
 
-### 全部 8 个 `DialectOptions` 标志
+### 全部 9 个 `DialectOptions` 标志
 
 | 标志位 | 语法示例 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -56,6 +56,7 @@
 | `boldCallouts` | `> **Note:** ...` / `> **提示：** ...` | `false` | 经典粗体前缀提示块 |
 | `kbd` | `<kbd>⌘K</kbd>` | `false` | 行内快捷键标记（解析为 `kbd` 节点） |
 | `mark` | `==高亮==` 或 `<mark>高亮</mark>` | `false` | 行内高亮标记（解析为 `mark` 节点） |
+| `autolinkLiterals` | `https://example.com`、`www.example.com`、`hi@example.com` | `false` | GFM 自动链接字面量（裸 URL、`www.` 域名与邮箱自动转为安全链接，代码片段内不转换） |
 | `codeMeta` | ```` ```ts title="app.ts" {1,3-5} live ```` | `true` | 围栏代码块 info meta 字符串（随节点 `meta` 透传） |
 
 ### 4 层合并优先级

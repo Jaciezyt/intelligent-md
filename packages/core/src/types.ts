@@ -73,6 +73,8 @@ export type DialectOptions = {
   kbd?: boolean
   /** Inline highlights: ==text== and <mark>text</mark>. */
   mark?: boolean
+  /** GFM autolink literals: bare URLs (https://..., www....) and emails (user@example.com). */
+  autolinkLiterals?: boolean
   /** Fenced code block meta info string (title="...", [file], {1,3-5}, live). Defaults to true. */
   codeMeta?: boolean
 }

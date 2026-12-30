@@ -25,6 +25,13 @@ export function isSafeUrl(raw: string): boolean {
   return !/^[\\/]{2}/.test(url) && (!/^[^/?#]*:/.test(url) || /^https?:\/\//i.test(url))
 }
 
+export function isSafeLinkUrl(raw: string): boolean {
+  if (isSafeUrl(raw)) return true
+  // eslint-disable-next-line no-control-regex -- Strip ASCII control chars before URL scheme check.
+  const url = raw.replace(/[\u0000-\u0020]/g, '')
+  return /^mailto:[^\s<>/?#@]+@[^\s<>/?#@]+\.[^\s<>/?#@]+$/i.test(url)
+}
+
 function rejectImage(
   ctx: ImageContext,
   range: RangeInSource,

@@ -14,11 +14,13 @@ test('resolveDialects defaults to pure CommonMark/GFM (codeMeta on, all other di
     boldCallouts: false,
     kbd: false,
     mark: false,
+    autolinkLiterals: false,
     codeMeta: true
   })
   assert.equal(resolveDialects(false).codeMeta, false)
   assert.equal(resolveDialects(true).obsidianCallouts, true)
   assert.equal(resolveDialects(true).mkdocs, true)
+  assert.equal(resolveDialects(true).autolinkLiterals, true)
   assert.deepEqual(resolveDialects({ githubAlerts: true, kbd: true }), {
     githubAlerts: true,
     obsidianCallouts: false,
@@ -27,6 +29,7 @@ test('resolveDialects defaults to pure CommonMark/GFM (codeMeta on, all other di
     boldCallouts: false,
     kbd: true,
     mark: false,
+    autolinkLiterals: false,
     codeMeta: true
   })
 })
@@ -177,4 +180,65 @@ test('parseCodeMeta parses title, filename, bracket name, line highlights, wrap 
     filename: 'post.mdc',
     highlightLines: [8, 9, 10]
   })
+})
+
+test('autolinkLiterals dialect links bare URLs, www domains and emails when enabled while keeping code and image safety intact', () => {
+  const source = 'Visit https://example.com/docs., www.example.org, and hi@example.com — keep `https://code.example` literal.'
+
+  const off = parse({ source, format: 'mdx', catalog: [], final: true })
+  assert.equal(off.tree.children[0].type, 'paragraph')
+  assert.equal(off.tree.children[0].children.some(n => n.type === 'link'), false)
+
+  const on = parse({ source, format: 'mdx', catalog: [], final: true, dialects: { autolinkLiterals: true } })
+  assert.deepEqual(on.diagnostics, [])
+  assert.equal(on.tree.children[0].type, 'paragraph')
+  const links = on.tree.children[0].children.filter(n => n.type === 'link')
+  assert.deepEqual(links.map(l => l.url), [
+    'https://example.com/docs',
+    'http://www.example.org',
+    'mailto:hi@example.com'
+  ])
+  assert.ok(on.tree.children[0].children.some(n => n.type === 'inlineCode' && n.value === 'https://code.example'))
+
+  // Works inside callouts/detached slices and serializes to portable Markdown links
+  const calloutWithUrl = parse({
+    source: '> [!NOTE]\n> Docs at https://example.com/guide',
+    format: 'mdx',
+    catalog: [],
+    final: true,
+    dialects: true
+  })
+  assert.equal(calloutWithUrl.tree.children[0].type, 'callout')
+  const body = calloutWithUrl.tree.children[0].children[0]
+  assert.ok(body.type === 'paragraph' && body.children.some(n => n.type === 'link' && n.url === 'https://example.com/guide'))
+  assert.match(serialize(on.tree, { format: 'mdx', catalog: [] }), /\[https:\/\/example\.com\/docs\]\(https:\/\/example\.com\/docs\)/)
+
+  // Images still reject mailto: while runtime/session streaming upgrades bare URLs cleanly
+  const badImg = parse({
+    source: '![x](mailto:hi@example.com)',
+    format: 'mdx',
+    catalog: [],
+    final: true,
+    dialects: { autolinkLiterals: true }
+  })
+  assert.equal(badImg.diagnostics[0]?.code, 'UNSAFE_LINK')
+
+  const runtime = createIntelligentMD({ components: {}, dialects: { autolinkLiterals: true } })
+  const session = runtime.open({ documentId: 'autolink-stream', format: 'mdx' })
+  session.append('See https://')
+  session.flush()
+  const p1 = session.getSnapshot().tree.children[0]
+  assert.ok(p1.type === 'paragraph' && !p1.children.some(n => n.type === 'link'))
+  session.append('example.com/guide')
+  session.finish()
+  const p2 = session.getSnapshot().tree.children[0]
+  assert.ok(p2.type === 'paragraph' && p2.children.some(n => n.type === 'link' && n.url === 'https://example.com/guide'))
+  session.dispose()
+
+  const disabledSession = runtime.open({ documentId: 'autolink-off', format: 'mdx', dialects: { autolinkLiterals: false } })
+  disabledSession.append('See https://example.com/guide')
+  disabledSession.finish()
+  const p3 = disabledSession.getSnapshot().tree.children[0]
+  assert.ok(p3.type === 'paragraph' && !p3.children.some(n => n.type === 'link'))
+  disabledSession.dispose()
 })

@@ -28,7 +28,7 @@
 - MDX 使用大写开头的组件名。已注册的标准布局也可写成 `<stack>`、`<grid>` 等小写别名，开始和结束标签保持一致（导出为标准 MDX 时统一转为 PascalCase 并自动补齐块级空行与正文转义）。MDC 使用短横线名称，同时支持标准 `@nuxtjs/mdc` 的外层多冒号嵌套（`::::stack` → `:::row` → `::box`）与流式内层递增写法，导出时统一输出标准外层多冒号格式。字段可按规范名或短横线形式匹配。`id`、`bind`、`action` 和 `args` 由运行时处理。
 - `content` 的值为 `none`、`inline` 或 `blocks`。按钮使用单段行内内容，内嵌链接和控件不会在按钮内再挂载。卡片和布局容器可包含块级子内容。[布局属性](docs/markdown.md#1-内置布局layouts)有显式取值范围。
 - 原始 HTML 按静态内容处理，不通过 `innerHTML` 注入；仅安全白名单内的静态 `<img src alt title width height />` 会与 Markdown `![alt](url)` 及 MDC 尺寸后缀 `![alt](url){width="480" height="300"}` 统一解析为 `image` 节点（含 `on*`、`style` 或未知属性时回退为纯文本）。链接与图片默认支持 HTTP(S) 与相对地址，拒绝协议相对地址和不支持的协议；宿主可通过 `images` 开关关闭图片或提供自定义 URL Resolver，也可通过 `markdown` 路由表（`hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`/`callout`/`kbd`/`mark`/`code`/`checkbox` 共 15 项）把原生 Markdown 元素直接路由到已绑定的 UI 组件（带热换库与自动回退）。未映射的 Markdown 节点保留原文。
-- 可选 `dialects` 扩展默认除 `codeMeta` 外均关闭（可通过布尔值或逐项配置按需开启）；开启后支持 GitHub Alerts（`> [!NOTE]`）、Obsidian Callouts（含自定义标题与 `+/-` 折叠）、MDX 下的 Docusaurus / VitePress `:::type` 容器、MkDocs `!!!` / `???` 提示块、粗体前缀 Callout（`> **Note:**`）、`<kbd>` 按键与 `==mark==` 高亮，详见[布局与方言](docs/markdown.md)。
+- 可选 `dialects` 扩展默认除 `codeMeta` 外均关闭（可通过布尔值或逐项配置按需开启）；开启后支持 GitHub Alerts（`> [!NOTE]`）、Obsidian Callouts（含自定义标题与 `+/-` 折叠）、MDX 下的 Docusaurus / VitePress `:::type` 容器、MkDocs `!!!` / `???` 提示块、粗体前缀 Callout（`> **Note:**`）、`<kbd>` 按键、`==mark==` 高亮与 GFM 自动链接字面量（`autolinkLiterals`：裸 URL、`www.` 与邮箱），详见[布局与方言](docs/markdown.md)。
 - 不支持任意 JSX、导入模块、命名空间、展开属性、函数、变量求值、MDC 组件 YAML、具名插槽或内联组件扩展。文档无需编写脚本。`generatePrompt` 导出当前可用的[字段和类型](docs/actions-services.md#4-导出组件契约与大模型流式集成)。
 
 ## 解析与流式额度

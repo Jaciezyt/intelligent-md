@@ -9,6 +9,7 @@ const ALL_DIALECTS_OFF: ResolvedDialects = Object.freeze({
   boldCallouts: false,
   kbd: false,
   mark: false,
+  autolinkLiterals: false,
   codeMeta: false
 })
 
@@ -25,6 +26,7 @@ const ALL_DIALECTS_ON: ResolvedDialects = Object.freeze({
   boldCallouts: true,
   kbd: true,
   mark: true,
+  autolinkLiterals: true,
   codeMeta: true
 })
 
@@ -40,6 +42,7 @@ export function resolveDialects(config?: DialectsConfig): ResolvedDialects {
     boldCallouts: Boolean(config.boldCallouts),
     kbd: Boolean(config.kbd),
     mark: Boolean(config.mark),
+    autolinkLiterals: Boolean(config.autolinkLiterals),
     codeMeta: config.codeMeta !== false
   }
 }

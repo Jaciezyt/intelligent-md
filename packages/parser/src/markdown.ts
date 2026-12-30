@@ -1,14 +1,16 @@
 import { fromMarkdown, type Options } from 'mdast-util-from-markdown'
+import { gfmAutolinkLiteralFromMarkdown } from 'mdast-util-gfm-autolink-literal'
 import { gfmStrikethroughFromMarkdown } from 'mdast-util-gfm-strikethrough'
 import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { gfmTaskListItemFromMarkdown } from 'mdast-util-gfm-task-list-item'
+import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
 import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmTable } from 'micromark-extension-gfm-table'
 import { gfmTaskListItem } from 'micromark-extension-gfm-task-list-item'
 import {
   buildImageNode,
   findTrailingUnclosedImg,
-  isSafeUrl,
+  isSafeLinkUrl,
   parseHtmlImage,
   parseMdcImageSuffix,
   type ImageInfo,
@@ -34,6 +36,17 @@ const markdownOptions: Options = {
     gfmTableFromMarkdown(),
     gfmStrikethroughFromMarkdown(),
     gfmTaskListItemFromMarkdown()
+  ]
+}
+
+const markdownOptionsWithAutolink: Options = {
+  extensions: [
+    ...(markdownOptions.extensions ?? []),
+    gfmAutolinkLiteral()
+  ],
+  mdastExtensions: [
+    ...(markdownOptions.mdastExtensions ?? []),
+    gfmAutolinkLiteralFromMarkdown()
   ]
 }
 
@@ -73,7 +86,7 @@ function reportExpressions(ctx: MarkdownContext, range: RangeInSource) {
 }
 
 function convertLink(ctx: MarkdownContext, node: Link, range: RangeInSource, convert: (n: Nodes) => DocNode): DocNode {
-  if (isSafeUrl(node.url)) {
+  if (isSafeLinkUrl(node.url)) {
     return { type: 'link', url: node.url, children: node.children.map(convert) }
   }
   ctx.diagnostics.push({
@@ -275,7 +288,8 @@ function parseRawSlice(ctx: MarkdownContext, start: number, end: number): DocNod
     ctx.locations.set(node, range)
     return node
   }
-  return attachMdcImageDimensions(ctx, fromMarkdown(ctx.source.slice(start, end), markdownOptions).children.map(convert))
+  const opts = ctx.dialects.autolinkLiterals ? markdownOptionsWithAutolink : markdownOptions
+  return attachMdcImageDimensions(ctx, fromMarkdown(ctx.source.slice(start, end), opts).children.map(convert))
 }
 
 function parseDetachedSlice(ctx: MarkdownContext, text: string, fallbackRange: RangeInSource): DocNode[] {
@@ -285,7 +299,8 @@ function parseDetachedSlice(ctx: MarkdownContext, text: string, fallbackRange: R
     ctx.locations.set(node, fallbackRange)
     return node
   }
-  return attachMdcImageDimensions(localCtx, fromMarkdown(text, markdownOptions).children.map(convert))
+  const opts = ctx.dialects.autolinkLiterals ? markdownOptionsWithAutolink : markdownOptions
+  return attachMdcImageDimensions(localCtx, fromMarkdown(text, opts).children.map(convert))
 }
 
 function parseSlice(ctx: MarkdownContext, start: number, end: number): DocNode[] {

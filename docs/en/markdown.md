@@ -40,12 +40,12 @@ Spacing enum values for `gap` / `padding` / `size` are `'none' | 'xs' | 'sm' | '
 ## 2. Markdown Dialects Switch (`dialects`)
 
 To remain non-intrusive on standard CommonMark/GFM documents, `dialects` (`DialectsConfig = boolean | DialectOptions`) uses an **opt-in** design:
-- **Omitted `dialects`**: Pure CommonMark/GFM (only `codeMeta: true` is enabled; all other 7 dialect flags default to `false`).
-- **`dialects: false`**: Disables all 8 dialect flags (including `codeMeta`).
-- **`dialects: true`**: Enables all 8 dialect flags.
+- **Omitted `dialects`**: Pure CommonMark/GFM (only `codeMeta: true` is enabled; all other 8 dialect flags default to `false`).
+- **`dialects: false`**: Disables all 9 dialect flags (including `codeMeta`).
+- **`dialects: true`**: Enables all 9 dialect flags.
 - **`dialects: { ... }`**: Enables individual flags (`codeMeta` defaults to `true` unless set to `false`; all others default to `false`).
 
-### All 8 `DialectOptions` Flags
+### All 9 `DialectOptions` Flags
 
 | Flag | Syntax Example | Default | Notes |
 | --- | --- | --- | --- |
@@ -56,6 +56,7 @@ To remain non-intrusive on standard CommonMark/GFM documents, `dialects` (`Diale
 | `boldCallouts` | `> **Note:** ...` | `false` | Classic bold-prefix callouts |
 | `kbd` | `<kbd>⌘K</kbd>` | `false` | Inline keyboard shortcut keys (parsed as `kbd` nodes) |
 | `mark` | `==highlight==` or `<mark>highlight</mark>` | `false` | Inline highlights (parsed as `mark` nodes) |
+| `autolinkLiterals` | `https://example.com`, `www.example.com`, `hi@example.com` | `false` | GFM autolink literals (bare URLs, `www.` domains, and emails auto-linked outside code spans) |
 | `codeMeta` | ```` ```ts title="app.ts" {1,3-5} live ```` | `true` | Fenced code block info meta string (forwarded via `meta`) |
 
 ### 4-Layer Merge Precedence
