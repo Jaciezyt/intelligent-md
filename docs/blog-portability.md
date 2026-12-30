@@ -1,6 +1,6 @@
 # 博客站无缝移植指南（MDX / MDC）
 
-[项目主页](../README.md) · [快速上手](getting-started.md) · [动作、服务与模型接入](actions-services.md) · [API 参考](api.md) · [语法兼容表](../COMPATIBILITY.md)
+[项目主页](../README.zh-CN.md) · [快速上手](getting-started.md) · [动作、服务与模型接入](actions-services.md) · [API 参考](api.md) · [语法兼容表](../COMPATIBILITY.md)
 
 `intelligent-md` 支持把大模型生成的交互式文档无缝移植到标准 **MDX（`@mdx-js/mdx` v2/v3：Next.js、Astro、Docusaurus、Fumadocs 等）** 与 **MDC（`@nuxtjs/mdc` / Nuxt Content）** 博客站。根据博客站是否需要保留 `bind` / `action` 交互，提供两条开箱即用的路径：
 

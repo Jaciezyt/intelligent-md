@@ -120,6 +120,9 @@ function DocsLink({ href, children }: { href?: unknown; children?: ReactNode }) 
   if (!nav || !rawHref) return <a>{children}</a>
   const resolved = resolveDocLink(nav.currentDocPath, rawHref)
 
+  if (resolved.kind === 'locale') {
+    return <a href={resolved.href} hrefLang={resolved.locale === 'zh' ? 'zh-CN' : 'en'}>{children}</a>
+  }
   if (resolved.kind === 'doc') {
     return <a
       href={resolved.href}

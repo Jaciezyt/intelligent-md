@@ -1,6 +1,6 @@
 # Playground Landing Site & Multi-Turn Chat Debugging
 
-[Project Home](README.md) · [Landing Site](../../playground/site/main.tsx) · [Element Plus](../../playground/element/main.ts) · [AstraFoundry](../../playground/astra/main.tsx) · [Reka UI](../../playground/reka/main.ts) · [Server Proxy](../../playground/shared/server.ts)
+[Project Home](../../README.md) · [Landing Site](../../playground/site/main.tsx) · [Element Plus](../../playground/element/main.ts) · [AstraFoundry](../../playground/astra/main.tsx) · [Reka UI](../../playground/reka/main.ts) · [Server Proxy](../../playground/shared/server.ts)
 
 All Playgrounds connect directly to ready-made UI libraries (Vue 3: `element-plus` + `vue-echarts` / `reka-ui`; React 19: `@astrafoundry/design`) and no longer maintain an internal sample component library.
 

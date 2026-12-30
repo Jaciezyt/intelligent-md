@@ -1,6 +1,6 @@
 # Getting Started
 
-[Project Home](README.md) · [Components & UI Libraries](components.md) · [Streaming & Fault Tolerance](streaming.md) · [Actions, Services & Model Integration](actions-services.md) · [Official Kits](kits.md) · [API Reference](api.md)
+[Project Home](../../README.md) · [Components & UI Libraries](components.md) · [Streaming & Fault Tolerance](streaming.md) · [Actions, Services & Model Integration](actions-services.md) · [Official Kits](kits.md) · [API Reference](api.md)
 
 `intelligent-md` safely parses, validates, and renders streaming Markdown and declarative components (an MDX / MDC subset) into interactive **Vue 3** or **React 18 / 19** pages.
 

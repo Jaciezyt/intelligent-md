@@ -1,6 +1,6 @@
 # Seamless Blog Portability Guide (MDX / MDC)
 
-[Home](README.md) · [Getting Started](getting-started.md) · [Actions, Services & Model Integration](actions-services.md) · [API Reference](api.md) · [Syntax Compatibility](COMPATIBILITY.md)
+[Home](../../README.md) · [Getting Started](getting-started.md) · [Actions, Services & Model Integration](actions-services.md) · [API Reference](api.md) · [Syntax Compatibility](COMPATIBILITY.md)
 
 `intelligent-md` lets you seamlessly port LLM-generated interactive documents to standard **MDX (`@mdx-js/mdx` v2/v3: Next.js, Astro, Docusaurus, Fumadocs, etc.)** and **MDC (`@nuxtjs/mdc` / Nuxt Content)** blog sites. Depending on whether your blog needs to preserve `bind` / `action` interactivity, two out-of-the-box paths are available:
 

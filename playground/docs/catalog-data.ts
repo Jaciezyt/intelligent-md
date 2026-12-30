@@ -1,4 +1,5 @@
-import readmeZh from '../../README.md?raw'
+import readmeEn from '../../README.md?raw'
+import readmeZh from '../../README.zh-CN.md?raw'
 import compatibilityZh from '../../COMPATIBILITY.md?raw'
 import actionsServicesZh from '../../docs/actions-services.md?raw'
 import apiZh from '../../docs/api.md?raw'
@@ -15,7 +16,6 @@ import examplesReadmeEn from '../../docs/en/examples/README.md?raw'
 import gettingStartedEn from '../../docs/en/getting-started.md?raw'
 import kitsEn from '../../docs/en/kits.md?raw'
 import presetsEn from '../../docs/en/presets.md?raw'
-import readmeEn from '../../docs/en/README.md?raw'
 import streamingEn from '../../docs/en/streaming.md?raw'
 import examplesReadmeZh from '../../docs/examples/README.md?raw'
 import hangzhouMdcSource from '../../docs/examples/hangzhou.mdc?raw'
@@ -67,7 +67,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       group: 'start',
       title: '项目总览',
       shortTitle: '项目总览 (README)',
-      path: 'README.md',
+      path: 'README.zh-CN.md',
       description: '核心定位、文档导航、本地演示入口、最小接入代码与仓库目录',
       source: readmeZh,
       related: [
@@ -220,7 +220,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       group: 'start',
       title: 'Overview',
       shortTitle: 'Overview (README)',
-      path: 'docs/en/README.md',
+      path: 'README.md',
       description: 'Core architecture, doc map, local playgrounds, minimal integration, and repository layout',
       source: readmeEn,
       related: [

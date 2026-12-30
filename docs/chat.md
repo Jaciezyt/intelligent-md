@@ -1,6 +1,6 @@
 # Playground 官网与多轮对话联调
 
-[项目入口](../README.md) · [官网首页](../playground/site/main.tsx) · [Element Plus](../playground/element/main.ts) · [AstraFoundry](../playground/astra/main.tsx) · [Reka UI](../playground/reka/main.ts) · [服务端代理](../playground/shared/server.ts)
+[项目入口](../README.zh-CN.md) · [官网首页](../playground/site/main.tsx) · [Element Plus](../playground/element/main.ts) · [AstraFoundry](../playground/astra/main.tsx) · [Reka UI](../playground/reka/main.ts) · [服务端代理](../playground/shared/server.ts)
 
 Playground 全部直接接入现成 UI 库（Vue 3：`element-plus` + `vue-echarts` / `reka-ui`；React 19：`@astrafoundry/design`），不再维护内置示例组件库。
 

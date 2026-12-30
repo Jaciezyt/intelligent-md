@@ -1,6 +1,6 @@
 # 快速上手
 
-[项目主页](../README.md) · [组件与 UI 库](components.md) · [流式与容错](streaming.md) · [动作、服务与模型接入](actions-services.md) · [官方套件](kits.md) · [API 参考](api.md)
+[项目主页](../README.zh-CN.md) · [组件与 UI 库](components.md) · [流式与容错](streaming.md) · [动作、服务与模型接入](actions-services.md) · [官方套件](kits.md) · [API 参考](api.md)
 
 `intelligent-md` 将流式生成的 Markdown 与声明式组件（MDX / MDC 子集）安全地解析、校验并渲染为可交互的 **Vue 3** 或 **React 18 / 19** 页面。
 

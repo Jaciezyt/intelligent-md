@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { buildLocaleHref, normalizeLocale, resolveLocale } from '../../playground/shared/i18n.ts'
 
 const englishDocs = [
-  'docs/en/README.md',
+  'README.md',
   'docs/en/COMPATIBILITY.md',
   'docs/en/getting-started.md',
   'docs/en/chat.md',
@@ -111,14 +111,17 @@ test('buildLocaleHref preserves existing query params and hash fragments', () =>
   )
 })
 
-test('all 12 English docs in docs/en/ have zero CJK prose and valid relative links & anchors', () => {
+test('all 12 English docs (root README.md + docs/en/) have zero CJK prose and valid relative links & anchors', () => {
   const headingsByFile = new Map<string, Set<string>>()
   for (const file of englishDocs) {
     assert.ok(fs.existsSync(file), `missing ${file}`)
     const content = fs.readFileSync(file, 'utf8')
-    assert.equal(/[\u4e00-\u9fff]/.test(content), false, `unexpected CJK character in ${file}`)
+    const stripped = file === 'README.md' ? content.replace('[简体中文](README.zh-CN.md)', '') : content
+    assert.equal(/[\u4e00-\u9fff]/.test(stripped), false, `unexpected CJK character in ${file}`)
     headingsByFile.set(file, collectHeadingIds(content))
   }
+  assert.ok(fs.existsSync('README.zh-CN.md'), 'missing README.zh-CN.md')
+  assert.match(fs.readFileSync('README.zh-CN.md', 'utf8'), /\[English\]\(README\.md\)/)
 
   const linkRe = /(?<!!)\[([^\]]*)\]\(([^)\s]+)\)/g
   for (const file of englishDocs) {

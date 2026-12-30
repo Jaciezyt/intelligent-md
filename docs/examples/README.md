@@ -1,6 +1,6 @@
 # 输入、期望树和容错样例
 
-[项目主页](../../README.md) · [快速上手](../getting-started.md) · [流式与容错](../streaming.md) · [语法兼容表](../../COMPATIBILITY.md)
+[项目主页](../../README.zh-CN.md) · [快速上手](../getting-started.md) · [流式与容错](../streaming.md) · [语法兼容表](../../COMPATIBILITY.md)
 
 [解析器测试](../../tests/parser.test.ts)读取这些样例，核对结构和源码位置。[Vue 流式测试](../../tests/web/vue.test.ts)与 [React 流式测试](../../tests/web/react.test.ts)验证实例、状态与服务计数。[浏览器测试夹具](../../tests/web/fixtures/playback.ts)读取同一组原文，另给完整行程追加第二张地图和范围按钮。
 

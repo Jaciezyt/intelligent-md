@@ -1,42 +1,44 @@
 # intelligent-md
 
-把流式生成的 Markdown 和声明式组件（MDX / MDC 子集）渲染成 **Vue 3** 或 **React 18 / 19** 页面。读者可以在回复结束前调节滑块、缩放地图、点击定位按钮；单个组件语法损坏或渲染异常时，周围正文与正常控件仍可继续交互。
+English | [简体中文](README.zh-CN.md)
 
-当前为私有 pnpm 工作区源码（各包入口直接指向 TypeScript 源文件，尚未发布至 npm）。
+Render streaming Markdown and declarative components (an MDX / MDC subset) into **Vue 3** or **React 18 / 19** pages. Readers can adjust sliders, zoom maps, and click locate buttons before a response finishes streaming; if an individual component has broken syntax or throws during rendering, surrounding prose and healthy controls stay interactive.
 
-## 文档导航
+This repository is currently a private pnpm workspace (package entry points resolve directly to TypeScript source files and are not yet published to npm).
 
-| 文档 | 内容 |
+## Documentation
+
+| Document | Contents |
 | --- | --- |
-| [快速上手](docs/getting-started.md) | 包架构、Vue 3 / React 18+ 接入、MDX / MDC 切换、流式会话与数学公式 |
-| [组件注册与 UI 库适配](docs/components.md) | `ComponentContract`、`Shape` 校验、第三方库映射、内置布局、`useComponents` 与热换库 |
-| [流式渲染、预览与容错](docs/streaming.md) | 默认 `preview`、`partial` / `atomic` / `require`、骨架占位、逐字动效、错误边界与诊断码 |
-| [状态、动作、服务与模型集成](docs/actions-services.md) | `bind` 联动、`id` / `action` 路由、外部服务权限与调度、`generatePrompt` 对接大模型 |
-| [博客站无缝移植（MDX / MDC）](docs/blog-portability.md) | 标准 MDX v2/v3 与 `@nuxtjs/mdc` 导出、跨格式互转、静态固化与博客端轻量适配层 |
-| [官方套件指南](docs/kits.md) | `@intelligent-md/function-plot` 与 `@intelligent-md/map` 的 Vue / React / SDK 接入 |
-| [UI 预设指南（Presets）](docs/presets.md) | `definePreset` / `presets` 组合机制与 AstraFoundry / Element Plus / Reka UI 官方预设 |
-| [API 参考](docs/api.md) | `core`、`parser`、`runtime`、`vue`、`react` 全部公开接口与类型签名 |
-| [语法兼容表](COMPATIBILITY.md) | MDX / MDC 输入约定、解析额度与容错降级边界 |
-| [Playground 与对话联调](docs/chat.md) | 本地模拟对话、连接 OpenAI 兼容接口与各演示页说明 |
+| [Getting Started](docs/en/getting-started.md) | Package architecture, Vue 3 / React 18+ integration, MDX / MDC switching, streaming sessions, and math formulas |
+| [Component Registration & UI Library Adaptation](docs/en/components.md) | `ComponentContract`, `Shape` validation, third-party library mapping, built-in layouts, `useComponents`, and runtime library hot-swapping |
+| [Streaming Rendering, Preview & Fault Tolerance](docs/en/streaming.md) | Default `preview`, `partial` / `atomic` / `require`, skeleton placeholders, text/math streaming animations, error boundaries, and diagnostic codes |
+| [State, Actions, Services & Model Integration](docs/en/actions-services.md) | `bind` state sync, `id` / `action` routing, external service permissions & scheduling, and `generatePrompt` for LLM integration |
+| [Seamless Blog Portability (MDX / MDC)](docs/en/blog-portability.md) | Standard MDX v2/v3 and `@nuxtjs/mdc` export, cross-format conversion, static freezing, and lightweight blog adapters |
+| [Official Kits Guide](docs/en/kits.md) | Integrating `@intelligent-md/function-plot` and `@intelligent-md/map` across Vue, React, and map SDKs |
+| [UI Presets Guide (Presets)](docs/en/presets.md) | `definePreset` / `presets` composition and official presets for AstraFoundry, Element Plus, and Reka UI |
+| [API Reference](docs/en/api.md) | All public APIs and type signatures for `core`, `parser`, `runtime`, `vue`, and `react` |
+| [Syntax Compatibility](docs/en/COMPATIBILITY.md) | MDX / MDC input conventions, parser quotas, and fault-tolerant fallback boundaries |
+| [Playground & Chat Debugging](docs/en/chat.md) | Local mock chat, OpenAI-compatible API connection, and playground guides |
 
-## 运行演示
+## Running the Demos
 
-需要 Node.js 22.18.0 或更高版本与 pnpm 11.8.0。使用本地演示无需模型密钥或外部地名服务：
+Requires Node.js 22.18.0 or later and pnpm 11.8.0. Running the local demos requires no model API key or external geocoding service:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-| 地址后缀 | 可以验证的行为 |
+| URL Suffix | What You Can Verify |
 | --- | --- |
-| `/` | 官网首页（React 19 + `@astrafoundry/design`）：内置实时交互式预览舞台、3 个现成 UI 库入口、快速接入代码与包架构总览 |
-| `?docs` 或 `?docs=<slug>` | 在线文档中心（由 `@intelligent-md/react` 渲染仓库全部中文文档）：内置全文搜索（`⌘K`）、目录大纲、站内锚点跳转与样例源码预览 |
-| `?element` 或 `?element&chat` | [Element Plus Playground](docs/chat.md#element-plus-playground)：Vue 3 + Element Plus + Vue ECharts，17 个可编辑示例、精准骨架占位与多轮对话 |
-| `?astra` 或 `?astra&chat` | [AstraFoundry Playground](docs/chat.md#astrafoundry-playground)：React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`，9 个可编辑示例、明暗主题与多轮对话 |
-| `?reka` 或 `?reka&chat` | [Reka UI Playground](docs/chat.md#reka-ui-playground)：Vue 3 + `reka-ui` + `@intelligent-md/function-plot` + Leaflet 默认加载 OpenStreetMap，支持[模型绘制 POI 和路线](docs/kits.md#让模型标记地点和绘制路线)与离线示意图切换，8 个可编辑示例、内置响应式布局与运行时热换库 |
+| `/` | Landing site (React 19 + `@astrafoundry/design`): built-in live interactive preview stage, entry points for 3 ready-to-use UI libraries, quick-start snippets, and package architecture overview |
+| `?docs` or `?docs=<slug>` | Online docs hub (rendered by `@intelligent-md/react` across all repository docs in English & Chinese): built-in full-text search (`⌘K`), table of contents outline, in-app anchor navigation, and example source preview |
+| `?element` or `?element&chat` | [Element Plus Playground](docs/en/chat.md#element-plus-playground-element): Vue 3 + Element Plus + Vue ECharts, 17 editable examples, accurate skeleton placeholders, and multi-turn chat |
+| `?astra` or `?astra&chat` | [AstraFoundry Playground](docs/en/chat.md#astrafoundry-playground-astra): React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`, 9 editable examples, light/dark themes, and multi-turn chat |
+| `?reka` or `?reka&chat` | [Reka UI Playground](docs/en/chat.md#reka-ui-playground-reka): Vue 3 + `reka-ui` + `@intelligent-md/function-plot` + Leaflet loading OpenStreetMap by default, supporting [model-drawn POIs and routes](docs/en/kits.md#letting-the-model-mark-places-and-draw-routes) and offline schematic switching, 8 editable examples, built-in responsive layouts, and runtime library hot-swapping |
 
-## 最小接入
+## Minimal Integration
 
 ### Vue 3
 
@@ -62,7 +64,7 @@ const runtime = createIntelligentMD({ components: { Slider: AppSlider } })
 const session = runtime.open({ format: 'mdx', documentId: 'tour', initialState: { zoom: 8 } })
 createApp({ render: () => h(IntelligentMarkdown, { session }) }).mount('main')
 
-session.append('## 杭州一日游\n\n<Slider label="缩放" bind="zoom" max={18} />')
+session.append('## Hangzhou Day Trip\n\n<Slider label="Zoom" bind="zoom" max={18} />')
 session.finish()
 ```
 
@@ -84,7 +86,7 @@ function AppSlider({ value = 0, label, min = 0, max = 100, step = 1, onChange }:
 
 const runtime = createIntelligentMD({ components: { Slider: AppSlider } })
 const session = runtime.open({ format: 'mdx', documentId: 'tour', initialState: { zoom: 8 } })
-session.append('## 杭州一日游\n\n<Slider label="缩放" bind="zoom" max={18} />')
+session.append('## Hangzhou Day Trip\n\n<Slider label="Zoom" bind="zoom" max={18} />')
 session.finish()
 
 createRoot(document.querySelector('main')!).render(
@@ -92,25 +94,25 @@ createRoot(document.querySelector('main')!).render(
 )
 ```
 
-> 切换到 MDC 只需把 `format` 改为 `'mdc'`，标签写为 `'::slider{label="缩放" bind="zoom" :max="18"}\n::'`。页面或组件卸载时请由会话拥有者调用 `session.dispose()`。完整接入示例见 [docs/getting-started.md](docs/getting-started.md)。
+> To switch to MDC, simply change `format` to `'mdc'` and write the tag as `'::slider{label="Zoom" bind="zoom" :max="18"}\n::'`. When unmounting a page or component, the session owner should call `session.dispose()`. See [docs/en/getting-started.md](docs/en/getting-started.md) for complete integration examples.
 
-## 仓库目录
+## Repository Structure
 
-| 路径 | 说明 |
+| Path | Description |
 | --- | --- |
-| `packages/core` | 契约、语义树、诊断类型与校验原语（无框架、无 DOM 依赖） |
-| `packages/parser` | Markdown / MDX / MDC 增量解析、流式预览与容错恢复 |
-| `packages/runtime` | 注册表、会话、共享状态、动作路由、服务调度与 `generatePrompt` |
-| `packages/compiler` | 编译期契约自动提取与 Vite 插件（`@intelligent-md/compiler` / `@intelligent-md/compiler/vite`） |
-| `packages/vue` | Vue 3 渲染器（`@intelligent-md/vue`） |
-| `packages/react` | React 18/19 渲染器（`@intelligent-md/react`） |
-| `kits/map` | 可选地图套件（`@intelligent-md/map`，Vue 与 React 共用 [Google、Mapbox、OSM、高德与 Apple 地图适配器](docs/kits.md#接入第三方地图)） |
-| `kits/function-plot` | 可选通用函数图套件（`@intelligent-md/function-plot`，提供 Vue 与 React 入口） |
-| `presets/astra`、`presets/element-plus`、`presets/reka` | 官方 UI 预设包（`@intelligent-md/preset-astra`、`@intelligent-md/preset-element-plus`、`@intelligent-md/preset-reka`） |
-| `docs/examples` | 双格式标准输入、期望语义树与故障恢复样例（[说明](docs/examples/README.md)） |
-| `playground/`、`tests/` | 官网与三套现成 UI 库演示（Element Plus / AstraFoundry / Reka UI）、单元测试与 Playwright 浏览器验收 |
+| `packages/core` | Contracts, semantic tree, diagnostic types, and validation primitives (framework-agnostic, zero DOM dependencies) |
+| `packages/parser` | Incremental Markdown / MDX / MDC parser, streaming preview, and fault-tolerant recovery |
+| `packages/runtime` | Registry, sessions, shared state, action routing, service scheduling, and `generatePrompt` |
+| `packages/compiler` | Compile-time automatic contract extraction and Vite plugin (`@intelligent-md/compiler` / `@intelligent-md/compiler/vite`) |
+| `packages/vue` | Vue 3 renderer (`@intelligent-md/vue`) |
+| `packages/react` | React 18/19 renderer (`@intelligent-md/react`) |
+| `kits/map` | Optional map kit (`@intelligent-md/map`, shared by Vue and React with [Google, Mapbox, OSM, AMap, and Apple Maps adapters](docs/en/kits.md#integrating-third-party-maps)) |
+| `kits/function-plot` | Optional general-purpose function plot kit (`@intelligent-md/function-plot`, with Vue and React entry points) |
+| `presets/astra`, `presets/element-plus`, `presets/reka` | Official UI preset packages (`@intelligent-md/preset-astra`, `@intelligent-md/preset-element-plus`, `@intelligent-md/preset-reka`) |
+| `docs/examples` | Dual-format canonical inputs, expected semantic trees, and fault-recovery examples ([guide](docs/en/examples/README.md)) |
+| `playground/`, `tests/` | Landing site and three ready-to-use UI library demos (Element Plus / AstraFoundry / Reka UI), unit tests, and Playwright browser tests |
 
-## 检查与构建
+## Checks & Build
 
 ```sh
 pnpm run check
@@ -121,4 +123,4 @@ pnpm run build:playground
 pnpm run preview
 ```
 
-已有 Chromium 时可设置 `CHROMIUM_PATH` 指向可执行文件并跳过浏览器安装。`check` 包含类型检查、ESLint、无 DOM 测试与 Vue/React jsdom 测试；浏览器验收与性能基准需单独运行。
+If Chromium is already installed, set `CHROMIUM_PATH` to the executable path to skip browser installation. `check` runs type-checking, ESLint, DOM-free tests, and Vue/React jsdom tests; browser acceptance tests and performance benchmarks are run separately.

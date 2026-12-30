@@ -1,6 +1,6 @@
 # Sample Inputs, Expected Trees, and Recovery Cases
 
-[Home](../README.md) · [Getting Started](../getting-started.md) · [Streaming & Fault Tolerance](../streaming.md) · [Compatibility Matrix](../COMPATIBILITY.md)
+[Home](../../../README.md) · [Getting Started](../getting-started.md) · [Streaming & Fault Tolerance](../streaming.md) · [Compatibility Matrix](../COMPATIBILITY.md)
 
 [Parser tests](../../../tests/parser.test.ts) read these samples to verify structure and source locations. [Vue streaming tests](../../../tests/web/vue.test.ts) and [React streaming tests](../../../tests/web/react.test.ts) verify instances, state, and service call counts. [Browser test fixtures](../../../tests/web/fixtures/playback.ts) read the same set of source files and append a second map and range button to the full itinerary.
 

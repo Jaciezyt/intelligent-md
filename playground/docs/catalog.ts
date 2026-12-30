@@ -1,5 +1,5 @@
 import type { DocNode } from '@intelligent-md/core'
-import type { Locale } from '../shared/i18n.ts'
+import { buildLocaleHref, type Locale } from '../shared/i18n.ts'
 import { demoHref, docsHref, homeHref } from '../shared/playground.ts'
 import { docGroupsByLocale, docPagesByLocale, exampleFiles } from './catalog-data.ts'
 
@@ -24,6 +24,7 @@ export type DocPage = {
 export type ResolvedDocLink =
   | { kind: 'hash'; hash: string }
   | { kind: 'doc'; docId: string; hash?: string; href: string }
+  | { kind: 'locale'; locale: Locale; href: string }
   | { kind: 'playground'; href: string }
   | { kind: 'example'; file: ExampleFile }
   | { kind: 'external'; href: string }
@@ -112,6 +113,12 @@ export function resolveDocLink(currentDocPath: string, rawHref: string): Resolve
   const pathPart = hashIndex >= 0 ? rawHref.slice(0, hashIndex) : rawHref
   const hash = hashIndex >= 0 ? rawHref.slice(hashIndex + 1) : undefined
   const repoPath = resolveRepoPath(currentDocPath, pathPart)
+  if (currentDocPath === 'README.md' && repoPath === 'README.zh-CN.md') {
+    return { kind: 'locale', locale: 'zh', href: buildLocaleHref('zh') }
+  }
+  if (currentDocPath === 'README.zh-CN.md' && repoPath === 'README.md') {
+    return { kind: 'locale', locale: 'en', href: buildLocaleHref('en') }
+  }
   const docId = docIdByPath.get(repoPath)
   if (docId) return { kind: 'doc', docId, hash, href: docsHref(docId, hash) }
   const playgroundHref = playgroundTarget(repoPath)
