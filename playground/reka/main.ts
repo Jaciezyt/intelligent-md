@@ -28,8 +28,9 @@ import { createSamples, demoHref, docsHref, libraries } from '../shared/playgrou
 import type { PromptMessage } from '../shared/stream.ts'
 import { VueBlogExportPanel } from '../shared/vue-export-panel.ts'
 import { RekaByokForm } from './byok-panel.ts'
-import { runtime, swapSliderProvider, ui } from './catalog.ts'
+import { runtime, swapSliderProvider } from './catalog.ts'
 import { example, samples, topics } from './examples.ts'
+import '@intelligent-md/preset-reka/style.css'
 import './style.css'
 
 document.title = 'Reka UI Playground · intelligent-md'
@@ -250,7 +251,7 @@ function renderToolbar() {
 
 function renderDoc(turn: Turn) {
   return [
-    h(IntelligentMarkdown, { key: turn.id, session: turn.session, ui }, turn.slots),
+    h(IntelligentMarkdown, { key: turn.id, session: turn.session }, turn.slots),
     turn.error && h('div', { class: 'rk-alert', role: 'alert' }, turn.error),
     ...turn.diagnostics.map(text => h('div', { class: 'rk-alert', role: 'alert' }, text))
   ]

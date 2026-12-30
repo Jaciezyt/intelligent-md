@@ -12,10 +12,10 @@ const style = document.createElement('style')
 style.textContent = `
   body { margin: 0; font: 14px/1.5 system-ui, sans-serif; padding: 12px }
   .imd-map > div { height: 240px; width: 100%; border: 1px solid #cbd5e1 }
-  .rk-slider { position: relative; display: flex; align-items: center; height: 28px }
-  .rk-slider-track { position: relative; flex: 1; height: 6px; background: #dce4e4 }
-  .rk-slider-range { position: absolute; height: 100%; background: #0f766e }
-  .rk-slider-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0f766e }
+  .imd-rk-slider { position: relative; display: flex; align-items: center; height: 28px }
+  .imd-rk-slider-track { position: relative; flex: 1; height: 6px; background: #dce4e4 }
+  .imd-rk-slider-range { position: absolute; height: 100%; background: #0f766e }
+  .imd-rk-slider-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0f766e }
 `
 document.head.appendChild(style)
 

@@ -257,8 +257,8 @@ test('AstraFoundry chat preserves previous controls and only sends the library s
   const dialog = page.getByRole('dialog')
   const expected = JSON.parse(await dialog.locator('pre').innerText())
   assert.deepEqual(Object.keys(expected.components), [
-    'alert', 'astra-textarea', 'badge', 'button', 'card', 'checkbox', 'function-plot', 'input', 'meter',
-    'number-field', 'progress', 'separator', 'slider', 'switch', 'toggle'
+    'alert', 'badge', 'button', 'card', 'checkbox', 'divider', 'function-plot', 'meter',
+    'number-field', 'progress-bar', 'slider', 'switch', 'text-field', 'toggle'
   ])
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })

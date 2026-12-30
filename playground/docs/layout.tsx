@@ -19,8 +19,8 @@ import { Menu } from '@astrafoundry/icons/menu'
 import { Moon } from '@astrafoundry/icons/moon'
 import { Search } from '@astrafoundry/icons/search'
 import { Sun } from '@astrafoundry/icons/sun'
-import { HighlightedCode } from '../shared/highlight.tsx'
-import { BrandLogo } from '../shared/logo.tsx'
+import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
+import { BrandLogo, GitHubLink } from '../shared/logo.tsx'
 import { demoHref, docsHref, libraries } from '../shared/playground.ts'
 import type { Theme } from '../shared/theme.ts'
 import {
@@ -96,6 +96,8 @@ export function DocsHeader({
           <span className="hidden sm:inline">搜索文档</span>
           <Kbd className="hidden md:inline-flex">⌘K</Kbd>
         </Button>
+
+        <GitHubLink />
 
         <IconButton
           label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
@@ -276,8 +278,15 @@ export function SourcePreviewDrawer({
         {item && <Badge variant="outline">{item.lang}</Badge>}
       </div>
       {item && <>
-        <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-secondary/40 p-4">
-          <HighlightedCode code={item.content} lang={item.lang} className="docs-drawer-pre" />
+        <div className="min-h-0 flex-1 overflow-auto">
+          <AstraCodeBlock
+            code={item.content}
+            lang={item.lang}
+            filename={item.subtitle}
+            labels={{ writing: '编写中', ready: '就绪', copy: '复制源码', copied: '已复制' }}
+            wrap={true}
+            maxHeight={620}
+          />
         </div>
         <div className="flex items-center justify-between">
           <CopyButton text={item.content} label="复制源码" />

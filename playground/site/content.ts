@@ -34,7 +34,7 @@ export function heroSource(preset: HeroPresetId, format: 'mdx' | 'mdc') {
       '## 本周阅读计划',
       '每天读 **30 分钟**，拖动滑块或点击按钮，进度条与文档状态实时同步。',
       tag('Card', { title: '阅读进度' }, [
-        tag('Progress', { label: '已完成', bind: 'reading', value: 65, tone: 'result' }),
+        tag('ProgressBar', { label: '已完成', bind: 'reading', value: 65, tone: 'result' }),
         tag('Slider', { label: '阅读进度', bind: 'reading' }),
         tag('Button', { bind: 'reading', target: 100 }, '标为读完')
       ].join('\n')),
@@ -46,20 +46,20 @@ export function heroSource(preset: HeroPresetId, format: 'mdx' | 'mdc') {
     return [
       '---\ntitle: 可交互博客文章\ndate: 2026-12-29\ntags:\n  - mdx\n  - mdc\n---',
       '## 原生 Markdown 路由与博客导出',
-      '下方的 `---` 与表格全部用原生 Markdown 书写，已直接路由到 `Separator` 与自定义 `Table`。',
+      '下方的 `---` 与表格全部用原生 Markdown 书写，已直接路由到 `@astrafoundry/design` 原装 `Separator` 与 `Table` 套件。',
       '---',
-      '| 写法 | 渲染组件 | 博客移植 |\n| :--- | :--- | :--- |\n| `---` | `Separator` | 标准 Markdown 分割线 |\n| GFM 表格 | 自定义 `Table` | 零改造兼容 MDX / MDC |',
+      '| 写法 | 渲染组件 | 博客移植 |\n| :--- | :--- | :--- |\n| `---` | `Divider` (`Separator`) | 标准 Markdown 分割线 |\n| GFM 表格 | 原装 `Table` 套件 | 零改造兼容 MDX / MDC |',
       tag('Card', { title: '互动状态（导出静态版自动固化）' }, [
-        tag('Progress', { label: '进度', bind: 'reading', value: 70, tone: 'result' }),
+        tag('ProgressBar', { label: '进度', bind: 'reading', value: 70, tone: 'result' }),
         tag('Slider', { label: '拖动再导出', bind: 'reading' })
       ].join('\n'))
     ].join('\n\n')
   }
   return [
     '## 单个组件异常不影响阅读',
-    '下方 `Progress` 传入了越界值 **120**。把左侧的 `120` 改为 `45`，诊断会立即消失。',
+    '下方 `ProgressBar` 传入了越界值 **120**。把左侧的 `120` 改为 `45`，诊断会立即消失。',
     tag('Slider', { label: '任务进度', bind: 'task', value: 45 }),
-    tag('Progress', { label: '已完成', bind: 'task', value: 120 }),
+    tag('ProgressBar', { label: '已完成', bind: 'task', value: 120 }),
     tag('Meter', { label: '任务进度', bind: 'task' })
   ].join('\n\n')
 }
@@ -105,7 +105,7 @@ export const libraryShowcases: readonly LibraryShowcase[] = [
     subtitle: 'Vue 3 无头原语 + Leaflet + 热换库',
     framework: 'Vue 3',
     stack: ['Reka UI', 'Leaflet', '内置布局', '热换库'],
-    description: '基于无头组件库 Reka UI，演示数组型滑块编解码映射、内置响应式网格布局、离线 Leaflet 地图服务调度与运行时热切换 Element Plus。',
+    description: '基于无头组件库 Reka UI，演示数组型滑块编解码映射、内置响应式网格布局、OpenStreetMap 地图定位与缩放与运行时热切换 Element Plus。',
     highlights: ['8 个涵盖地图动作、函数图与内置布局的示例', '一键热切换 Reka UI / Element Plus 滑块不丢状态', '完整演示 geocode 服务与 action 实例路由'],
     examplesCount: '8 个示例',
     emphasis: 'plain'
@@ -151,39 +151,25 @@ export const quickstartTabs = [
     label: 'AstraFoundry',
     lang: 'tsx',
     code: `import { createRoot } from 'react-dom/client'
-import { Button, Progress, Slider } from '@astrafoundry/design/ui'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/react'
+import { presetAstra } from '@intelligent-md/preset-astra'
+import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import '@intelligent-md/react/math.css'
+import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
-  layouts: false,
-  components: {
-    Slider: {
-      component: Slider,
-      props: { label: 'aria-label' },
-      events: { change: 'onValueChange' },
-      decode: {
-        change: (v: number | readonly number[]) => Array.isArray(v) ? v[0] : v
-      }
-    },
-    Progress: {
-      component: Progress,
-      contract: {
-        content: 'none',
-        props: { value: { type: 'number', min: 0, max: 100, default: 0 } },
-        model: { prop: 'value', event: 'change' },
-        events: { change: { type: 'number', min: 0, max: 100 } }
-      }
-    },
-    Button: { component: Button, events: { press: 'onClick' } }
-  }
+  presets: [
+    presetAstra(),
+    presetAstraFunctionPlot()
+  ]
 })
 
 const session = runtime.open({ format: 'mdx', documentId: 'doc-1' })
-session.append('<Progress bind="p" value={65} />\\n')
+session.append('<ProgressBar bind="p" label="进度" value={65} />\\n')
 session.append('<Slider bind="p" label="进度" />')
 session.finish()
+
 createRoot(document.getElementById('app')!).render(
   <IntelligentMarkdown session={session} />
 )`
@@ -193,34 +179,22 @@ createRoot(document.getElementById('app')!).render(
     label: 'Element Plus',
     lang: 'ts',
     code: `import { createApp, h } from 'vue'
-import { ElSlider, ElProgress } from 'element-plus'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/vue'
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import 'element-plus/dist/index.css'
 import '@intelligent-md/vue/math.css'
+import '@intelligent-md/preset-element-plus/style.css'
 
 const runtime = createIntelligentMD({
-  components: {
-    ElSlider: {
-      component: ElSlider,
-      props: { value: 'modelValue', label: 'ariaLabel' },
-      events: { change: 'update:modelValue' }
-    },
-    ElProgress: {
-      component: ElProgress,
-      contract: {
-        content: 'none',
-        props: { percentage: { type: 'number', min: 0, max: 100, default: 0 } },
-        model: { prop: 'percentage', event: 'change' },
-        events: { change: { type: 'number', min: 0, max: 100 } }
-      }
-    }
-  }
+  presets: [presetElementPlus()]
 })
 
 const session = runtime.open({ format: 'mdx', documentId: 'doc-1' })
-session.append('<ElProgress bind="p" percentage={65} />\\n')
-session.append('<ElSlider bind="p" label="进度" />')
+session.append('<ProgressBar bind="p" label="进度" value={65} />\\n')
+session.append('<Slider bind="p" label="进度" />')
 session.finish()
+
 createApp({
   render: () => h(IntelligentMarkdown, { session })
 }).mount('#app')`
@@ -229,40 +203,25 @@ createApp({
     id: 'vue-reka',
     label: 'Reka UI',
     lang: 'ts',
-    code: `import { defineComponent, h } from 'vue'
-import {
-  SliderRoot, SliderTrack, SliderRange, SliderThumb
-} from 'reka-ui'
+    code: `import { createApp, h } from 'vue'
 import { createIntelligentMD } from '@intelligent-md/runtime'
-
-const RekaSlider = defineComponent({
-  props: {
-    modelValue: { type: Array, required: true },
-    label: String, min: Number, max: Number
-  },
-  emits: ['update:modelValue'],
-  setup: (p, { emit }) => () => h(SliderRoot, {
-    modelValue: p.modelValue as number[],
-    min: p.min,
-    max: p.max,
-    'onUpdate:modelValue': (v?: number[]) => emit('update:modelValue', v)
-  }, () => [
-    h(SliderTrack, null, () => h(SliderRange)),
-    h(SliderThumb, { 'aria-label': p.label })
-  ])
-})
+import { IntelligentMarkdown } from '@intelligent-md/vue'
+import { presetReka } from '@intelligent-md/preset-reka'
+import '@intelligent-md/vue/math.css'
+import '@intelligent-md/preset-reka/style.css' // 可省略以保持完全无头
 
 const runtime = createIntelligentMD({
-  components: {
-    Slider: {
-      component: RekaSlider,
-      props: { value: 'modelValue' },
-      events: { change: 'update:modelValue' },
-      encode: { value: (n: number) => [n] },
-      decode: { change: (xs: number[]) => xs[0] }
-    }
-  }
-})`
+  presets: [presetReka()]
+})
+
+const session = runtime.open({ format: 'mdx', documentId: 'doc-1' })
+session.append('<ProgressBar bind="p" label="进度" value={65} />\\n')
+session.append('<Slider bind="p" label="进度" />')
+session.finish()
+
+createApp({
+  render: () => h(IntelligentMarkdown, { session })
+}).mount('#app')`
   },
   {
     id: 'prompt',
@@ -299,18 +258,17 @@ const mdx = session.export({
 })
 const mdc = session.export({ format: 'mdc', mode: 'static' })
 
-// 2. 若博客端需保留 bind/action 交互与原生 Markdown 路由：
+// 2. 博客端复用同一套 Preset（自动路由原生 hr / img / table 及子元素）
 // React (Next.js / Astro / Docusaurus): @intelligent-md/react/blog
 import { createMDXBlog } from '@intelligent-md/react/blog'
-const blog = createMDXBlog({
-  components: { Card, Slider, Button },
-  markdown: { hr: 'Divider', img: 'Image', table: CustomTable }
-})
+import { presetAstra } from '@intelligent-md/preset-astra'
+const blog = createMDXBlog({ presets: [presetAstra()] })
 // <blog.Provider><Post components={blog.components} /></blog.Provider>
 
 // Vue (Nuxt Content / @nuxtjs/mdc): @intelligent-md/vue/blog
 import { createMDCBlog } from '@intelligent-md/vue/blog'
-const mdcBlog = createMDCBlog({ components: { Card, Slider, Button } })
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+const mdcBlog = createMDCBlog({ presets: [presetElementPlus()] })
 // app.use(mdcBlog.plugin)`
   }
 ] as const

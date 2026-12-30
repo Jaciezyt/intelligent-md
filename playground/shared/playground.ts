@@ -3,6 +3,8 @@ import type { LibraryId } from './prompt.ts'
 
 export { libraryFor, type LibraryId } from './prompt.ts'
 
+export const githubHref = 'https://github.com/Jaciezyt/intelligent-md'
+
 type Format = OpenOptions['format']
 type Sample = readonly [label: string, question: string, slug: string]
 

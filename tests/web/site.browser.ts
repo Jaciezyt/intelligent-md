@@ -53,7 +53,7 @@ test('official landing site renders live interactive preview, library cards, tab
   await stage.getByText('100%').waitFor()
 
   await stage.getByRole('radio', { name: '博客移植' }).click()
-  await stage.locator('table').waitFor()
+  await stage.locator('.imd-astra-table-card table thead th').first().waitFor()
   await stage.getByRole('button', { name: '导出博客' }).click()
   const exportDrawer = page.getByRole('dialog', { name: '导出博客 MDX / MDC' })
   await exportDrawer.waitFor()
@@ -69,18 +69,20 @@ test('official landing site renders live interactive preview, library cards, tab
   await stage.getByRole('radio', { name: 'MDC' }).click()
   assert.match(await editor.inputValue(), /::slider/)
 
-  // Header navigation keeps only Docs and Playground (pointing to AstraFoundry)
+  // Header navigation keeps only Docs and Playground (pointing to AstraFoundry), plus GitHub link
   const topNav = page.getByRole('navigation', { name: '主导航' })
   assert.deepEqual(await topNav.getByRole('link').allTextContents(), ['Docs', 'Playground'])
   assert.equal(await topNav.getByRole('link', { name: 'Playground' }).getAttribute('href'), '?astra')
+  assert.equal(await page.locator('header').getByRole('link', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/Jaciezyt/intelligent-md')
+  assert.equal(await page.locator('footer').getByRole('link', { name: 'GitHub', exact: true }).getAttribute('href'), 'https://github.com/Jaciezyt/intelligent-md')
 
-  // Quickstart tabs (with Shiki syntax highlighting)
-  await page.locator('#quickstart pre[data-highlighted="true"]').first().waitFor()
-  await page.getByText('@astrafoundry/design/ui').first().waitFor()
+  // Quickstart tabs (official AstraFoundry CodeBlock with Shiki syntax highlighting)
+  await page.locator('#quickstart .imd-astra-code-block span[style*="--agent-code-light"]').first().waitFor()
+  await page.getByText('@intelligent-md/preset-astra').first().waitFor()
   await page.getByRole('tab', { name: 'Reka UI' }).click()
-  await page.getByText('SliderRoot').first().waitFor()
+  await page.getByText('presetReka').first().waitFor()
   await page.getByRole('tab', { name: 'Element Plus' }).click()
-  await page.getByText('ElSlider').first().waitFor()
+  await page.getByText('presetElementPlus').first().waitFor()
 
   // Theme toggle
   await page.getByRole('button', { name: '切换到深色主题' }).click()

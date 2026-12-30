@@ -16,6 +16,7 @@ import meanValueMdxSource from '../../docs/examples/mean-value.mdx?raw'
 import recoveryJsonSource from '../../docs/examples/recovery.json?raw'
 import gettingStartedSource from '../../docs/getting-started.md?raw'
 import kitsSource from '../../docs/kits.md?raw'
+import presetsSource from '../../docs/presets.md?raw'
 import streamingSource from '../../docs/streaming.md?raw'
 import { demoHref, docsHref } from '../shared/playground.ts'
 
@@ -154,6 +155,20 @@ export const docPages: readonly DocPage[] = [
     related: [
       { label: 'AstraFoundry 函数图', href: demoHref('astra', { example: 'quadratic' }) },
       { label: 'Reka UI 地图示例', href: demoHref('reka', { example: 'map' }) }
+    ]
+  },
+  {
+    id: 'presets',
+    group: 'guides',
+    title: 'UI 预设指南（Presets）',
+    shortTitle: 'UI 预设指南',
+    path: 'docs/presets.md',
+    description: 'definePreset / presets 组合机制与 AstraFoundry、Element Plus、Reka UI 官方预设',
+    source: presetsSource,
+    related: [
+      { label: 'AstraFoundry Demo', href: demoHref('astra') },
+      { label: 'Element Plus Demo', href: demoHref('element') },
+      { label: 'Reka UI Demo', href: demoHref('reka') }
     ]
   },
   {

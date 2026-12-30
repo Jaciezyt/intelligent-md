@@ -2,9 +2,11 @@ import { reactive, ref } from 'vue'
 import { ElSlider } from 'element-plus'
 import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
 import { createMapView, mapContract, mapFallback, point, placeInput } from '@intelligent-md/map'
-import { rekaSlider } from '../../../playground/reka/primitives.ts'
+import { createRekaSliderRegistration } from '@intelligent-md/preset-reka'
 import { localMap, places } from './adapters.ts'
 import type { Format } from './playback.ts'
+
+const rekaSlider = createRekaSliderRegistration('数值')
 
 export const elementSlider = {
   component: ElSlider,

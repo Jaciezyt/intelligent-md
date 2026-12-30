@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Checkbox, Label, Segmented } from '@astrafoundry/design/ui'
 import { Copy } from '@astrafoundry/icons/copy'
+import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
 import { blogIntegrationSnippet, downloadTextFile, exportForBlog, type BlogExportTarget } from '../shared/export.ts'
-import { HighlightedCode } from '../shared/highlight.tsx'
+
+const zhCodeLabels = {
+  writing: '编写中',
+  ready: '就绪',
+  copy: '复制代码',
+  copied: '已复制'
+}
 
 export function AstraBlogExportPanel({ target }: { target: BlogExportTarget }) {
   const [format, setFormat] = useState<'mdx' | 'mdc'>(target.format)
@@ -58,11 +65,14 @@ export function AstraBlogExportPanel({ target }: { target: BlogExportTarget }) {
       <Segmented label="查看内容" value={tab} onValueChange={v => setTab(v === 'usage' ? 'usage' : 'file')}
         options={[{ value: 'file', label: `导出文件 (${result.filename})` }, { value: 'usage', label: '博客端接入代码' }]} />
     </div>
-    <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-secondary/40 p-4">
-      <HighlightedCode
+    <div className="min-h-0 flex-1 overflow-auto">
+      <AstraCodeBlock
         code={activeText}
         lang={tab === 'file' ? format : 'tsx'}
-        className="m-0 font-mono text-[13px] leading-[1.7] whitespace-pre-wrap break-words"
+        filename={tab === 'file' ? result.filename : 'blog.tsx'}
+        labels={zhCodeLabels}
+        wrap={true}
+        maxHeight={560}
       />
     </div>
     <div className="flex flex-wrap gap-2">

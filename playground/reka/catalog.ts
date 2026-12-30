@@ -1,25 +1,43 @@
-import { defineComponent, h } from 'vue'
-import { createIntelligentMD, type ComponentRegistry, type Registration } from '@intelligent-md/runtime'
+import { defineComponent, h, ref } from 'vue'
+import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
 import { functionPlotView, Plot } from '@intelligent-md/function-plot'
 import { createMapCanvas } from '@intelligent-md/map/canvas'
 import { mapView } from '@intelligent-md/map/view'
+import { presetReka } from '@intelligent-md/preset-reka'
 import { geocode } from '../places.ts'
-import {
-  RekaAccordionItemView,
-  RekaAccordionView,
-  RekaButtonView,
-  RekaCardView,
-  RekaCheckboxView,
-  RekaProgressView,
-  RekaSeparatorView,
-  RekaSwitchView,
-  RekaToggleView,
-  rekaSlider
-} from './primitives.ts'
 
-const MapCanvas = createMapCanvas(async (el, zoom) => {
-  const { leafletMap } = await import('../leaflet.ts')
-  return leafletMap(el, zoom)
+const MapCanvas = defineComponent({
+  name: 'RekaMapCanvas',
+  inheritAttrs: false,
+  props: {
+    zoom: { type: Number, required: true },
+    signal: { type: AbortSignal, required: true }
+  },
+  setup(props, { attrs }) {
+    const online = ref(true)
+    const failed = ref(false)
+    const Canvas = createMapCanvas(async (el, zoom, signal) => {
+      const { createTourMap } = await import('../leaflet.ts')
+      signal?.throwIfAborted()
+      return createTourMap({ online, failed })(el, zoom)
+    })
+    return () => [
+      h('label', { class: 'rk-basemap' }, [
+        '底图',
+        h('select', {
+          value: online.value ? 'osm' : 'offline',
+          onChange(event: Event) {
+            online.value = (event.target as HTMLSelectElement).value === 'osm'
+          }
+        }, [
+          h('option', { value: 'osm' }, 'OpenStreetMap（联网）'),
+          h('option', { value: 'offline' }, '离线示意图')
+        ])
+      ]),
+      h(Canvas, { ...attrs, ...props }),
+      failed.value && h('span', { role: 'alert' }, '在线底图加载失败，请检查网络或切换到离线示意图。')
+    ]
+  }
 })
 
 const MapSkeleton = defineComponent({
@@ -31,61 +49,9 @@ const MapSkeleton = defineComponent({
   ])
 })
 
-const text = { type: 'string' } as const
-const flag = { type: 'boolean', default: false } as const
-const percentage = { type: 'number', min: 0, max: 100, default: 0 } as const
+const reka = presetReka({ labels: { value: '数值', progress: '进度' } })
 
-function booleanControl(component: object, prop: 'checked' | 'pressed'): Registration {
-  return {
-    component,
-    contract: {
-      content: 'inline',
-      props: { [prop]: flag },
-      model: { prop, event: 'change' },
-      events: { change: flag }
-    },
-    events: { change: 'update:' + prop }
-  }
-}
-
-export const ui = { Plot, MapCanvas, Text: 'span' }
-
-const baseComponents: ComponentRegistry = {
-  Slider: rekaSlider,
-  Button: { component: RekaButtonView, events: { press: 'click' } },
-  Card: { component: RekaCardView, preview: 'partial' },
-  RekaProgress: {
-    component: RekaProgressView,
-    preview: { partial: true, require: ['label'] },
-    contract: {
-      content: 'none',
-      props: { label: text, value: percentage },
-      model: { prop: 'value', event: 'change' },
-      events: { change: percentage }
-    }
-  },
-  RekaCheckbox: booleanControl(RekaCheckboxView, 'checked'),
-  RekaSwitch: booleanControl(RekaSwitchView, 'checked'),
-  RekaToggle: booleanControl(RekaToggleView, 'pressed'),
-  RekaSeparator: { component: RekaSeparatorView, preview: true, skeleton: false, contract: { content: 'none', props: {} } },
-  RekaAccordion: {
-    component: RekaAccordionView,
-    preview: true,
-    skeleton: false,
-    contract: { content: 'blocks', props: { defaultOpen: text } }
-  },
-  RekaAccordionItem: {
-    component: RekaAccordionItemView,
-    preview: true,
-    skeleton: false,
-    contract: {
-      content: 'blocks',
-      props: {
-        value: { type: 'string', required: true },
-        title: { type: 'string', required: true }
-      }
-    }
-  },
+const extraComponents = {
   FunctionPlot: {
     ...functionPlotView({ Text: 'strong' }),
     preview: { partial: true, atomic: ['curves.expression', 'parameters'] }
@@ -93,10 +59,16 @@ const baseComponents: ComponentRegistry = {
   Map: { ...mapView(), skeleton: MapSkeleton }
 }
 
+const baseComponents = {
+  ...reka.components,
+  ...extraComponents
+}
+
 // Keep built-in layouts enabled so Reka UI demonstrates headless primitives + built-in responsive layouts.
 export const runtime = createIntelligentMD({
-  components: baseComponents,
-  markdown: { hr: 'RekaSeparator' },
+  presets: [reka],
+  components: extraComponents,
+  ui: { Plot, MapCanvas },
   services: { geocode }
 })
 
@@ -104,7 +76,7 @@ let elementSliderCache: Registration | undefined
 
 export async function swapSliderProvider(useElement: boolean) {
   if (!useElement) {
-    runtime.replaceComponents({ ...baseComponents, Slider: rekaSlider })
+    runtime.replaceComponents(baseComponents)
     return
   }
   if (!elementSliderCache) {

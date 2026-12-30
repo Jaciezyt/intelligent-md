@@ -4,7 +4,7 @@ import { ArrowRight } from '@astrafoundry/icons/arrow-right'
 import { BookOpen } from '@astrafoundry/icons/book-open'
 import { Moon } from '@astrafoundry/icons/moon'
 import { Sun } from '@astrafoundry/icons/sun'
-import { BrandLogo } from '../shared/logo.tsx'
+import { BrandLogo, GitHubLink } from '../shared/logo.tsx'
 import { demoHref, docsHref } from '../shared/playground.ts'
 import { applyTheme, initTheme, type Theme } from '../shared/theme.ts'
 import { HeroStage } from './hero-stage.tsx'
@@ -30,14 +30,14 @@ function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
     'sticky top-0 z-50 border-b transition-colors duration-200 ' +
     (scrolled ? 'border-border bg-background/90 backdrop-blur-md' : 'border-transparent bg-background/60')
   }>
-    <Container size="wide" className="flex h-16 items-center justify-between gap-4">
-      <a href="./" className="flex shrink-0 items-center gap-2.5 text-base font-semibold tracking-tight text-foreground">
+    <Container size="wide" className="flex h-16 items-center justify-between gap-2 sm:gap-4">
+      <a href="./" className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground sm:gap-2.5">
         <BrandLogo size={22} />
         <span>intelligent-md</span>
       </a>
 
-      <div className="flex items-center gap-5">
-        <nav aria-label="主导航" className="flex items-center gap-5 sm:gap-6">
+      <div className="flex items-center gap-3 sm:gap-5">
+        <nav aria-label="主导航" className="flex items-center gap-3 sm:gap-6">
           {navItems.map(item => (
             <a key={item.href} href={item.href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               {item.label}
@@ -45,14 +45,17 @@ function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
           ))}
         </nav>
 
-        <IconButton
-          label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
-          variant="ghost"
-          size="sm"
-          onClick={onToggleTheme}
-        >
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-        </IconButton>
+        <div className="flex items-center gap-1">
+          <GitHubLink />
+          <IconButton
+            label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
+            variant="ghost"
+            size="sm"
+            onClick={onToggleTheme}
+          >
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </IconButton>
+        </div>
       </div>
     </Container>
   </header>

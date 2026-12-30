@@ -6,8 +6,8 @@ export type PromptMessage = { role: 'system' | ChatMessage['role']; content: str
 
 // Identify the active UI library catalog from its serialized contract components.
 export function libraryFor(components: Record<string, unknown>): LibraryId {
-  if (components.AstraTextarea || components['astra-textarea']) return 'astra'
-  if (components.ElCard || components['el-card']) return 'element'
+  if (components.NumberField || components['number-field']) return 'astra'
+  if (components.Timeline || components.timeline || components.VChartBar || components['v-chart-bar']) return 'element'
   return 'reka'
 }
 
@@ -19,25 +19,27 @@ export function requestsMeanValue(question: string) {
 function componentHints(library: LibraryId, theorem: boolean) {
   if (library === 'astra') {
     return [
-      'Use AstraFoundry UI only. Use the same bind="key" on compatible controls. Slider and NumberField set numeric values, Button sets its numeric target. Progress and Meter read percentages from 0 to 100.',
-      'Put checkbox and switch labels in their inline content. Use math in Markdown and plot labels. Never wrap math in backticks.',
+      'Use AstraFoundry preset components only. Use the same bind="key" on compatible controls. Slider and NumberField set numeric values, Button sets its numeric target. ProgressBar and Meter read percentages from 0 to 100.',
+      'Put checkbox and switch labels in their inline content. Use TextField with multiline={true} for multi-line inputs. Use math in Markdown and plot labels. Never wrap math in backticks.',
       'For adjustable functions, declare parameters with name, min, max, step and value on the plot itself. It provides its own sliders and number fields. Do not bind it to separate controls.'
     ]
   }
   if (library === 'element') {
     return [
-      'Use Element Plus directly. Use the same bind="key" on compatible controls to share a value. Progress reads percentages from 0 to 100. Only put timeline items inside a timeline.',
+      'Use Element Plus preset components directly. Use the same bind="key" on compatible controls to share a value. ProgressBar reads percentages from 0 to 100. Only put TimelineItem inside Timeline.',
       'Never wrap math in backticks. Use math in Markdown only. Keep component properties plain text.',
-      'Image src and previewSrcList use the supplied local keys only. Put columns inside rows, and wrap flows in timelines.',
-      'Vue ECharts presets are fixed. Quadratic shows y=a(x-2)^2-1, bind a to a slider from -3 to 3 with step 0.1. Trig compares sin(x) and cos(x). For bars give one value per label in each series.',
-      'Map is a schematic of Hangzhou and West Lake only. Share a bind key across the map slider, map and locate button. The slider modelValue is {"zoom":12}.',
-      ...(theorem ? ['The mean value chart uses f(x)=6-0.17x^2. Bind its interval [a,b] to the range slider, 0 <= a < b <= 8.'] : [])
+      'Image src and previewSrcList use the supplied local keys only. Put Col inside Row, and wrap flows in Timeline.',
+      'Vue ECharts presets are fixed. Quadratic shows y=a(x-2)^2-1, bind a to a Slider from -3 to 3 with step 0.1. Trig compares sin(x) and cos(x). For bars give one value per label in each series.',
+      'Map is a schematic of Hangzhou and West Lake only. Share a bind key across ElMapSlider, VChartMap and ElLocateButton. The slider modelValue is {"zoom":12}.',
+      ...(theorem ? ['The mean value chart uses f(x)=6-0.17x^2. Bind its interval [a,b] to ElRangeSlider, 0 <= a < b <= 8.'] : [])
     ]
   }
   return [
     'Use Reka UI primitives, built-in layouts (Stack, Row, Grid, Box, Spacer, Divider), FunctionPlot and Map only.',
-    'Share state across Slider, Progress and Map with bind="key". Put checkbox, switch, toggle and button labels in their inline content.',
-    'Put RekaAccordionItem elements inside RekaAccordion. Use Map with id and Button action="<id>.flyTo" (places: 杭州, 西湖) or "<id>.fitBounds".',
+    'Share state across Slider, ProgressBar and Map with bind="key". Put Checkbox, Switch, Toggle and Button labels in their inline content.',
+    'Put AccordionItem elements inside Accordion. Use Map with id and Button action="<id>.flyTo" (places: 杭州, 西湖) or "<id>.fitBounds".',
+    'For POIs use Map markers, e.g. [{"lat":30.25,"lng":120.14,"label":"西湖"}]. For routes use routes, e.g. [{"color":"blue","points":[{"lat":30.27,"lng":120.15},{"lat":30.25,"lng":120.14}]}].',
+    'Omit place to frame all markers and routes. Prefer supplied coordinates. Label approximate positions and straight-line itineraries as illustrative. Do not present them as road navigation.',
     'Never wrap math in backticks. Use math in Markdown and FunctionPlot labels. In JSON strings always use two backslashes for TeX commands.'
   ]
 }
@@ -71,7 +73,7 @@ export function buildPromptMessages(contract: string, history: readonly ChatMess
     ] : []),
     'Missing data must be clearly labeled as illustrative. Never invent citations.',
     JSON.stringify(library === 'reka'
-      ? { ...schema, context: { initialState: { zoom: 12 }, places: ['杭州', '西湖'], map: 'offline Leaflet diagram' } }
+      ? { ...schema, context: { initialState: { zoom: 12 }, places: ['杭州', '西湖'], map: 'OpenStreetMap with local place lookup' } }
       : schema)
   ].join('\n')
   return [{ role: 'system', content: instructions }, ...history]

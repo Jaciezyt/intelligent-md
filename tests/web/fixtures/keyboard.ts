@@ -4,22 +4,23 @@ import { IntelligentMarkdown } from '@intelligent-md/vue'
 import 'element-plus/theme-chalk/base.css'
 import 'element-plus/theme-chalk/el-slider.css'
 import 'element-plus/theme-chalk/el-tooltip.css'
+import { createRekaSliderRegistration } from '@intelligent-md/preset-reka'
 import { blurIn } from '../../../playground/blur-in.ts'
-import { rekaSlider } from '../../../playground/reka/primitives.ts'
 import { elementSlider } from './scenario.ts'
 import mdx from '../../../docs/examples/hangzhou.mdx?raw'
 import mdc from '../../../docs/examples/hangzhou.mdc?raw'
 import layoutMDX from '../../../docs/examples/layout.mdx?raw'
 import layoutMDC from '../../../docs/examples/layout.mdc?raw'
 
+const rekaSlider = createRekaSliderRegistration('数值')
 const style = document.createElement('style')
 style.textContent = `
   body { margin: 0; padding: 16px; font: 14px/1.6 system-ui, sans-serif }
   pre { overflow-x: auto; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere }
-  .rk-slider { position: relative; display: flex; align-items: center; height: 28px }
-  .rk-slider-track { position: relative; flex: 1; height: 6px; background: #dce4e4 }
-  .rk-slider-range { position: absolute; height: 100%; background: #0f766e }
-  .rk-slider-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0f766e }
+  .imd-rk-slider { position: relative; display: flex; align-items: center; height: 28px }
+  .imd-rk-slider-track { position: relative; flex: 1; height: 6px; background: #dce4e4 }
+  .imd-rk-slider-range { position: absolute; height: 100%; background: #0f766e }
+  .imd-rk-slider-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0f766e }
 `
 document.head.appendChild(style)
 

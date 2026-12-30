@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type MouseEvent,
   type ReactElement,
   type ReactNode
@@ -16,10 +17,10 @@ import { Button, Separator } from '@astrafoundry/design/ui'
 import { Check } from '@astrafoundry/icons/check'
 import { Copy } from '@astrafoundry/icons/copy'
 import { ExternalLink } from '@astrafoundry/icons/external-link'
-import { Terminal } from '@astrafoundry/icons/terminal'
+import { AstraTableCell, AstraTableHead, createAstraMarkdownRoutes } from '@intelligent-md/preset-astra'
+import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
 import { IntelligentMarkdown } from '@intelligent-md/react'
 import { createIntelligentMD, type MarkdownRoutes, type Session } from '@intelligent-md/runtime'
-import { HighlightedCode } from '../shared/highlight.tsx'
 import {
   extractHeadings,
   resolveDocLink,
@@ -63,19 +64,20 @@ export function CopyButton({ text, label = '复制' }: { text: string; label?: s
   </Button>
 }
 
+const zhCodeLabels = {
+  writing: '编写中',
+  ready: '就绪',
+  copy: '复制代码',
+  copied: '已复制'
+}
+
 function DocsCodeBlock({ code, lang }: { code?: unknown; lang?: unknown }) {
-  const text = typeof code === 'string' ? code : ''
-  const language = typeof lang === 'string' && lang ? lang : 'text'
-  return <div className="docs-code-block">
-    <div className="docs-code-head">
-      <span className="docs-code-lang">
-        <Terminal size={13} />
-        <span>{language}</span>
-      </span>
-      <CopyButton text={text} />
-    </div>
-    <HighlightedCode code={text} lang={language} className="docs-code-pre" />
-  </div>
+  return <AstraCodeBlock
+    code={code}
+    lang={lang}
+    labels={zhCodeLabels}
+    maxHeight={640}
+  />
 }
 
 function replaceBrInCells(node: ReactNode): ReactNode {
@@ -90,10 +92,12 @@ function replaceBrInCells(node: ReactNode): ReactNode {
   return cloneElement(element, undefined, replaceBrInCells(element.props.children))
 }
 
-function DocsTable({ children }: { children?: ReactNode }) {
-  return <div className="docs-table-wrap">
-    <table className="docs-table">{replaceBrInCells(children)}</table>
-  </div>
+function DocsTableHead({ children, ...props }: ComponentProps<typeof AstraTableHead>) {
+  return <AstraTableHead {...props}>{replaceBrInCells(children)}</AstraTableHead>
+}
+
+function DocsTableCell({ children, ...props }: ComponentProps<typeof AstraTableCell>) {
+  return <AstraTableCell {...props}>{replaceBrInCells(children)}</AstraTableCell>
 }
 
 function DocsBlockquote({ children }: { children?: ReactNode }) {
@@ -160,9 +164,11 @@ function DocsLink({ href, children }: { href?: unknown; children?: ReactNode }) 
 }
 
 const docsMarkdownRoutes: MarkdownRoutes = {
+  ...createAstraMarkdownRoutes(true),
   hr: DocsSeparator,
+  th: DocsTableHead,
+  td: DocsTableCell,
   code: DocsCodeBlock,
-  table: DocsTable,
   blockquote: DocsBlockquote,
   a: DocsLink
 }

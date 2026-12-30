@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react'
+import type { ComponentPropsWithoutRef } from 'react'
 import {
   Badge,
-  Button,
   Card,
   CardDescription,
   CardTitle,
   Container,
   LinkButton,
-  Panel,
   Separator,
   SiteFooterShell,
   Tab,
@@ -20,16 +18,14 @@ import { Blocks } from '@astrafoundry/icons/blocks'
 import { BookOpen } from '@astrafoundry/icons/book-open'
 import { Braces } from '@astrafoundry/icons/braces'
 import { Check } from '@astrafoundry/icons/check'
-import { Copy } from '@astrafoundry/icons/copy'
 import { Cpu } from '@astrafoundry/icons/cpu'
 import { GitCompare } from '@astrafoundry/icons/git-compare'
 import { MessagesSquare } from '@astrafoundry/icons/messages-square'
 import { ShieldCheck } from '@astrafoundry/icons/shield-check'
-import { Terminal } from '@astrafoundry/icons/terminal'
 import { Zap } from '@astrafoundry/icons/zap'
-import { HighlightedCode } from '../shared/highlight.tsx'
-import { BrandLogo } from '../shared/logo.tsx'
-import { demoHref, docsHref } from '../shared/playground.ts'
+import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
+import { BrandLogo, GitHubIcon } from '../shared/logo.tsx'
+import { demoHref, docsHref, githubHref } from '../shared/playground.ts'
 import { capabilities, libraryShowcases, quickstartTabs } from './content.ts'
 
 const capabilityIcons = {
@@ -41,23 +37,11 @@ const capabilityIcons = {
   cpu: Cpu
 } as const
 
-function CopyCodeButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1800)
-    return () => clearTimeout(timer)
-  }, [copied])
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-    } catch { /* Clipboard unavailable in non-secure contexts. */ }
-  }
-  return <Button size="sm" variant="ghost" onClick={copy}>
-    {copied ? <Check size={14} /> : <Copy size={14} />}
-    {copied ? '已复制' : '复制代码'}
-  </Button>
+const zhCodeLabels = {
+  writing: '编写中',
+  ready: '就绪',
+  copy: '复制代码',
+  copied: '已复制'
 }
 
 export function LibrariesSection() {
@@ -164,16 +148,13 @@ export function QuickstartSection() {
         </div>
         {quickstartTabs.map(tab => (
           <TabPanel key={tab.id} value={tab.id} className="mt-4">
-            <Panel material="flat" className="overflow-hidden p-0">
-              <div className="flex h-12 items-center justify-between border-b border-border px-4">
-                <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <Terminal size={14} />
-                  {tab.label}
-                </span>
-                <CopyCodeButton text={tab.code} />
-              </div>
-              <HighlightedCode code={tab.code} lang={tab.lang} className="site-code p-5 sm:p-6" />
-            </Panel>
+            <AstraCodeBlock
+              code={tab.code}
+              lang={tab.lang}
+              filename={tab.label}
+              labels={zhCodeLabels}
+              maxHeight={640}
+            />
           </TabPanel>
         ))}
       </Tabs>
@@ -200,8 +181,14 @@ export function QuickstartSection() {
   </section>
 }
 
+function FooterAnchor({ href, ...props }: ComponentPropsWithoutRef<'a'>) {
+  const external = typeof href === 'string' && /^https?:\/\//i.test(href)
+  return <a href={href} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})} {...props} />
+}
+
 export function SiteFooter() {
   return <SiteFooterShell
+    linkAs={FooterAnchor}
     brand={<a href="./" className="flex items-center gap-2 font-semibold tracking-tight text-foreground">
       <BrandLogo size={20} />
       <span>intelligent-md</span>
@@ -228,6 +215,7 @@ export function SiteFooter() {
         title: '使用文档',
         links: [
           { label: '快速上手', href: docsHref('getting-started') },
+          { label: 'UI 预设指南', href: docsHref('presets') },
           { label: '组件与 UI 库适配', href: docsHref('components') },
           { label: '流式渲染与容错', href: docsHref('streaming') },
           { label: '博客站无缝移植', href: docsHref('blog-portability') },
@@ -236,14 +224,24 @@ export function SiteFooter() {
         ]
       },
       {
-        title: '双格式直达',
+        title: '开源与双格式',
         links: [
+          { label: 'GitHub', href: githubHref },
           { label: 'AstraFoundry · MDC', href: demoHref('astra', { format: 'mdc' }) },
           { label: 'Element Plus · MDC', href: demoHref('element', { format: 'mdc' }) },
           { label: 'Reka UI · MDC', href: demoHref('reka', { format: 'mdc' }) }
         ]
       }
     ]}
+    legal={<a
+      href={githubHref}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <GitHubIcon size={15} />
+      <span>Jaciezyt/intelligent-md</span>
+    </a>}
     watermark={<span className="text-[clamp(2.75rem,11vw,10.5rem)] tracking-tight">intelligent-md</span>}
   />
 }

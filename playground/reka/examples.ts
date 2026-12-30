@@ -2,7 +2,7 @@ import { createTag } from '../tag.ts'
 
 export const topics = [
   ['阅读计划', '做一份阅读计划，用 Reka 滑块调节进度并列出今日任务。', 'reading'],
-  ['杭州地图', '用离线 Leaflet 地图和滑块带我游览杭州西湖。', 'map'],
+  ['杭州地图', '用 OpenStreetMap 标记西湖沿途的三个景点，画出游览路线，并用滑块控制缩放。', 'map'],
   ['二次函数', '用可调参数的函数图讲解二次函数 y=ax²。', 'quadratic'],
   ['函数对比', '在同一坐标系里比较正弦函数与余弦函数。', 'functions'],
   ['内置布局', '用内置响应式网格和手风琴展示两条西湖漫游路线。', 'layout'],
@@ -24,19 +24,38 @@ export function example(index: number, format: 'mdx' | 'mdc') {
       '## 本周阅读计划',
       '每天留出 **30 分钟**，读完《小王子》。拖动 Reka 滑块实时更新进度，也可以点击右上角「热换滑块库」切换成 Element Plus 滑块。',
       tag('Card', { title: '阅读进度' }, [
-        tag('RekaProgress', { label: '已完成', bind: 'reading', value: 65 }),
+        tag('ProgressBar', { label: '已完成', bind: 'reading', value: 65 }),
         tag('Slider', { label: '阅读进度', bind: 'reading', min: 0, max: 100 })
       ].join('\n')),
       '### 今日任务',
-      tag('RekaCheckbox', { checked: true }, '读完第十五章'),
-      tag('RekaCheckbox', {}, '摘录一段喜欢的对话'),
-      tag('RekaCheckbox', {}, '写下今天的阅读感想')
+      tag('Checkbox', { checked: true }, '读完第十五章'),
+      tag('Checkbox', {}, '摘录一段喜欢的对话'),
+      tag('Checkbox', {}, '写下今天的阅读感想')
     ].join('\n\n')
     case 'map': return [
       '## 杭州 · 西湖漫游',
-      'Leaflet 离线示意图结合 `geocode` 服务，支持滑块缩放、地图拖动与按钮动作路由。',
+      '从断桥经白堤到孤山。蓝线按示意坐标连接景点，实际步行请以现场指引为准。',
       tag('Slider', { label: '地图缩放', bind: 'zoom', min: 0, max: 18 }),
-      tag('Map', { id: 'tour', place: '杭州', bind: 'zoom' }),
+      tag('Map', {
+        id: 'tour',
+        place: '杭州',
+        bind: 'zoom',
+        markers: [
+          { lat: 30.261, lng: 120.154, label: '断桥', color: 'green' },
+          { lat: 30.255, lng: 120.143, label: '平湖秋月' },
+          { lat: 30.254, lng: 120.133, label: '孤山', color: 'purple' }
+        ],
+        routes: [{
+          color: 'blue',
+          points: [
+            { lat: 30.261, lng: 120.154 },
+            { lat: 30.259, lng: 120.15 },
+            { lat: 30.255, lng: 120.143 },
+            { lat: 30.253, lng: 120.14 },
+            { lat: 30.254, lng: 120.133 }
+          ]
+        }]
+      }),
       tag('Row', { gap: 'sm' }, [
         tag('Button', { action: 'tour.flyTo', args: { place: '西湖' } }, '定位西湖'),
         tag('Button', { action: 'tour.fitBounds', args: {
@@ -89,15 +108,15 @@ export function example(index: number, format: 'mdx' | 'mdc') {
     case 'controls': return [
       '## Reka UI 无头原语组合',
       '全部交互语义与无障碍键盘导航均由 Reka UI 提供，文档层只声明纯数据契约。',
-      tag('RekaAccordion', { defaultOpen: 'notify' }, [
-        tag('RekaAccordionItem', { value: 'notify', title: '通知与提醒偏好' }, [
-          tag('RekaSwitch', { checked: true }, '开启流式完成提醒'),
-          tag('RekaCheckbox', { checked: true }, '在源码改动时自动刷新预览')
+      tag('Accordion', { defaultOpen: 'notify' }, [
+        tag('AccordionItem', { value: 'notify', title: '通知与提醒偏好' }, [
+          tag('Switch', { checked: true }, '开启流式完成提醒'),
+          tag('Checkbox', { checked: true }, '在源码改动时自动刷新预览')
         ].join('\n')),
-        tag('RekaAccordionItem', { value: 'pin', title: '快捷切换与分割线' }, [
+        tag('AccordionItem', { value: 'pin', title: '快捷切换与分割线' }, [
           '点击下方切换按钮，观察受控状态更新。',
-          tag('RekaToggle', {}, '收藏当前配置'),
-          tag('RekaSeparator', {}),
+          tag('Toggle', {}, '收藏当前配置'),
+          tag('Divider', {}),
           '所有控件状态在流式更新期间自动保持。'
         ].join('\n'))
       ].join('\n'))
@@ -106,16 +125,21 @@ export function example(index: number, format: 'mdx' | 'mdc') {
       '## 杭州一日游',
       '上午从断桥出发，沿白堤步行至孤山。',
       tag('Slider', { label: '缩放', bind: 'zoom', min: 0, max: 18 }),
-      tag('Map', { id: 'tour', place: '杭州', bind: 'zoom' }),
+      tag('Map', {
+        id: 'tour',
+        place: '杭州',
+        bind: 'zoom',
+        markers: [{ lat: 30.25, lng: 120.14, label: '西湖' }]
+      }),
       '### 下午行程',
       '乘船游湖，在曲院风荷下船。',
       tag('Button', { action: 'tour.flyTo', args: { place: '西湖' } }, '查看西湖')
     ].join('\n\n')
     default: return [
       '## 局部容错与状态保持',
-      '下方 `RekaProgress` 故意传入越界值 **120**。在左侧把 `120` 改为 `45`，诊断立即消失，且上下两个滑块始终同步联动。',
+      '下方 `ProgressBar` 故意传入越界值 **120**。在左侧把 `120` 改为 `45`，诊断立即消失，且上下两个滑块始终同步联动。',
       tag('Slider', { label: '上午进度', bind: 'task', value: 45, min: 0, max: 100 }),
-      tag('RekaProgress', { label: '任务完成度', bind: 'task', value: 120 }),
+      tag('ProgressBar', { label: '任务完成度', bind: 'task', value: 120 }),
       tag('Slider', { label: '下午进度', bind: 'task', min: 0, max: 100 })
     ].join('\n\n')
   }

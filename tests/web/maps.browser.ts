@@ -67,7 +67,7 @@ for (const format of ['mdx', 'mdc']) {
     await first.locator('.leaflet-control-zoom-in').click()
     await zoom(page, 13)
     await click('换库')
-    await page.locator('.rk-slider-thumb').waitFor()
+    await page.locator('.imd-rk-slider-thumb').waitFor()
     await zoom(page, 13)
     await click('单步')
     await expectCounts({ queries: 1, mounts: 1 })

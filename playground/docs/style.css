@@ -123,86 +123,19 @@
   color: var(--foreground);
 }
 
-.docs-code-block {
+.docs-prose .imd-astra-table-card {
   max-width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--card);
 }
 
-.docs-code-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px 6px 14px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--secondary) 55%, var(--card));
-}
-
-.docs-code-lang {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-stack-mono);
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-
-.docs-code-pre {
-  margin: 0;
-  padding: 14px 16px;
-  overflow-x: auto;
-  font: 13.2px/1.7 var(--font-stack-mono);
-  tab-size: 2;
-  color: var(--card-foreground);
-  background: transparent;
-}
-
-.docs-code-pre code {
-  font-family: inherit;
-  white-space: pre;
-}
-
-.docs-table-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-}
-
-.docs-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
+.docs-prose .imd-astra-table-card td {
+  height: auto;
+  padding-block: 10px;
+  vertical-align: top;
   line-height: 1.6;
 }
 
-.docs-table th {
-  padding: 10px 14px;
-  text-align: left;
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--foreground);
-  background: color-mix(in srgb, var(--secondary) 65%, var(--card));
-  border-bottom: 1px solid var(--border);
-}
-
-.docs-table td {
-  padding: 10px 14px;
-  vertical-align: top;
-  color: color-mix(in srgb, var(--foreground) 88%, var(--muted-foreground));
-  border-top: 1px solid var(--border);
-}
-
-.docs-table td:first-child code {
+.docs-prose .imd-astra-table-card td:first-child code {
   white-space: nowrap;
-}
-
-.docs-table tbody tr:first-child td {
-  border-top: 0;
 }
 
 .docs-blockquote {
@@ -218,16 +151,4 @@
 
 .docs-blockquote p {
   font-size: 14.5px;
-}
-
-.docs-drawer-pre {
-  margin: 0;
-  font: 13px/1.7 var(--font-stack-mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  tab-size: 2;
-}
-
-.docs-drawer-pre code {
-  font-family: inherit;
 }

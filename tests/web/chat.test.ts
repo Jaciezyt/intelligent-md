@@ -44,23 +44,23 @@ test('BYOK endpoint validation allows HTTPS and loopback HTTP only', () => {
 test('shared prompt builder identifies each UI library catalog and attaches expressionSyntax', () => {
   const astraContract = JSON.stringify({
     format: 'mdx',
-    components: { AstraTextarea: { content: 'none', props: {} }, FunctionPlot: { content: 'none', props: {} } }
+    components: { NumberField: { content: 'none', props: {} }, FunctionPlot: { content: 'none', props: {} } }
   })
   const [astraSystem] = buildPromptMessages(astraContract, [{ role: 'user', content: '画二次函数' }])
-  assert.match(astraSystem.content, /AstraFoundry UI only/)
+  assert.match(astraSystem.content, /AstraFoundry preset components only/)
   const astraSchema = JSON.parse(astraSystem.content.split('\n').at(-1)!)
   assert.ok(astraSchema.components.FunctionPlot.expressionSyntax.unary.includes('sin'))
 
   const elementContract = JSON.stringify({
     format: 'mdx',
-    components: { ElCard: { content: 'blocks', props: {} }, VChartMeanValue: { content: 'none', props: {} } }
+    components: { Timeline: { content: 'blocks', props: {} }, VChartMeanValue: { content: 'none', props: {} } }
   })
   const [withoutTheorem] = buildPromptMessages(elementContract, [{ role: 'user', content: '画柱状图' }])
   assert.equal(JSON.parse(withoutTheorem.content.split('\n').at(-1)!).components.VChartMeanValue, undefined)
   const [withTheorem] = buildPromptMessages(elementContract, [{ role: 'user', content: '解释拉格朗日中值定理' }])
   assert.ok(JSON.parse(withTheorem.content.split('\n').at(-1)!).components.VChartMeanValue)
 
-  assert.equal(libraryFor({ RekaProgress: {} }), 'reka')
+  assert.equal(libraryFor({ Accordion: {} }), 'reka')
 })
 
 const metricsContract = {

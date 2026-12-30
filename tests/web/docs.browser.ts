@@ -33,21 +33,25 @@ const expectedDocs = [
   ['状态、动作与服务', 'actions-services', '共享状态、实例动作、外部服务与大模型集成'],
   ['博客站无缝移植', 'blog-portability', '博客站无缝移植指南（MDX / MDC）'],
   ['官方套件指南', 'kits', '官方套件指南'],
+  ['UI 预设指南', 'presets', 'UI 预设指南（Presets）'],
   ['API 参考', 'api', 'API 参考'],
   ['语法兼容表', 'compatibility', 'Web 首版兼容表'],
   ['样例与容错夹具', 'examples', '输入、期望树和容错样例']
 ] as const
 
 async function verifySyntaxHighlighting(page: Page) {
-  const block = page.locator('article pre[data-highlighted="true"]').first()
-  await block.waitFor()
-  const colors = await block.locator('.hl-token').evaluateAll(nodes => (
+  const wrapper = page.locator('article .imd-astra-code-block').first()
+  const block = wrapper.locator('pre')
+  const tokens = block.locator('span[style*="--agent-code-light"]')
+  await tokens.first().waitFor()
+  assert.equal(await wrapper.locator('> div:first-child > span.ml-auto').isVisible(), false)
+  const colors = await tokens.evaluateAll(nodes => (
     new Set(nodes.map(node => getComputedStyle(node).color)).size
   ))
   assert.ok(colors >= 3, `expected >= 3 distinct token colors, got ${colors}`)
-  const light = await block.locator('.hl-token').first().evaluate(el => getComputedStyle(el).color)
+  const light = await tokens.first().evaluate(el => getComputedStyle(el).color)
   await page.getByRole('button', { name: '切换到深色主题' }).click()
-  const dark = await block.locator('.hl-token').first().evaluate(el => getComputedStyle(el).color)
+  const dark = await tokens.first().evaluate(el => getComputedStyle(el).color)
   assert.notEqual(light, dark)
   await page.getByRole('button', { name: '切换到浅色主题' }).click()
 }
@@ -70,6 +74,7 @@ test('docs viewer renders all repository docs with SPA links, anchors, search, d
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: 'Docs' }).click()
   await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
   assert.match(page.url(), /\?docs/)
+  assert.equal(await page.locator('header').getByRole('link', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/Jaciezyt/intelligent-md')
 
   // Verify on-page TOC and Shiki syntax highlighting
   const toc = page.getByLabel('本页目录')
@@ -108,9 +113,11 @@ test('docs viewer renders all repository docs with SPA links, anchors, search, d
   await page.keyboard.press('Escape')
   await exampleDrawer.waitFor({ state: 'hidden' })
 
-  // Verify docs/chat.md renders <br> inside table cells as a real line break, not literal text
+  // Verify docs/chat.md uses official AstraFoundry Table suite and renders <br> inside cells as a real line break
   await sidebar.getByRole('link', { name: 'Playground 与对话', exact: true }).click()
   await page.getByRole('heading', { level: 1, name: 'Playground 官网与多轮对话联调' }).waitFor()
+  assert.ok(await page.locator('article .imd-astra-table-card table').count() >= 1)
+  assert.ok(await page.locator('article tbody tr').first().evaluate(el => el.className.includes('group/row')))
   assert.doesNotMatch(await page.locator('article').innerText(), /<br\s*\/?>/i)
   assert.ok(await page.locator('article td br').count() >= 1)
 

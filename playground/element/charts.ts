@@ -1,10 +1,14 @@
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, defineComponent, h } from 'vue'
 import type { EChartsOption, LineSeriesOption } from 'echarts'
 import type { Shape } from '@intelligent-md/core'
 import type { Registration } from '@intelligent-md/runtime'
 import type { Bars } from '../shared/topics.ts'
 import { places } from '../places.ts'
-import { ChartSkeleton } from './skeletons.ts'
+
+const ChartSkeleton = defineComponent({
+  name: 'ElementChartSkeleton',
+  setup: () => () => h('div', { class: 'imd-el-skel imd-el-skel-chart', role: 'status', 'aria-busy': 'true', 'aria-label': '图表加载中' })
+})
 
 // Load the library only when a document actually includes a chart.
 const VChart = defineAsyncComponent({ loader: () => import('./echarts.ts'), loadingComponent: ChartSkeleton, delay: 0 })

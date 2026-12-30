@@ -53,6 +53,7 @@ import { runtime } from './catalog.ts'
 import { example, samples, topics } from './examples.ts'
 import { samplePicker } from './picker.ts'
 import 'element-plus/dist/index.css'
+import '@intelligent-md/preset-element-plus/style.css'
 import './style.css'
 
 document.title = 'Element Plus Playground · intelligent-md'

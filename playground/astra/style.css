@@ -26,55 +26,8 @@
 .astra-page article :is(ol, ul) { padding-inline-start: 1.4em }
 .astra-page article a { text-decoration: underline; text-underline-offset: 3px }
 .astra-page article blockquote { padding-inline-start: 1em; border-left: 3px solid var(--border); color: var(--muted-foreground) }
-.astra-page article :is(code, pre) { background: var(--muted); padding: .15em .3em; border-radius: 5px }
-.astra-page article pre { padding: .85em }
-.astra-page article [data-imd-component="Checkbox"] + [data-imd-component="Checkbox"] { margin-top: -5px }
-.astra-page article [data-imd-component="Badge"] > span { white-space: normal }
-.astra-page article [data-imd-component="Slider"] { padding-inline: 2px }
-.astra-page .imd-function {
-  --imd-plot-surface: var(--card);
-  --imd-plot-grid: color-mix(in srgb, var(--card-foreground) 12%, transparent);
-  --imd-plot-axis: color-mix(in srgb, var(--card-foreground) 45%, transparent);
-  --imd-plot-cursor: var(--muted-foreground);
-  --imd-plot-curve-1: light-dark(var(--info), #80baff);
-  --imd-plot-curve-2: color-mix(in srgb, var(--success) 78%, var(--card-foreground));
-  --imd-plot-curve-3: light-dark(var(--yellow-700), var(--yellow-300));
-  --imd-plot-curve-4: light-dark(#8341b2, #ce92ff);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  padding: 14px;
-  background: var(--imd-plot-surface);
-  color: var(--card-foreground);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  font-variant-numeric: tabular-nums;
-}
-.astra-page .imd-function figcaption { gap: 10px }
-.astra-page .imd-function figcaption strong { min-width: 0 }
-.astra-page .imd-function figcaption button { flex: none }
-.astra-page .imd-function svg[role="slider"] {
-  width: 100%;
-  fill: var(--muted-foreground);
-  font-size: 12px;
-  cursor: crosshair;
-  touch-action: pan-y;
-  border-radius: 12px;
-}
-.astra-page .imd-function svg[role="slider"]:focus-visible { outline: 2px solid var(--ring) }
-.astra-page .if-values {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  padding: 10px 2px 0;
-  font-size: 14px;
-  border-top: 1px solid var(--border);
-}
-.astra-page .if-values > div { display: flex; min-width: 0; flex: 1 1 10em; align-items: baseline; justify-content: space-between; gap: 8px }
-.astra-page .if-values > div > span { min-width: 0 }
-.astra-page .if-values output { font-weight: 600 }
-.astra-page .imd-function .imd-skel-text { display: inline-block; height: .8em; border-radius: 4px; background: color-mix(in srgb, currentColor 15%, transparent) }
+.astra-page article :not(pre) > code { background: var(--muted); padding: .15em .3em; border-radius: 5px }
+.astra-page article > pre { background: var(--muted); padding: .85em; border-radius: 5px }
 .conversation { width: min(100%, 880px); margin-inline: auto }
 .astra-thread { flex: 1; min-height: 120px; overflow-y: auto; overflow-wrap: anywhere; padding: 2px }
 

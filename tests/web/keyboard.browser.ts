@@ -59,7 +59,7 @@ for (const format of ['mdx', 'mdc']) {
     assert.ok(await original!.evaluate(el => document.activeElement === el))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     await page.keyboard.press('Alt+l')
-    await layout('Slider').locator('.rk-slider-thumb').waitFor()
+    await layout('Slider').locator('.imd-rk-slider-thumb').waitFor()
     await checkValue(page, 9)
   })
 
@@ -81,7 +81,7 @@ for (const format of ['mdx', 'mdc']) {
       const original = await button.elementHandle()
       assert.match(await reader.innerText(), /杭州/)
       const sliders = reader.getByRole('slider')
-      const implementation = (reka: boolean) => reka ? '.rk-slider-thumb' : '.el-slider__button-wrapper'
+      const implementation = (reka: boolean) => reka ? '.imd-rk-slider-thumb' : '.el-slider__button-wrapper'
       await checkValue(page, 8, 1, -1)
       await reader.locator(implementation(first === 'reka')).waitFor()
       const host = page.locator('#library')
