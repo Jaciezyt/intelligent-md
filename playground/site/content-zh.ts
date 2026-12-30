@@ -106,20 +106,20 @@ export const siteContentZh: SiteContent = {
         subtitle: 'React 19 + Sunbeam 设计系统',
         framework: 'React 19',
         stack: ['@astrafoundry/design', 'FunctionPlot', '明暗主题'],
-        description: '基于 React 19 与 Sunbeam 无障碍原语，集成官方 React 函数图套件，演示逐字模糊淡入、公式缓存与浅色/深色主题无缝切换。',
-        highlights: ['10 个可编辑示例与实时 MDX / MDC 预览', '内置参数化函数图、博客导出与键盘取点交互', '支持本机代理与浏览器自定义凭据对话'],
-        examplesCount: '10 个示例',
+        description: '基于 React 19 与 Sunbeam 无障碍原语，集成内置布局、Shiki 代码块与官方 React 函数图套件，支持中英双语、逐字模糊淡入与浅色/深色主题切换。',
+        highlights: ['13 个覆盖表单、画廊、函数图、布局与博客的示例', '内置参数化函数图、博客导出与键盘取点交互', '支持本机代理与浏览器自定义凭据对话'],
+        examplesCount: '13 个示例',
         emphasis: 'focus'
       },
       {
         id: 'element',
         name: 'Element Plus',
-        subtitle: 'Vue 3 企业级组件库 + Vue ECharts',
+        subtitle: 'Vue 3 企业级组件库 + FunctionPlot',
         framework: 'Vue 3',
-        stack: ['Element Plus', 'Vue ECharts', '精准骨架'],
-        description: '直接将 Element Plus 表单、时间线、相册预览与按需 ECharts 图表注册为声明式标签，配合内置响应式布局完成多栏排版。',
-        highlights: ['18 个覆盖表单、图表、相册、博客与地图的示例', '零跳动骨架占位与部分属性流式渲染', '支持本机代理与浏览器自定义凭据对话'],
-        examplesCount: '18 个示例',
+        stack: ['Element Plus', 'FunctionPlot', '精准骨架'],
+        description: '纯官方预设接入 Element Plus 表单、时间线、统计卡、相册灯箱与官方 Vue 函数图套件，配合内置响应式布局，支持中英双语与明暗主题切换。',
+        highlights: ['14 个覆盖表单、相册、函数图、布局与博客的示例', '零跳动骨架占位与部分属性流式渲染', '支持本机代理与浏览器自定义凭据对话'],
+        examplesCount: '14 个示例',
         emphasis: 'plain'
       }
     ]

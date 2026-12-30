@@ -2,7 +2,7 @@
 
 [Project Home](../../README.md) · [Landing Site](../../playground/site/main.tsx) · [Element Plus](../../playground/element/main.ts) · [AstraFoundry](../../playground/astra/main.tsx) · [Server Proxy](../../playground/shared/server.ts)
 
-Both playgrounds enable `optional: true` on their [official presets](presets.md) and add `FunctionPlot`. The Vue demo also uses Vue ECharts. The React demo includes a `SetValueButton` for its reading plan.
+Both playgrounds enable `optional: true` and `layouts: true` on their [official presets](presets.md) and add `FunctionPlot`, aligning bilingual UI (`zh` / `en`), light/dark themes, dual-format streaming replay, AI chat (local proxy / BYOK), and blog export. The React demo also includes a `SetValueButton` for its reading plan and a playground-local native `<img>` fallback.
 
 ## Launch Modes & Model Chat Modes
 
@@ -28,21 +28,22 @@ Visit `?docs` or `?docs=<slug>` (such as `?docs=components`, `?docs=api`, or `?d
 
 ## Element Plus Playground (`?element`)
 
-[Element Plus Playground](../../playground/element/main.ts) uses `@intelligent-md/preset-element-plus`, `element-plus`, built-in responsive layouts, and on-demand `vue-echarts`, and includes 18 dual-format examples:
+[Element Plus Playground](../../playground/element/main.ts) is built purely from `@intelligent-md/preset-element-plus` (`optional: true`, `layouts: true`) and `@intelligent-md/function-plot`, with bilingual (`zh` / `en`) and light/dark theme switching, and includes 14 dual-format examples:
 
 | Group | Examples | `example` URL Parameter |
 | --- | --- | --- |
 | Basic Examples | Reading Plan, Weekly Report, Hangzhou Itinerary, Experience Feedback | `reading`, `report`, `itinerary`, `feedback` |
-| Chat Examples | Mean Value Theorem, Bar Chart, Metric Cards, Aircraft Comparison, Terminal, Math Proof, Map, Quadratic Function, Function Comparison | `mean-value`, `bars`, `metrics`, `aircraft`, `terminal`, `proof`, `map`, `quadratic`, `functions` |
-| Docs Examples | Hangzhou Day Trip, Streaming Itinerary, Built-in Layout, Partial Fault Tolerance, Blog Portability | `tour`, `stream`, `layout`, `recovery`, `blog` |
+| Chat Examples | Metric Cards, Aircraft Comparison, Terminal, Math Proof, Quadratic Plot, Function Comparison | `metrics`, `aircraft`, `terminal`, `proof`, `quadratic`, `functions` |
+| Docs Examples | Streaming Itinerary, Built-in Layout, Partial Fault Tolerance, Blog Portability | `stream`, `layout`, `recovery`, `blog` |
 
-All chart components load ECharts on demand and provide matched-height skeleton placeholders and partial-prop streaming previews.
+Includes matched-height skeleton placeholders, partial-prop streaming previews, and interactive `FunctionPlot` curves.
 
 ## AstraFoundry Playground (`?astra`)
 
-[AstraFoundry Playground](../../playground/astra/main.tsx) uses React 19, `@intelligent-md/preset-astra`, `@astrafoundry/design/ui`, and `@intelligent-md/function-plot/react`, supports light/dark theme switching, and includes 10 editable examples:
+[AstraFoundry Playground](../../playground/astra/main.tsx) uses React 19, `@intelligent-md/preset-astra` (with `layouts: true` built-in responsive layouts), `@astrafoundry/design/ui`, and `@intelligent-md/function-plot/react`, with bilingual (`zh` / `en`) and light/dark theme switching plus playground-local native `<img>` fallback, and includes 13 editable examples:
 
 - Interaction & layout: `reading`, `dashboard`, `feedback`, `tour`, `layout`, `stream`, `recovery`, `blog`
+- Media galleries (native `<img>` fallback): `aircraft`, `terminal`, `proof`
 - Parameterized general-purpose function plots: `quadratic`, `functions`
 
 ## Chat Model Integration: Local Proxy vs. Browser BYOK

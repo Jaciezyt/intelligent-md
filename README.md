@@ -38,8 +38,8 @@ pnpm run dev
 | --- | --- |
 | `/` | Landing site (React 19 + `@astrafoundry/design`): built-in live interactive preview stage, entry points for 2 ready-to-use UI libraries, quick-start snippets, and package architecture overview |
 | `?docs` or `?docs=<slug>` | Online docs hub (rendered by `@intelligent-md/react` across bilingual English & Chinese docs via `?lang=en`/`?lang=zh`): full-text search (`⌘K`), table of contents outline, inline `mdx live` / `mdc live` sandboxes, Markdown callout dialects, and example source preview |
-| `?element` or `?element&chat` | [Element Plus Playground](docs/en/chat.md#element-plus-playground-element): Vue 3 + Element Plus + Vue ECharts, 18 editable examples (including blog), accurate skeleton placeholders, and multi-turn chat |
-| `?astra` or `?astra&chat` | [AstraFoundry Playground](docs/en/chat.md#astrafoundry-playground-astra): React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`, 10 editable examples (including blog), light/dark themes, and multi-turn chat |
+| `?element` or `?element&chat` | [Element Plus Playground](docs/en/chat.md#element-plus-playground-element): Vue 3 + `@intelligent-md/preset-element-plus` + built-in layouts + `@intelligent-md/function-plot`, 14 editable examples (including galleries & blog), accurate skeletons, bilingual UI, dark mode, and multi-turn chat |
+| `?astra` or `?astra&chat` | [AstraFoundry Playground](docs/en/chat.md#astrafoundry-playground-astra): React 19 + `@astrafoundry/design/ui` + built-in layouts + `@intelligent-md/function-plot/react`, 13 editable examples (including galleries & blog), bilingual UI, dark mode, and multi-turn chat |
 
 ## Minimal Integration
 

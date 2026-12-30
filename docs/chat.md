@@ -2,7 +2,7 @@
 
 [项目入口](../README.zh-CN.md) · [官网首页](../playground/site/main.tsx) · [Element Plus](../playground/element/main.ts) · [AstraFoundry](../playground/astra/main.tsx) · [服务端代理](../playground/shared/server.ts)
 
-两个 Playground 均使用[官方 UI 预设](presets.md)，开启 `optional: true` 并单独接入 `FunctionPlot`。Vue 示例还接入了 Vue ECharts，React 示例提供阅读计划专用的 `SetValueButton`。
+两个 Playground 均使用[官方 UI 预设](presets.md)，开启 `optional: true`、`layouts: true` 并单独接入 `FunctionPlot`，对齐中英双语、明暗主题、双格式流式回放、模型对话（本机代理 / BYOK）与博客导出。React 示例额外提供阅读计划专用的 `SetValueButton` 与原生 `<img>` 图片 fallback。
 
 ## 启动方式与模型对话模式
 
@@ -28,21 +28,22 @@
 
 ## Element Plus Playground (`?element`)
 
-[Element Plus Playground](../playground/element/main.ts) 使用 `@intelligent-md/preset-element-plus`、`element-plus`、内置响应式布局与按需加载的 `vue-echarts`，包含 18 个双格式示例：
+[Element Plus Playground](../playground/element/main.ts) 纯粹由 `@intelligent-md/preset-element-plus`（`optional: true`、`layouts: true`）与 `@intelligent-md/function-plot` 组装，支持中英双语切换与浅色/深色主题切换，包含 14 个双格式示例：
 
 | 分组 | 示例 | 地址中的 `example` 参数 |
 | --- | --- | --- |
 | 基础示例 | 阅读计划、项目周报、杭州行程、体验反馈 | `reading`、`report`、`itinerary`、`feedback` |
-| 对话示例 | 中值定理、柱状图、指标卡、飞机对比、航站楼、数学证明、地图、二次函数、函数对比 | `mean-value`、`bars`、`metrics`、`aircraft`、`terminal`、`proof`、`map`、`quadratic`、`functions` |
-| 文档示例 | 杭州一日游、流式行程、内置布局、局部容错、博客移植 | `tour`、`stream`、`layout`、`recovery`、`blog` |
+| 对话示例 | 指标卡、飞机对比、航站楼、数学证明、二次函数、函数对比 | `metrics`、`aircraft`、`terminal`、`proof`、`quadratic`、`functions` |
+| 文档示例 | 流式行程、内置布局、局部容错、博客移植 | `stream`、`layout`、`recovery`、`blog` |
 
-所有图表组件均按需加载 ECharts，并提供等高骨架占位与部分属性流式预览。
+内置等高骨架占位、部分属性流式预览与 `FunctionPlot` 参数化函数图。
 
 ## AstraFoundry Playground (`?astra`)
 
-[AstraFoundry Playground](../playground/astra/main.tsx) 使用 React 19、`@intelligent-md/preset-astra`、`@astrafoundry/design/ui` 与 `@intelligent-md/function-plot/react`，支持明暗主题切换，包含 10 个可编辑示例：
+[AstraFoundry Playground](../playground/astra/main.tsx) 使用 React 19、`@intelligent-md/preset-astra`（开启 `layouts: true` 内置响应式布局）、`@astrafoundry/design/ui` 与 `@intelligent-md/function-plot/react`，支持中英双语切换与明暗主题切换，并在 Playground 中提供原生 `<img>` 图片 fallback，包含 13 个可编辑示例：
 
 - 交互与布局：`reading`、`dashboard`、`feedback`、`tour`、`layout`、`stream`、`recovery`、`blog`
+- 图文画廊（原生 `<img>` fallback）：`aircraft`、`terminal`、`proof`
 - 参数化通用函数图：`quadratic`、`functions`
 
 ## 对话模型接入：本机代理 vs 浏览器 BYOK

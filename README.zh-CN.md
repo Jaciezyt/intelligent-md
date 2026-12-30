@@ -38,8 +38,8 @@ pnpm run dev
 | --- | --- |
 | `/` | 官网首页（React 19 + `@astrafoundry/design`）：内置实时交互式预览舞台、2 个现成 UI 库入口、快速接入代码与包架构总览 |
 | `?docs` 或 `?docs=<slug>` | 在线文档中心（由 `@intelligent-md/react` 渲染中英文双语文档，支持 `?lang=en`/`?lang=zh`）：内置全文检索（`⌘K`）、目录大纲、内联 `mdx live` / `mdc live` 交互沙盒、Markdown 提示块方言与样例源码预览 |
-| `?element` 或 `?element&chat` | [Element Plus Playground](docs/chat.md#element-plus-playground-element)：Vue 3 + Element Plus + Vue ECharts，18 个可编辑示例（含博客移植）、精准骨架占位与多轮对话 |
-| `?astra` 或 `?astra&chat` | [AstraFoundry Playground](docs/chat.md#astrafoundry-playground-astra)：React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`，10 个可编辑示例（含博客移植）、明暗主题与多轮对话 |
+| `?element` 或 `?element&chat` | [Element Plus Playground](docs/chat.md#element-plus-playground-element)：Vue 3 + `@intelligent-md/preset-element-plus` + 内置布局 + `@intelligent-md/function-plot`，14 个可编辑示例（含图文画廊与博客移植）、精准骨架、双语与明暗主题、多轮对话 |
+| `?astra` 或 `?astra&chat` | [AstraFoundry Playground](docs/chat.md#astrafoundry-playground-astra)：React 19 + `@astrafoundry/design/ui` + 内置布局 + `@intelligent-md/function-plot/react`，13 个可编辑示例（含图文画廊与博客移植）、双语与明暗主题、多轮对话 |
 
 ## 最小接入
 

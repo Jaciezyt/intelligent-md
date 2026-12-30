@@ -106,20 +106,20 @@ export const siteContentEn: SiteContent = {
         subtitle: 'React 19 + Sunbeam Design System',
         framework: 'React 19',
         stack: ['@astrafoundry/design', 'FunctionPlot', 'Light / Dark'],
-        description: 'Built on React 19 and Sunbeam accessible primitives with the official React function-plot kit, showing streaming text fade-in, cached math, and light/dark theming.',
-        highlights: ['10 editable examples with live MDX / MDC preview', 'Parametric function plots, blog export, and keyboard cursor', 'Local proxy and browser BYOK chat debugging'],
-        examplesCount: '10 examples',
+        description: 'Built on React 19 and Sunbeam accessible primitives with built-in layouts, Shiki code blocks, and the React function-plot kit—supporting bilingual UI and light/dark themes.',
+        highlights: ['13 examples covering forms, galleries, plots, layouts, and blog', 'Parametric function plots, blog export, and keyboard cursor', 'Local proxy and browser BYOK chat debugging'],
+        examplesCount: '13 examples',
         emphasis: 'focus'
       },
       {
         id: 'element',
         name: 'Element Plus',
-        subtitle: 'Vue 3 Enterprise UI + Vue ECharts',
+        subtitle: 'Vue 3 Enterprise UI + FunctionPlot',
         framework: 'Vue 3',
-        stack: ['Element Plus', 'Vue ECharts', 'Exact Skeletons'],
-        description: 'Registers Element Plus forms, timelines, image galleries, and on-demand ECharts graphs as declarative tags alongside built-in responsive layouts.',
-        highlights: ['18 examples covering forms, charts, galleries, blog, and maps', 'Zero-jump skeleton placeholders and partial prop streaming', 'Local proxy and browser BYOK chat debugging'],
-        examplesCount: '18 examples',
+        stack: ['Element Plus', 'FunctionPlot', 'Exact Skeletons'],
+        description: 'Uses pure official presets for Element Plus forms, timelines, statistics, image lightboxes, built-in layouts, and Vue FunctionPlot—with bilingual UI and dark mode.',
+        highlights: ['14 examples covering forms, galleries, plots, layouts, and blog', 'Zero-jump skeleton placeholders and partial prop streaming', 'Local proxy and browser BYOK chat debugging'],
+        examplesCount: '14 examples',
         emphasis: 'plain'
       }
     ]
