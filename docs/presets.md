@@ -76,6 +76,22 @@ export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}) 
 - `layouts?: boolean`：开启或关闭运行时内置响应式布局
 - `labels?: Partial<...>`：覆写默认文案（默认英文，可配置中文或其他语言）
 
+> [!TIP] 一套文档语法，三套官方预设通用
+> 下方示例完全由统一语义基础组件构成，点击右上角**源码**即可实时修改属性并观察 `@intelligent-md/preset-astra` 渲染效果：
+
+```mdx live title="官方预设基础语义组件总览"
+<Card title="AstraFoundry 预设实时体验">
+<Alert title="开箱即用" tone="success">无需手写字段映射，一行 presets 即可接入全套基础控件与原装表格。</Alert>
+<ProgressBar label="部署进度" bind="presetDemo" value={80} tone="result" />
+<Slider label="调整进度" bind="presetDemo" />
+<Row gap="md">
+<NumberField label="数值微调" bind="presetDemo" min={0} max={100} step={5} />
+<Switch checked={true}>自动路由原生 Markdown</Switch>
+</Row>
+<TextField label="自定义备注" placeholder="支持受控双向绑定…" />
+</Card>
+```
+
 ---
 
 ## 3. 官方预设一览

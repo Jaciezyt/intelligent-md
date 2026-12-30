@@ -20,6 +20,7 @@
 | `@intelligent-md/map` | `kits/map` | 可选地图套件（契约、Vue / React 视图、[Google、Mapbox、OSM、高德与 Apple 地图适配](kits.md#接入第三方地图)） | `core`（peer 可选 `vue` / `react` / `leaflet`） |
 | `@intelligent-md/function-plot` | `kits/function-plot` | 可选通用函数图套件（安全表达式引擎、采样与纯 SVG 交互画布） | `core`（peer 可选 `vue` / `react`） |
 
+> [!NOTE]
 > 当前仓库为私有 pnpm 工作区，各包入口直接指向 TypeScript 源文件（`packages/react` 与 `packages/vue` 均不依赖 JSX 预编译即可在 Node 22+ 与 Vite 中直接加载）。
 
 最小依赖组合：
@@ -163,7 +164,7 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-> **React `<StrictMode>` 与 Vite 提示**：
+> [!TIP] React `<StrictMode>` 与 Vite 提示
 > - `@intelligent-md/react` 完整兼容 React 19 `<StrictMode>`。建议在 `useEffect` 内创建并在 cleanup 中 `dispose()` 会话，不要在清理后继续复用已被销毁的 `Session`。
 > - 若项目在 Vite 中使用自动 JSX 运行时（无需手动 `import React`），请确保 `tsconfig.json` 配置了 `"jsx": "react-jsx"`，或在 `vite.config.ts` 中启用 `esbuild: { jsx: 'automatic' }` / `@vitejs/plugin-react`。
 
@@ -173,17 +174,24 @@ createRoot(document.getElementById('root')!).render(
 
 宿主在 `runtime.open({ format })` 与 `runtime.generatePrompt({ format })` 中显式指定 `'mdx'` 或 `'mdc'`。两种格式共享同一套组件注册表、校验规则和语义树：
 
-```mdx
-<Card title="行程">
-<Slider label="缩放" bind="zoom" max={18} />
+```mdx live title="MDX 实时演示"
+<Card title="行程缩放（MDX）">
+<ProgressBar label="缩放比例" bind="zoom" value={45} tone="result" />
+<Slider label="缩放" bind="zoom" min={0} max={100} />
+<Button bind="zoom" target={100} variant="primary">设为最大</Button>
 </Card>
 ```
 
-等价 MDC：
+等价 MDC（同样可实时交互与流式回放）：
 
-```mdc
-::card{title="行程"}
-:::slider{label="缩放" bind="zoom" :max="18"}
+```mdc live title="MDC 实时演示"
+::card{title="行程缩放（MDC）"}
+:::progress-bar{label="缩放比例" bind="zoom" :value="45" tone="result"}
+:::
+:::slider{label="缩放" bind="zoom" :min="0" :max="100"}
+:::
+:::button{bind="zoom" :target="100" variant="primary"}
+设为最大
 :::
 ::
 ```

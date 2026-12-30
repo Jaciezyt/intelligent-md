@@ -67,16 +67,21 @@ const runtime = createIntelligentMD({
 
 ### 文档写法示例
 
-```mdx
+直接拖动参数 $a$、$b$ 或在画布上滑动取点，体验 `@intelligent-md/function-plot` 的实时交互效果：
+
+```mdx live title="FunctionPlot 实时交互演示"
 <FunctionPlot
-  title="抛物线 $y = a x^2 + b x + c$"
-  curves={[{"expression":"a*x^2 + b*x + c","label":"$y = ax^2 + bx + c$"}]}
+  title="抛物线 $y = ax^2 + bx$"
+  curves={[{"expression":"a*x^2 + b*x","label":"$y = ax^2 + bx$"}]}
   parameters={[
     {"name":"a","min":-3,"max":3,"value":1,"step":0.25},
     {"name":"b","min":-4,"max":4,"value":0,"step":0.5}
   ]}
   xMin={-5}
   xMax={5}
+  yMin={-10}
+  yMax={10}
+  cursor={2}
 />
 ```
 

@@ -16,6 +16,7 @@
 | `Button` | `'inline'` | 无 | 无 | `press: {}` |
 | `Slider` | `'none'` | `{ prop: 'value', event: 'change' }` | `value=0`, `label?`, `min=0`, `max=100`, `step=1` | `change: number` |
 
+> [!NOTE]
 > 若显式提供了 `contract`，则以自定义契约为准，完全覆盖内置契约。
 
 ---
@@ -46,7 +47,8 @@ type Registration = {
 }
 ```
 
-> **名称保留规则**：`id`、`bind`、`action`、`args` 由运行时保留，不可作为 `contract.props` 字段名。在文档中书写 HTML 原生保留标签名（如 `<textarea>`）会被 Markdown 扫描器按原始 HTML 处理，建议改用带前缀的组件名（如 `AstraTextarea`、`ElInput`）。
+> [!IMPORTANT] 名称保留规则
+> `id`、`bind`、`action`、`args` 由运行时保留，不可作为 `contract.props` 字段名。在文档中书写 HTML 原生保留标签名（如 `<textarea>`）会被 Markdown 扫描器按原始 HTML 处理，建议改用带前缀的组件名（如 `AstraTextarea`、`ElInput`）。
 
 ---
 
@@ -207,6 +209,7 @@ const components = {
 }
 ```
 
+> [!WARNING]
 > 任何 `encode` 抛出异常都会触发局部回退并报告 `INVALID_CONVERSION`（可通过「重试」恢复）；`decode` 抛出异常则忽略该次事件并报告 `INVALID_CONVERSION`，随后收到合法事件时自动解除。
 
 ---
@@ -225,6 +228,20 @@ const components = {
 | `Divider` | `<divider />` | `'none'` | 无 |
 
 间距枚举 `gap` / `padding` / `size` 取值为 `'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'`（对应 `0px`、`0.25rem`、`0.5rem`、`1rem`、`1.5rem`、`2rem`）。`align` 取 `'start' | 'center' | 'end' | 'stretch'`；`justify` 取 `'start' | 'center' | 'end' | 'between' | 'around' | 'evenly'`。
+
+```mdx live title="内置响应式布局实时预览"
+<Grid columns={2} gap="md">
+<Card title="进度与滑块">
+<ProgressBar label="完成度" bind="layoutDemo" value={68} tone="result" />
+<Slider label="拖动调节" bind="layoutDemo" />
+</Card>
+<Card title="表单原语">
+<Switch checked={true}>启用流式预览</Switch>
+<Checkbox checked={true}>保留局部状态</Checkbox>
+<TextField label="备注" placeholder="输入任意内容测试交互…" />
+</Card>
+</Grid>
+```
 
 ---
 

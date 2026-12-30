@@ -1,27 +1,21 @@
 import {
-  Children,
-  cloneElement,
   createContext,
-  isValidElement,
   useContext,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
   type MouseEvent,
-  type ReactElement,
   type ReactNode
 } from 'react'
-import { Button, Separator } from '@astrafoundry/design/ui'
-import { Check } from '@astrafoundry/icons/check'
-import { Copy } from '@astrafoundry/icons/copy'
+import { Separator } from '@astrafoundry/design/ui'
 import { ExternalLink } from '@astrafoundry/icons/external-link'
 import { AstraTableCell, AstraTableHead, createAstraMarkdownRoutes } from '@intelligent-md/preset-astra'
-import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
+import { AstraCodeBlock, parseCodeMeta } from '@intelligent-md/preset-astra/code-block'
 import { IntelligentMarkdown } from '@intelligent-md/react'
 import { createIntelligentMD, type MarkdownRoutes, type Session } from '@intelligent-md/runtime'
 import type { Locale } from '../shared/i18n.ts'
+import { DocsCallout, DocsKbd, DocsMark, replaceBrInCells, type DocsCalloutProps } from './callouts.tsx'
 import {
   extractHeadings,
   resolveDocLink,
@@ -30,6 +24,9 @@ import {
   type ExampleFile
 } from './catalog.ts'
 import { getDocsCopy } from './i18n.ts'
+import { DocsLiveDemo } from './live-demo.tsx'
+
+export { CopyButton } from './copy-button.tsx'
 
 type DocsNavContextValue = {
   locale: Locale
@@ -40,62 +37,36 @@ type DocsNavContextValue = {
 }
 
 const DocsNavContext = createContext<DocsNavContextValue | null>(null)
-const docsRuntime = createIntelligentMD({ layouts: false, components: {} })
+const docsRuntime = createIntelligentMD({ layouts: false, components: {}, dialects: true })
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
-export function CopyButton({
-  text,
-  label = '复制',
-  copiedLabel = '已复制'
-}: {
-  text: string
-  label?: string
-  copiedLabel?: string
-}) {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1800)
-    return () => clearTimeout(timer)
-  }, [copied])
+function DocsCodeBlock({ code, lang, meta }: { code?: unknown; lang?: unknown; meta?: unknown }) {
+  const nav = useContext(DocsNavContext)
+  const locale = nav?.locale ?? 'zh'
+  const parsed = parseCodeMeta(meta)
+  const rawLang = typeof lang === 'string' ? lang.trim().toLowerCase() : ''
+  const rawCode = typeof code === 'string' ? code : ''
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-    } catch { /* Clipboard unavailable in non-secure contexts. */ }
+  if (parsed.live && (rawLang === 'mdx' || rawLang === 'mdc')) {
+    return <DocsLiveDemo
+      initialCode={rawCode}
+      format={rawLang}
+      title={parsed.filename}
+      locale={locale}
+    />
   }
 
-  return <Button size="sm" variant="ghost" onClick={copy}>
-    {copied ? <Check size={14} /> : <Copy size={14} />}
-    {copied ? copiedLabel : label}
-  </Button>
-}
-
-function DocsCodeBlock({ code, lang }: { code?: unknown; lang?: unknown }) {
-  const nav = useContext(DocsNavContext)
-  const labels = getDocsCopy(nav?.locale ?? 'zh').codeLabels
+  const labels = getDocsCopy(locale).codeLabels
   return <AstraCodeBlock
     code={code}
     lang={lang}
+    meta={meta}
     labels={labels}
     maxHeight={640}
   />
-}
-
-function replaceBrInCells(node: ReactNode): ReactNode {
-  if (typeof node === 'string') {
-    return /^<br\s*\/?>$/i.test(node.trim()) ? <br /> : node
-  }
-  if (Array.isArray(node)) return Children.map(node, replaceBrInCells)
-  if (!isValidElement(node)) return node
-  if (node.type === 'code' || node.type === 'pre') return node
-  const element = node as ReactElement<{ children?: ReactNode }>
-  if (element.props.children === undefined) return node
-  return cloneElement(element, undefined, replaceBrInCells(element.props.children))
 }
 
 function DocsTableHead({ children, ...props }: ComponentProps<typeof AstraTableHead>) {
@@ -108,6 +79,11 @@ function DocsTableCell({ children, ...props }: ComponentProps<typeof AstraTableC
 
 function DocsBlockquote({ children }: { children?: ReactNode }) {
   return <blockquote className="docs-blockquote">{children}</blockquote>
+}
+
+function DocsCalloutRoute(props: Omit<DocsCalloutProps, 'locale'>) {
+  const nav = useContext(DocsNavContext)
+  return <DocsCallout {...props} locale={nav?.locale ?? 'zh'} />
 }
 
 function DocsSeparator() {
@@ -179,6 +155,9 @@ const docsMarkdownRoutes: MarkdownRoutes = {
   td: DocsTableCell,
   code: DocsCodeBlock,
   blockquote: DocsBlockquote,
+  callout: DocsCalloutRoute,
+  kbd: DocsKbd,
+  mark: DocsMark,
   a: DocsLink
 }
 
@@ -222,7 +201,8 @@ export function DocsArticle({
   useLayoutEffect(() => {
     const root = containerRef.current
     if (!root || !rendered || rendered.docKey !== docKey) return
-    const nodes = root.querySelectorAll('h1, h2, h3, h4, h5, h6')
+    const nodes = [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+      .filter(el => !el.closest('.docs-live-demo'))
     rendered.headings.forEach((heading, index) => {
       const element = nodes[index]
       if (element) element.id = heading.id

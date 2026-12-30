@@ -76,6 +76,22 @@ All official presets share these common options:
 - `layouts?: boolean`: Enables or disables the runtime's built-in responsive layouts
 - `labels?: Partial<...>`: Overrides default copy (defaults to English; can be configured for Chinese or other locales)
 
+> [!TIP] One Document Contract Across All Three Official Presets
+> The live preview below uses only the unified semantic base components—click **Code** to edit props inline and see `@intelligent-md/preset-astra` react immediately:
+
+```mdx live title="Official Preset Semantic Components Showcase"
+<Card title="AstraFoundry Preset Live Preview">
+<Alert title="Ready out of the box" tone="success">Zero manual prop mapping—register a full suite of controls and native tables in one preset call.</Alert>
+<ProgressBar label="Rollout progress" bind="presetDemo" value={80} tone="result" />
+<Slider label="Adjust rollout" bind="presetDemo" />
+<Row gap="md">
+<NumberField label="Fine-tune value" bind="presetDemo" min={0} max={100} step={5} />
+<Switch checked={true}>Auto-route native Markdown</Switch>
+</Row>
+<TextField label="Notes" placeholder="Supports controlled two-way binding…" />
+</Card>
+```
+
 ---
 
 ## 3. Official Presets Overview

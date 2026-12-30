@@ -16,6 +16,7 @@ The following three common tags already include built-in logical contracts. The 
 | `Button` | `'inline'` | None | None | `press: {}` |
 | `Slider` | `'none'` | `{ prop: 'value', event: 'change' }` | `value=0`, `label?`, `min=0`, `max=100`, `step=1` | `change: number` |
 
+> [!NOTE]
 > If an explicit `contract` is provided, the custom contract takes precedence and completely overrides the built-in contract.
 
 ---
@@ -46,7 +47,8 @@ type Registration = {
 }
 ```
 
-> **Reserved Name Rules**: `id`, `bind`, `action`, and `args` are reserved by the runtime and cannot be used as field names in `contract.props`. Writing native HTML reserved tag names (such as `<textarea>`) in a document causes the Markdown scanner to treat them as raw HTML; use prefixed component names instead (such as `AstraTextarea` or `ElInput`).
+> [!IMPORTANT] Reserved Name Rules
+> `id`, `bind`, `action`, and `args` are reserved by the runtime and cannot be used as field names in `contract.props`. Writing native HTML reserved tag names (such as `<textarea>`) in a document causes the Markdown scanner to treat them as raw HTML; use prefixed component names instead (such as `AstraTextarea` or `ElInput`).
 
 ---
 
@@ -207,6 +209,7 @@ const components = {
 }
 ```
 
+> [!WARNING]
 > Any exception thrown by `encode` triggers local fallback and reports `INVALID_CONVERSION` (recoverable via "Retry"). An exception thrown by `decode` ignores that event and reports `INVALID_CONVERSION`, which clears automatically when a valid event is subsequently received.
 
 ---
@@ -225,6 +228,20 @@ const components = {
 | `Divider` | `<divider />` | `'none'` | None |
 
 Spacing enum values for `gap` / `padding` / `size` are `'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'` (corresponding to `0px`, `0.25rem`, `0.5rem`, `1rem`, `1.5rem`, `2rem`). `align` accepts `'start' | 'center' | 'end' | 'stretch'`; `justify` accepts `'start' | 'center' | 'end' | 'between' | 'around' | 'evenly'`.
+
+```mdx live title="Live Built-in Responsive Layout"
+<Grid columns={2} gap="md">
+<Card title="Progress & Slider">
+<ProgressBar label="Completion" bind="layoutDemo" value={68} tone="result" />
+<Slider label="Adjust progress" bind="layoutDemo" />
+</Card>
+<Card title="Form Primitives">
+<Switch checked={true}>Enable streaming preview</Switch>
+<Checkbox checked={true}>Preserve local state</Checkbox>
+<TextField label="Notes" placeholder="Type anything to test live input…" />
+</Card>
+</Grid>
+```
 
 ---
 

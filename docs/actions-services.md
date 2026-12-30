@@ -6,11 +6,17 @@
 
 ## 1. 共享状态（`bind`）
 
-多个声明了 `model` 的组件可以通过 `bind="<key>"` 共享同一份会话状态，无需编写胶水代码：
+多个声明了 `model` 的组件可以通过 `bind="<key>"` 共享同一份会话状态，无需编写胶水代码（直接拖动滑块或点击按钮试试）：
 
-```mdx
-<Progress label="已读" bind="reading" value={65} />
+```mdx live title="双向状态联动（bind）"
+<Card title="阅读进度联动">
+<ProgressBar label="已读" bind="reading" value={65} tone="result" />
 <Slider label="阅读进度" bind="reading" min={0} max={100} />
+<Row gap="sm">
+<Button bind="reading" target={25}>设为 25%</Button>
+<Button bind="reading" target={100} variant="primary">标为读完</Button>
+</Row>
+</Card>
 ```
 
 工作机制：
@@ -31,6 +37,20 @@
 查看西湖
 </Button>
 ```
+
+下面直接演示受契约校验的实例动作路由（点击按钮会通过 `action="board.ping"` / `action="board.reset"` 向 `id="board"` 实例派发带参数动作）：
+
+```mdx live title="实例动作派发（id / action / args）"
+<ActionBoard id="board" title="实例动作记录" initial="就绪" />
+<Row gap="sm">
+<Button action="board.ping" args={{"label":"定位西湖","tone":"info"}}>定位西湖</Button>
+<Button action="board.ping" args={{"label":"保存行程","tone":"success"}} variant="primary">保存行程</Button>
+<Button action="board.reset" variant="ghost">清空记录</Button>
+</Row>
+```
+
+> [!TIP]- 动作目标未就绪或参数非法时会怎样？
+> 如果目标实例尚未挂载、权限不足，或者 `args` 不符合 `actions` 契约，运行时会自动禁用对应按钮，并保留按钮文案与周围文档完全可读，不会抛出未捕获异常。
 
 ### 在目标组件内注册处理器
 

@@ -20,6 +20,7 @@ The parser never compiles documents, executes arbitrary JavaScript, or injects r
 | `@intelligent-md/map` | `kits/map` | Optional map kit (contracts, Vue / React views, [Google, Mapbox, OSM, AMap, and Apple Maps adapters](kits.md#integrating-third-party-maps)) | `core` (optional peers `vue` / `react` / `leaflet`) |
 | `@intelligent-md/function-plot` | `kits/function-plot` | Optional general-purpose function plot kit (safe expression engine, sampling, and pure SVG interactive canvas) | `core` (optional peers `vue` / `react`) |
 
+> [!NOTE]
 > This repository is currently a private pnpm workspace whose package entry points resolve directly to TypeScript source files (`packages/react` and `packages/vue` can both be loaded directly in Node 22+ and Vite without JSX precompilation).
 
 Minimal dependency combinations:
@@ -163,7 +164,7 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-> **React `<StrictMode>` & Vite Notes**:
+> [!TIP] React `<StrictMode>` & Vite Notes
 > - `@intelligent-md/react` is fully compatible with React 19 `<StrictMode>`. Create the session inside `useEffect` and call `dispose()` in the cleanup function—never reuse a `Session` after it has been disposed.
 > - If your Vite project uses the automatic JSX runtime (without manually calling `import React`), make sure `tsconfig.json` has `"jsx": "react-jsx"`, or enable `esbuild: { jsx: 'automatic' }` / `@vitejs/plugin-react` in `vite.config.ts`.
 
@@ -173,17 +174,24 @@ createRoot(document.getElementById('root')!).render(
 
 The host explicitly chooses `'mdx'` or `'mdc'` in `runtime.open({ format })` and `runtime.generatePrompt({ format })`. Both formats share the exact same component registry, validation rules, and semantic tree:
 
-```mdx
-<Card title="Itinerary">
-<Slider label="Zoom" bind="zoom" max={18} />
+```mdx live title="MDX Live Demo"
+<Card title="Itinerary Zoom (MDX)">
+<ProgressBar label="Zoom level" bind="zoom" value={45} tone="result" />
+<Slider label="Zoom" bind="zoom" min={0} max={100} />
+<Button bind="zoom" target={100} variant="primary">Set Max</Button>
 </Card>
 ```
 
-Equivalent MDC:
+Equivalent MDC (just as interactive and streamable):
 
-```mdc
-::card{title="Itinerary"}
-:::slider{label="Zoom" bind="zoom" :max="18"}
+```mdc live title="MDC Live Demo"
+::card{title="Itinerary Zoom (MDC)"}
+:::progress-bar{label="Zoom level" bind="zoom" :value="45" tone="result"}
+:::
+:::slider{label="Zoom" bind="zoom" :min="0" :max="100"}
+:::
+:::button{bind="zoom" :target="100" variant="primary"}
+Set Max
 :::
 ::
 ```

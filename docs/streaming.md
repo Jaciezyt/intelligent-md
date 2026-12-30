@@ -78,7 +78,18 @@ const FeatureCard: Registration = {
 <IntelligentMarkdown :session="session" :skeleton="true" />
 ```
 
+> [!NOTE]
 > 内置布局（`layout: true`）与 `component: null` 的注册项不会生成默认骨架。宿主可以通过 `runtime.replaceComponents(...)` 热替换 `skeleton` 实现。
+
+点击下方示例右上角的**流式回放**，可原地观察开标签未闭合时的骨架占位与组件逐步就绪效果：
+
+```mdx live title="流式预览与骨架占位"
+<Card title="流式渲染演示">
+<Alert title="部分属性流式就绪" tone="info">开标签闭合前即展示骨架，字段齐备后原地过渡为真组件。</Alert>
+<ProgressBar label="加载进度" bind="streamDemo" value={76} tone="result" />
+<Slider label="实时拖动" bind="streamDemo" />
+</Card>
+```
 
 ---
 
@@ -137,6 +148,15 @@ Vue 渲染器通过 `onErrorCaptured`、React 渲染器通过独立 `ErrorBounda
 - 周围正文和其他组件保持正常工作；单纯追加新段落不会自动重试失败组件；
 - 点击「重试」只重建该失败实例并递增代次，成功后自动解除对应的 `RENDER_FAILED` / `INVALID_CONVERSION` 诊断。
 - 若自定义布局覆写组件缺失或渲染失败，渲染器直接按原顺序保留并渲染其子内容。
+
+> [!TIP] 原地体验局部容错
+> 下方 `ProgressBar` 故意传入了越界值 `120`。点击右上角**源码**并将 `value={120}` 改为 `value={45}`，局部错误提示会立即消除，期间上下两个健康控件始终可用。
+
+```mdx live title="局部错误隔离演示"
+<Slider label="任务进度" bind="faultDemo" value={45} />
+<ProgressBar label="越界测试" bind="faultDemo" value={120} />
+<Meter label="健康控件不受影响" bind="faultDemo" />
+```
 
 ### 监听诊断
 - **实时回调**：在 `createIntelligentMD({ onDiagnostic })` 中接收 `{ documentId, revision, kind: 'added' | 'resolved', diagnostic }`。

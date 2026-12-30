@@ -131,6 +131,7 @@ export default function BlogPost() {
 }
 ```
 
+> [!TIP]
 > Even if a post forgets to wrap itself in `<mdxBlog.Provider>`, components rendered via `mdxBlog.components` still mount cleanly with independent local state and will not throw.
 
 ---
@@ -188,3 +189,24 @@ const runtime = createIntelligentMD({
 - **Safe Auto-Routing**: When `markdown` is omitted, if the host explicitly overrides `Divider`, registers an `Image` with a `src` prop, or registers a block-level `Table` (`content: 'blocks'`), the corresponding native Markdown automatically routes to those components; pass `markdown: { hr: false }` to disable individually.
 - **Automatic Fallback**: If the registered component routed from `img` enforces a schema allowlist (for example, `ElImage` accepting only local asset keys) or `encode` throws, unmatched external image URLs gracefully fall back to a native `<img>` without throwing or interrupting prose.
 - **Synced to Blog Adapters**: `createMDXBlog({ presets, components, markdown })` automatically exports `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`, and `createMDCBlog({ presets, components, markdown })` automatically exports `ProseHr`/`ProseImg`/`ProseTable`/`ProseThead`/`ProseTbody`/`ProseTr`/`ProseTh`/`ProseTd`/`ProseA`/`ProseBlockquote`, so statically compiled blog output uses the exact same composite tables and UI presets.
+
+```mdx live title="Native Markdown Routing & Portable Components"
+---
+title: Portable Interactive Post
+date: 2026-12-30
+---
+
+The divider and GFM table below are plain Markdown, automatically routed to the official `@astrafoundry/design` `Separator` and `Table` primitives:
+
+---
+
+| Syntax | Runtime Rendering | Static Blog Export |
+| :--- | :--- | :--- |
+| `---` | `Separator` | Standard thematic break |
+| GFM table | Official `Table` suite | Standard GFM table |
+
+<Card title="Interactive State (frozen on static export)">
+<ProgressBar label="Reading progress" bind="blogDemo" value={72} tone="result" />
+<Slider label="Drag to adjust" bind="blogDemo" />
+</Card>
+```

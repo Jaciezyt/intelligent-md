@@ -12,10 +12,12 @@ Creates a document runtime instance (reusable across multiple sessions).
 
 ```ts
 type CreateOptions = {
+  presets?: readonly PresetInput[]
   components?: ComponentRegistry
-  markdown?: MarkdownRoutes                                           // Route native hr/img/table/a/blockquote/code to bound components
+  markdown?: MarkdownRoutes                                           // Route native hr/img/table/a/blockquote/callout/kbd/mark/code to bound components
   layouts?: boolean                                                   // Default: true
   images?: ImagePolicy                                                // Default: true; supports false or (url, info) => string | boolean | null | undefined
+  dialects?: DialectsConfig                                           // Opt-in Markdown dialects (boolean or per-dialect toggles: githubAlerts/obsidianCallouts/containers/mkdocs/boldCallouts/kbd/mark/codeMeta)
   services?: Services
   authorize?: (service: string, component: string, documentId: string) => boolean
   timeoutMs?: number                                                  // Default: 10000
@@ -46,6 +48,7 @@ type OpenOptions = {
   limits?: ParseLimits
   recoverDisplayProps?: boolean // Default: false
   images?: ImagePolicy          // Inherits runtime.images by default (default: true)
+  dialects?: DialectsConfig     // Inherits runtime.dialects by default (can be overridden per session)
 }
 ```
 

@@ -240,3 +240,58 @@ test('all three UI library playgrounds expose a header link to docs', async t =>
     assert.match(page.url(), /\?docs/, query)
   }
 })
+
+test('docs viewer renders interactive live sandboxes and callout dialects across core guides', async t => {
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1360, height: 860 } })
+  t.after(() => page.close())
+  page.setDefaultTimeout(8000)
+
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', msg => {
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+
+  // Getting Started: Alert callouts + live MDX & MDC interactive demos
+  await page.goto(base + '?docs=getting-started')
+  await page.locator('[data-callout="note"]').first().waitFor()
+  await page.locator('[data-callout="tip"]').first().waitFor()
+  const mdxDemo = page.locator('.docs-live-demo[data-live-format="mdx"]').first()
+  await mdxDemo.getByRole('button', { name: 'Set Max' }).click()
+  await mdxDemo.getByText('100%').waitFor()
+  const mdcDemo = page.locator('.docs-live-demo[data-live-format="mdc"]').first()
+  await mdcDemo.getByRole('button', { name: 'Set Max' }).click()
+  await mdcDemo.getByText('100%').waitFor()
+
+  // Streaming: inline fault isolation live demo clears alert when edited in Code drawer
+  const sidebar = page.getByRole('navigation', { name: 'Documentation navigation' })
+  await sidebar.getByRole('link', { name: 'Streaming & Fault Tolerance', exact: true }).click()
+  const faultDemo = page.locator('.docs-live-demo').nth(1)
+  await faultDemo.getByRole('alert').waitFor()
+  await faultDemo.getByRole('button', { name: 'Code' }).click()
+  const editor = faultDemo.locator('textarea')
+  const raw = await editor.inputValue()
+  await editor.fill(raw.replace('value={120}', 'value={45}'))
+  assert.equal(await faultDemo.getByRole('alert').count(), 0)
+
+  // Actions & Services: real instance action dispatch + collapsible Obsidian callout (> [!TIP]-)
+  await sidebar.getByRole('link', { name: 'State, Actions & Services', exact: true }).click()
+  const actionDemo = page.locator('.docs-live-demo').nth(1)
+  await actionDemo.getByRole('button', { name: 'Focus West Lake' }).click()
+  await actionDemo.getByRole('button', { name: 'Save Itinerary' }).click()
+  await actionDemo.getByText('Focus West Lake').nth(1).waitFor()
+  await actionDemo.getByText('Save Itinerary').nth(1).waitFor()
+  const foldableToggle = page.locator('[data-callout="tip"] button.docs-callout-toggle')
+  assert.equal(await foldableToggle.getAttribute('aria-expanded'), 'false')
+  await foldableToggle.click()
+  assert.equal(await foldableToggle.getAttribute('aria-expanded'), 'true')
+
+  // Kits: live FunctionPlot SVG renders and reacts to parameter button clicks
+  await sidebar.getByRole('link', { name: 'Official Kits', exact: true }).click()
+  const plotDemo = page.locator('.docs-live-demo').first()
+  await plotDemo.locator('svg[role=slider] path').waitFor()
+  await plotDemo.getByRole('button', { name: 'Increase' }).first().click()
+  assert.equal(await plotDemo.locator('.if-values output').textContent(), '5')
+
+  assert.deepEqual(errors, [])
+})

@@ -12,10 +12,12 @@
 
 ```ts
 type CreateOptions = {
+  presets?: readonly PresetInput[]
   components?: ComponentRegistry
-  markdown?: MarkdownRoutes                                           // 将原生 hr/img/table/a/blockquote/code 路由到已绑定组件
+  markdown?: MarkdownRoutes                                           // 将原生 hr/img/table/a/blockquote/callout/kbd/mark/code 路由到已绑定组件
   layouts?: boolean                                                   // 默认 true
   images?: ImagePolicy                                                // 默认 true；支持 false 或 (url, info) => string | boolean | null | undefined
+  dialects?: DialectsConfig                                           // 可选 Markdown 方言开关（boolean 或逐项控制 githubAlerts/obsidianCallouts/containers/mkdocs/boldCallouts/kbd/mark/codeMeta）
   services?: Services
   authorize?: (service: string, component: string, documentId: string) => boolean
   timeoutMs?: number                                                  // 默认 10000
@@ -46,6 +48,7 @@ type OpenOptions = {
   limits?: ParseLimits
   recoverDisplayProps?: boolean // 默认 false
   images?: ImagePolicy          // 默认继承 runtime.images（默认 true）
+  dialects?: DialectsConfig     // 默认继承 runtime.dialects（支持单会话覆写）
 }
 ```
 

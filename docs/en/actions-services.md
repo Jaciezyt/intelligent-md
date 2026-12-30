@@ -6,11 +6,17 @@
 
 ## 1. Shared State (`bind`)
 
-Multiple components that declare `model` can share the same session state via `bind="<key>"` without any glue code:
+Multiple components that declare `model` can share the same session state via `bind="<key>"` without any glue code (drag the slider or click the buttons below):
 
-```mdx
-<Progress label="Read" bind="reading" value={65} />
+```mdx live title="Shared State Sync (bind)"
+<Card title="Reading Progress Sync">
+<ProgressBar label="Read" bind="reading" value={65} tone="result" />
 <Slider label="Reading progress" bind="reading" min={0} max={100} />
+<Row gap="sm">
+<Button bind="reading" target={25}>Set 25%</Button>
+<Button bind="reading" target={100} variant="primary">Mark Done</Button>
+</Row>
+</Card>
 ```
 
 How it works:
@@ -31,6 +37,20 @@ Components that declare a `press` event (such as `Button`) can dispatch contract
 View West Lake
 </Button>
 ```
+
+Try contract-validated instance action routing live below (clicking the buttons dispatches `action="board.ping"` and `action="board.reset"` to the `id="board"` instance):
+
+```mdx live title="Instance Action Routing (id / action / args)"
+<ActionBoard id="board" title="Action Dispatch Log" initial="Ready" />
+<Row gap="sm">
+<Button action="board.ping" args={{"label":"Focus West Lake","tone":"info"}}>Focus West Lake</Button>
+<Button action="board.ping" args={{"label":"Save Itinerary","tone":"success"}} variant="primary">Save Itinerary</Button>
+<Button action="board.reset" variant="ghost">Clear Log</Button>
+</Row>
+```
+
+> [!TIP]- What happens if the target is missing or `args` are invalid?
+> If the target instance has not mounted yet, lacks service permissions, or receives `args` that violate the `actions` contract, the runtime automatically disables the trigger button while keeping its text and surrounding prose readable.
 
 ### Registering Handlers in the Target Component
 

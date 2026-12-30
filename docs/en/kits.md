@@ -67,16 +67,21 @@ const runtime = createIntelligentMD({
 
 ### Document Usage Example
 
-```mdx
+Drag parameters $a$ and $b$ or scrub along the axes below to try `@intelligent-md/function-plot` live:
+
+```mdx live title="Interactive FunctionPlot Demo"
 <FunctionPlot
-  title="Parabola $y = a x^2 + b x + c$"
-  curves={[{"expression":"a*x^2 + b*x + c","label":"$y = ax^2 + bx + c$"}]}
+  title="Parabola $y = ax^2 + bx$"
+  curves={[{"expression":"a*x^2 + b*x","label":"$y = ax^2 + bx$"}]}
   parameters={[
     {"name":"a","min":-3,"max":3,"value":1,"step":0.25},
     {"name":"b","min":-4,"max":4,"value":0,"step":0.5}
   ]}
   xMin={-5}
   xMax={5}
+  yMin={-10}
+  yMax={10}
+  cursor={2}
 />
 ```
 

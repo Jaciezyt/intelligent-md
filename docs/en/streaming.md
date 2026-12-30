@@ -78,7 +78,18 @@ const FeatureCard: Registration = {
 <IntelligentMarkdown :session="session" :skeleton="true" />
 ```
 
+> [!NOTE]
 > Built-in layouts (`layout: true`) and registrations with `component: null` do not generate default skeletons. Hosts can hot-swap `skeleton` implementations via `runtime.replaceComponents(...)`.
+
+Click **Stream** in the card below to watch height-matched skeleton placeholders transition cleanly into live controls as tokens arrive:
+
+```mdx live title="Streaming Preview & Skeletons"
+<Card title="Streaming Demo">
+<Alert title="Partial prop readiness" tone="info">Skeletons hold layout height before required props arrive, then swap in-place into real controls.</Alert>
+<ProgressBar label="Loading progress" bind="streamDemo" value={76} tone="result" />
+<Slider label="Drag live" bind="streamDemo" />
+</Card>
+```
 
 ---
 
@@ -137,6 +148,15 @@ The Vue renderer wraps each custom component instance with `onErrorCaptured`, an
 - Surrounding prose and other components continue working normally; appending new paragraphs never triggers automatic retries for failed components;
 - Clicking "Retry" recreates only that failed instance and increments its generation, automatically resolving the corresponding `RENDER_FAILED` / `INVALID_CONVERSION` diagnostic on success.
 - If a custom layout override component is missing or fails to render, the renderer preserves and renders its child content directly in original order.
+
+> [!TIP] Try Local Fault Isolation Live
+> The `ProgressBar` below intentionally receives an out-of-range value `120`. Click **Code** and change `value={120}` to `value={45}` to clear the diagnostic immediately while keeping the neighboring controls interactive.
+
+```mdx live title="Live Fault Isolation Demo"
+<Slider label="Task progress" bind="faultDemo" value={45} />
+<ProgressBar label="Out-of-range test" bind="faultDemo" value={120} />
+<Meter label="Healthy control stays active" bind="faultDemo" />
+```
 
 ### Listening for Diagnostics
 - **Live callback**: Receive `{ documentId, revision, kind: 'added' | 'resolved', diagnostic }` via `createIntelligentMD({ onDiagnostic })`.
