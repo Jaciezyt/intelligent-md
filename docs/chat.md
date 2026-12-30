@@ -47,9 +47,10 @@ Playground 全部直接接入现成 UI 库（Vue 3：`element-plus` + `vue-echar
 
 ## Reka UI Playground (`?reka`)
 
-[Reka UI Playground](../playground/reka/main.ts) 使用 Vue 3、`reka-ui` 无头原语、`@intelligent-md/function-plot` 与 `@intelligent-md/map`（离线 Leaflet 示意图），并保持运行时内置布局开启：
+[Reka UI Playground](../playground/reka/main.ts) 使用 Vue 3、`reka-ui` 无头原语、`@intelligent-md/function-plot` 与 `@intelligent-md/map`（默认使用 OpenStreetMap 底图），并保持运行时内置布局开启：
 
 - 8 个可编辑示例：`reading`、`map`、`quadratic`、`functions`、`layout`、`controls`、`stream`、`recovery`
+- 打开 `?reka&example=map` 可编辑[景点标记和路线](kits.md#让模型标记地点和绘制路线)。底图加载在线瓦片，地点查询仍使用本地数据。无网络时可在「底图」中选择离线示意图。其他地图 SDK 见[接入第三方地图](kits.md#接入第三方地图)。
 - 演示数组值滑块的 `encode` / `decode` 映射、`geocode` 服务调度、`action` 实例路由，以及工具栏一键热换滑块库（`Reka UI ⇄ Element Plus`，调用 `runtime.replaceComponents()` 且不丢失共享状态）。
 
 ## 对话模型接入：本机代理 vs 浏览器 BYOK

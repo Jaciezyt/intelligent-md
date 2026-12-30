@@ -1,18 +1,12 @@
-import { defineComponent, h, ref, watch, type Component, type Ref } from 'vue'
+import { defineComponent, h, ref, watch, type Component, type PropType, type Ref } from 'vue'
 import { useComponents, useInstanceContext, type UIComponent, type UILibrary } from '@intelligent-md/vue'
-import { mapContract, mapFallback, point, type Point, type Bounds } from './contract.ts'
+import { mapContract, mapFallback, point, type Point, type Bounds, type MapProps, type MapDrawing } from './contract.ts'
+import { createDrawingSync } from './drawing.ts'
+import type { MapController } from './adapter.ts'
+
+export type { MapController } from './adapter.ts'
 
 type InstanceContext = ReturnType<typeof useInstanceContext>
-
-// A provider emits ready once it can accept commands. It owns the canvas,
-// listens for abort and cleans up any late resources it creates.
-export type MapController = {
-  getZoom(): number
-  setZoom(value: number): void
-  panTo(point: Point): void
-  fitBounds(bounds: Bounds): void
-  onZoomEnd(listener: () => void): () => void
-}
 
 function isController(value: unknown): value is MapController {
   const api = value as Partial<MapController> | null
@@ -84,8 +78,8 @@ type MapSessionState = {
   failed: Ref<boolean>
   busy: Ref<boolean>
   generation: Ref<number>
-  map: MapController | undefined
-  pending: AbortController | undefined
+  map?: MapController
+  pending?: AbortController
   attempt: AbortController
   closed: boolean
   syncing: boolean
@@ -179,15 +173,13 @@ function createLocator(state: MapSessionState, ctx: InstanceContext, cancel: () 
   return { locate, initialLocation }
 }
 
-function createMapLogic(props: { place?: string; zoom: number }, ctx: InstanceContext) {
+function createMapLogic(props: MapProps, ctx: InstanceContext) {
   const state: MapSessionState = {
     status: ref(''),
     retry: ref(''),
     failed: ref(false),
     busy: ref(false),
     generation: ref(0),
-    map: undefined,
-    pending: undefined,
     attempt: new AbortController(),
     closed: false,
     syncing: false,
@@ -195,6 +187,7 @@ function createMapLogic(props: { place?: string; zoom: number }, ctx: InstanceCo
     resources: []
   }
   const actions = createMapActions(state, ctx)
+  const syncDrawing = createDrawingSync()
   const { locate, initialLocation } = createLocator(state, ctx, actions.cancel)
 
   function ready(instance: unknown) {
@@ -212,6 +205,7 @@ function createMapLogic(props: { place?: string; zoom: number }, ctx: InstanceCo
           state.status.value = text
         }
       }))
+      syncDrawing(instance, props, actions.readZoom)
       ctx.resolve('RENDER_FAILED', 'map')
       if (props.place) initialLocation(props.place)
     } catch {
@@ -229,10 +223,11 @@ function createMapLogic(props: { place?: string; zoom: number }, ctx: InstanceCo
     state.closed = true
     actions.release()
   })
-  watch(() => props.zoom, zoom => {
+  watch([() => props.zoom, () => props.markers, () => props.routes], ([zoom]) => {
     state.expected = zoom
     try {
       actions.syncZoom()
+      if (state.map) syncDrawing(state.map, props, actions.readZoom)
     } catch {
       actions.unavailable()
     }
@@ -267,7 +262,12 @@ export function mapView(parts: Partial<Record<typeof names[number], UIComponent>
   const component = defineComponent({
     name: 'MapView',
     inheritAttrs: false,
-    props: { place: String, zoom: { type: Number, required: true } },
+    props: {
+      place: String,
+      zoom: { type: Number, required: true },
+      markers: Array as PropType<MapDrawing['markers']>,
+      routes: Array as PropType<MapDrawing['routes']>
+    },
     setup(props) {
       const controls = useComponents(parts)
       const logic = createMapLogic(props, useInstanceContext())

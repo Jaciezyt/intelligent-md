@@ -39,7 +39,7 @@ export function rekaTopic(question: string) {
   if (preset >= 0) return preset
   if (/正弦|余弦|三角函数|函数对比|\b(?:sin|cos)/i.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'functions')
   if (/二次函数|抛物线|函数图像?|quadratic|parabola|x(?:\^2|²)/i.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'quadratic')
-  if (/杭州|西湖|地图/.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'map')
+  if (/杭州|西湖|地图|路线|标记|POI/i.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'map')
   if (/布局|网格|路线/.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'layout')
   if (/开关|手风琴|折叠|原语/.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'controls')
   return /阅读|读书|滑块/.test(question) ? 0 : -1

@@ -8,6 +8,7 @@
     "./view": "./src/view.ts",
     "./canvas": "./src/canvas.ts",
     "./contract": "./src/contract.ts",
+    "./providers": "./src/providers.ts",
     "./leaflet": "./src/leaflet.ts",
     "./react": "./src/react.ts"
   },

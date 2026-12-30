@@ -4,7 +4,7 @@ import test, { after, type TestContext } from 'node:test'
 import { JSDOM } from 'jsdom'
 import type { ReactNode } from 'react'
 import { createIntelligentMD, type Registration, type Runtime, type Services, type Session } from '@intelligent-md/runtime'
-import type { MapAdapter, MapController } from '@intelligent-md/map/react'
+import type { MapAdapter, MapController, MapDrawing } from '@intelligent-md/map/react'
 import type { RendererMessages, SkeletonOption, UILibrary } from '@intelligent-md/react'
 
 const { window } = new JSDOM('<!doctype html><body></body>')
@@ -763,4 +763,25 @@ test('React createMapView recovers cleanly under React StrictMode and enables fl
   })
   assert.equal(live.pans, 2)
   assert.equal(rootEl.querySelector('[role=status]')?.textContent, '西湖')
+})
+
+test('React draws an MDC point without geocoding and pans without changing zoom', async t => {
+  const drawings: MapDrawing[] = []
+  const pans: unknown[] = []
+  const runtime = createIntelligentMD({ components: {
+    Map: { ...mapContract, component: createMapView(() => ({
+      ...createMockAdapter(),
+      setDrawing(drawing) { drawings.push(drawing) },
+      panTo(point) { pans.push(point) }
+    })) }
+  } })
+  const session = runtime.open({ documentId: 'poi', format: 'mdc', initialState: { zoom: 11 } })
+  session.append('::map{bind="zoom" :markers=\'[{"label":"西湖","lat":30.25,"lng":120.14}]\'}\n::')
+  session.finish()
+  mountSession(t, session)
+  await act(tick)
+  assert.deepEqual(drawings, [{ markers: [{ label: '西湖', lat: 30.25, lng: 120.14 }], routes: [] }])
+  assert.deepEqual(pans, [{ lat: 30.25, lng: 120.14 }])
+  assert.equal(session.getSnapshot().state.zoom, 11)
+  assert.deepEqual(session.getSnapshot().diagnostics, [])
 })

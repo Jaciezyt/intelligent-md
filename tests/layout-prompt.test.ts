@@ -120,6 +120,8 @@ for (const format of formats) {
     assert.doesNotMatch(JSON.stringify(full), /geocode|PRIVATE|trip/)
     const denied = schema('other')
     assert.equal(denied.components[tag].props.place, undefined)
+    assert.equal(denied.components[tag].props.markers.items.fields.lat.min, -90)
+    assert.equal(denied.components[tag].props.routes.items.fields.points.minLength, 2)
     assert.deepEqual(Object.keys(denied.components[tag].actions), ['fitBounds'])
     assert.deepEqual(denied, JSON.parse(createIntelligentMD({ components: visible }).generatePrompt({ format })))
     permitted = false
@@ -148,4 +150,27 @@ test('G01: omit a component with an unavailable required or model prop, reject u
   } })
   assert.deepEqual(JSON.parse(runtime.generatePrompt({ format: 'mdc' })).components, {})
   assert.throws(() => runtime.generatePrompt({ format: 'other' as 'mdx' }), TypeError)
+})
+
+test('Map rejects malformed or oversized drawings and keeps a valid sibling map', () => {
+  const runtime = createIntelligentMD({ components: { Map: { ...mapContract, component: 'map' } } })
+  const point = { lat: 30, lng: 120 }
+  const badMarkers = [
+    [{ ...point, lng: 181 }], [{ ...point, lat: -91 }], [{ lat: 1 }], [{ ...point, color: 'url(x)' }],
+    [{ ...point, label: 'x'.repeat(81) }], [{ ...point, html: 'markup' }], Array(51).fill(point)
+  ]
+  const badRoutes = [
+    [{ points: [point] }], [{ points: [point, { lat: 91, lng: 0 }] }],
+    [{ points: Array(129).fill(point) }], Array(9).fill({ points: [point, point] })
+  ]
+  const session = runtime.open({ documentId: 'invalid', format: 'mdx' })
+  for (const markers of badMarkers) session.append('<Map zoom={9} markers={' + JSON.stringify(markers) + '} />\n\n')
+  for (const routes of badRoutes) session.append('<Map zoom={9} routes={' + JSON.stringify(routes) + '} />\n\n')
+  session.append('<Map zoom={9} />')
+  session.finish()
+  const { diagnostics, nodes } = session.getSnapshot()
+  const count = badMarkers.length + badRoutes.length
+  assert.deepEqual(diagnostics.map(d => d.code), Array(count).fill('INVALID_PROP'))
+  assert.deepEqual(Object.values(nodes).map(node => node.props), [{ zoom: 9 }])
+  session.dispose()
 })

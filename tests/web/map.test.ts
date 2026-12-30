@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test, { after, type TestContext } from 'node:test'
 import { JSDOM } from 'jsdom'
 import { createIntelligentMD, type Services } from '@intelligent-md/runtime'
-import type { MapAdapter } from '@intelligent-md/map'
-import { mapContract, mapFallback } from '@intelligent-md/map/contract'
+import type { MapAdapter, MapFactory } from '@intelligent-md/map'
+import { mapContract, mapFallback, type MapDrawing } from '@intelligent-md/map/contract'
 import type { RendererMessages } from '@intelligent-md/vue'
 
 const { window } = new JSDOM('<!doctype html><body></body>')
@@ -54,7 +54,7 @@ function adapter() {
   }
 }
 
-function mount(t: TestContext, create: (() => MapAdapter | Promise<MapAdapter>) | null, services: Services = {}, extra = '', place = '杭州') {
+function mount(t: TestContext, create: MapFactory | null, services: Services = {}, extra = '', attrs = 'place="杭州"') {
   let authorized = true
   const runtime = createIntelligentMD({ components: {
     Map: { ...mapContract, fallback: mapFallback, component: create && createMapView(create) },
@@ -62,7 +62,7 @@ function mount(t: TestContext, create: (() => MapAdapter | Promise<MapAdapter>) 
     Button: { component: 'button', events: { press: 'click' } }
   }, services, authorize: () => authorized })
   const session = runtime.open({ documentId: 'map', format: 'mdx', initialState: { zoom: 8 } })
-  session.append('<Map id="map" bind="zoom"' + (place ? ' place="' + place + '"' : '') + ' />\n\n' + extra)
+  session.append('<Map id="map" bind="zoom" ' + attrs + ' />\n\n' + extra)
   session.finish()
   const root = document.createElement('div')
   const app = createApp({ render: () => h(IntelligentMarkdown, { session }) })
@@ -107,13 +107,27 @@ test('wait for dimensions, replay resize during async init, clean up late SDK an
   assert.equal(instance.listeners, 0)
 })
 
-test('late SDK resolution after disposal destroys immediately', async t => {
+test('retry after load failure aborts on disposal and destroys a late SDK instance immediately', async t => {
   const instance = adapter()
   let resolve!: (value: MapAdapter) => void
-  const { session } = mount(t, () => new Promise<MapAdapter>(done => {
-    resolve = done
-  }))
+  let loads = 0
+  let signal: AbortSignal | undefined
+  const { root, session } = mount(t, (_el, _zoom, attempt) => {
+    signal = attempt
+    if (++loads === 1) throw new Error('SDK unavailable')
+    return new Promise<MapAdapter>(done => {
+      resolve = done
+    })
+  })
+  await tick()
+  assert.ok(root.textContent?.includes('重试地图'))
+  assert.ok(signal?.aborted)
+  root.querySelector('button')!.click()
+  await tick()
+  assert.equal(loads, 2)
+  assert.equal(signal?.aborted, false)
   session.dispose()
+  assert.ok(signal?.aborted)
   resolve(instance)
   await tick()
   assert.equal(instance.destroyed, 1)
@@ -269,4 +283,28 @@ test('IntelligentMarkdown defaults to English fallback messages and reacts to me
   assert.equal(root.querySelector('span[aria-disabled="true"]')?.textContent, 'Missing is unavailable')
   assert.equal(root.querySelector('[role="status"]')?.textContent, 'This control is temporarily unavailable.')
   assert.equal(root.querySelector('button')?.textContent, 'Retry')
+})
+
+test('a drawing without geocoding frames all points once, even for a horizontal route', async t => {
+  const instance = adapter()
+  const drawings: MapDrawing[] = []
+  const map: MapAdapter = {
+    ...instance,
+    setDrawing(drawing) { drawings.push(drawing) },
+    fitBounds({ southWest, northEast }) {
+      assert.ok(southWest.lat < 30 && northEast.lat > 30)
+      assert.ok(southWest.lng < 120 && northEast.lng > 123)
+      instance.bounds++
+      this.setZoom(7)
+    }
+  }
+  const markers = [{ lat: 30, lng: 120, label: '西湖' }]
+  const routes = [{ points: [{ lat: 30, lng: 121 }, { lat: 30, lng: 123 }] }]
+  const attrs = 'markers={' + JSON.stringify(markers) + '} routes={' + JSON.stringify(routes) + '}'
+  const { session } = mount(t, () => map, {}, '', attrs)
+  await tick()
+  assert.deepEqual(drawings, [{ markers, routes }])
+  assert.equal(session.getSnapshot().state.zoom, 7)
+  assert.equal(instance.bounds, 1)
+  assert.deepEqual(session.getSnapshot().diagnostics, [])
 })

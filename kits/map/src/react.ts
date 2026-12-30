@@ -1,20 +1,15 @@
 import { createElement as h, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useComponents, useInstanceContext, type LocalComponentProps, type UIComponent, type UILibrary } from '@intelligent-md/react'
-import { mapContract, mapFallback, placeInput, point, type Bounds, type Point } from './contract.ts'
-import { createMapCanvas, type MapAdapter, type MapFactory } from './react-canvas.ts'
+import { mapContract, mapFallback, placeInput, point, type Bounds, type Point, type MapProps } from './contract.ts'
+import { createDrawingSync } from './drawing.ts'
+import { createMapCanvas } from './react-canvas.ts'
+import type { MapController, MapAdapter, MapFactory } from './adapter.ts'
 
+export type { MapColor, MapDrawing, MapMarker, MapProps, MapRoute } from './contract.ts'
 export { createMapCanvas, mapContract, mapFallback, placeInput, point }
-export type { Bounds, MapAdapter, MapFactory, Point }
+export type { Bounds, MapAdapter, MapController, MapFactory, Point }
 
 type InstanceContext = ReturnType<typeof useInstanceContext>
-
-export type MapController = {
-  getZoom(): number
-  setZoom(value: number): void
-  panTo(point: Point): void
-  fitBounds(bounds: Bounds): void
-  onZoomEnd(listener: () => void): () => void
-}
 
 function isController(value: unknown): value is MapController {
   const api = value as Partial<MapController> | null
@@ -57,7 +52,7 @@ type MapRuntime = {
   failed: boolean
   syncing: boolean
   expected: number
-  place?: string
+  props: MapProps
   resources: Array<() => void>
 }
 
@@ -185,6 +180,10 @@ function createLocator(rt: MapRuntime, ctx: InstanceContext, ui: MapSetters, can
 
 function createMapController(rt: MapRuntime, ctx: InstanceContext, ui: MapSetters) {
   const actions = createMapActions(rt, ctx, ui)
+  const syncDrawing = createDrawingSync()
+  function draw() {
+    if (rt.map) syncDrawing(rt.map, rt.props, actions.readZoom)
+  }
   const { locate, initialLocation } = createLocator(rt, ctx, ui, actions.cancel)
   function ready(instance: unknown) {
     if (rt.closed || rt.failed || (rt.map && rt.map === instance)) return
@@ -199,8 +198,9 @@ function createMapController(rt: MapRuntime, ctx: InstanceContext, ui: MapSetter
         readZoom: actions.readZoom,
         setStatus: ui.setStatus
       }))
+      draw()
       ctx.resolve('RENDER_FAILED', 'map')
-      if (rt.place) initialLocation(rt.place)
+      if (rt.props.place) initialLocation(rt.props.place)
     } catch {
       actions.unavailable()
     }
@@ -212,23 +212,24 @@ function createMapController(rt: MapRuntime, ctx: InstanceContext, ui: MapSetter
     ui.setFailed(false)
     ui.bumpGeneration()
   }
-  return { ...actions, locate, initialLocation, ready, restart }
+  return { ...actions, locate, initialLocation, ready, restart, draw }
 }
 
-function initMapRuntime(zoom: number, place?: string): MapRuntime {
-  return { attempt: new AbortController(), closed: false, failed: false, syncing: false, expected: zoom, place, resources: [] }
+function initMapRuntime(props: MapProps): MapRuntime {
+  return { attempt: new AbortController(), closed: false, failed: false, syncing: false, expected: props.zoom, props, resources: [] }
 }
 
-function useMapLogic(place: string | undefined, zoom: number, ctx: InstanceContext) {
+function useMapLogic(props: MapProps, ctx: InstanceContext) {
+  const { place, zoom } = props
   const [status, setStatus] = useState('')
   const [retry, setRetry] = useState('')
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [generation, setGeneration] = useState(0)
   const rtRef = useRef<MapRuntime | null>(null)
-  if (!rtRef.current) rtRef.current = initMapRuntime(zoom, place)
+  if (!rtRef.current) rtRef.current = initMapRuntime(props)
   const rt = rtRef.current
-  rt.place = place
+  rt.props = props
   const ctrlRef = useRef<ReturnType<typeof createMapController> | null>(null)
   if (!ctrlRef.current) {
     ctrlRef.current = createMapController(rt, ctx, { setStatus, setRetry, setFailed, setBusy, bumpGeneration: () => setGeneration(g => g + 1) })
@@ -251,10 +252,11 @@ function useMapLogic(place: string | undefined, zoom: number, ctx: InstanceConte
     rt.expected = zoom
     try {
       ctrl.syncZoom()
+      ctrl.draw()
     } catch {
       ctrl.unavailable()
     }
-  }, [zoom, ctrl, rt])
+  }, [zoom, props.markers, props.routes, ctrl, rt])
 
   const prevPlace = useRef<{ ready: boolean; value: string | undefined }>({ ready: false, value: place })
   useEffect(() => {
@@ -281,9 +283,10 @@ const names = ['MapCanvas', 'Button', 'Text'] as const
 
 export function mapView(parts: Partial<Record<typeof names[number], UIComponent>> = {}) {
   checkOverrides(parts)
-  function MapView({ place, zoom }: { place?: string; zoom: number }) {
+  function MapView(props: MapProps) {
+    const { place, zoom } = props
     const controls = useComponents(parts)
-    const logic = useMapLogic(place, zoom, useInstanceContext())
+    const logic = useMapLogic(props, useInstanceContext())
     const { MapCanvas, Button, Text } = required(controls, names)
     const { signal, ctrl } = logic
     const message = formatMapMessage(logic.failed, logic.busy, logic.status, place)

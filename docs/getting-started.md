@@ -17,7 +17,7 @@
 | `@intelligent-md/runtime` | `packages/runtime` | 组件注册、会话管理、共享状态、动作路由、服务调度与 Prompt 导出 | `core`、`parser` |
 | `@intelligent-md/vue` | `packages/vue` | Vue 3 渲染器、内置布局、KaTeX 公式、错误隔离与 Hooks | `core`、`runtime`、`vue >= 3.5` |
 | `@intelligent-md/react` | `packages/react` | React 18/19 渲染器、内置布局、KaTeX 公式、错误隔离与 Hooks | `core`、`runtime`、`react >= 18.3` |
-| `@intelligent-md/map` | `kits/map` | 可选地图套件（契约、Vue / React 视图、SDK 桥接与 Leaflet 适配） | `core`（peer 可选 `vue` / `react` / `leaflet`） |
+| `@intelligent-md/map` | `kits/map` | 可选地图套件（契约、Vue / React 视图、[Google、Mapbox、OSM、高德与 Apple 地图适配](kits.md#接入第三方地图)） | `core`（peer 可选 `vue` / `react` / `leaflet`） |
 | `@intelligent-md/function-plot` | `kits/function-plot` | 可选通用函数图套件（安全表达式引擎、采样与纯 SVG 交互画布） | `core`（peer 可选 `vue` / `react`） |
 
 > 当前仓库为私有 pnpm 工作区，各包入口直接指向 TypeScript 源文件（`packages/react` 与 `packages/vue` 均不依赖 JSX 预编译即可在 Node 22+ 与 Vite 中直接加载）。
