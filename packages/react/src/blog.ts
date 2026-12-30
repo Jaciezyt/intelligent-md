@@ -171,7 +171,9 @@ function resolveEffectiveProps(
   state: Readonly<Record<string, Json>>,
   instanceKey: string
 ): Record<string, Json> {
-  const effectiveProps: Record<string, Json> = { ...extracted.props }
+  const effectiveProps: Record<string, Json> = extracted.bind
+    ? store.alignProps(extracted.bind, binding.contract.name, extracted.props)
+    : { ...extracted.props }
   const modelProp = binding.contract.model?.prop
   if (!modelProp) return effectiveProps
   if (extracted.bind && Object.hasOwn(state, extracted.bind)) {

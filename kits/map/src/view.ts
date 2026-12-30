@@ -1,4 +1,4 @@
-import { defineComponent, h, ref, watch, type Component, type PropType, type Ref } from 'vue'
+import { defineComponent, h, nextTick, ref, watch, type Component, type PropType, type Ref } from 'vue'
 import { useComponents, useInstanceContext, type UIComponent, type UILibrary } from '@intelligent-md/vue'
 import { mapContract, mapFallback, point, type Point, type Bounds, type MapProps, type MapDrawing } from './contract.ts'
 import { createDrawingSync } from './drawing.ts'
@@ -87,7 +87,7 @@ type MapSessionState = {
   resources: Array<() => void>
 }
 
-function createMapActions(state: MapSessionState, ctx: InstanceContext) {
+function createMapActions(state: MapSessionState, props: { zoom: number }, ctx: InstanceContext) {
   function cancel() {
     state.pending?.abort()
     state.pending = undefined
@@ -127,8 +127,17 @@ function createMapActions(state: MapSessionState, ctx: InstanceContext) {
     try {
       const value = instance.getZoom()
       if (value === state.expected) return
-      if (ctx.emit('zoomChange', value)) state.expected = value
-      else syncZoom()
+      if (ctx.emit('zoomChange', value)) {
+        state.expected = value
+        void nextTick(() => {
+          if (!state.closed && state.expected !== props.zoom) {
+            state.expected = props.zoom
+            syncZoom()
+          }
+        })
+      } else {
+        syncZoom()
+      }
     } catch {
       unavailable()
     }
@@ -186,7 +195,7 @@ function createMapLogic(props: MapProps, ctx: InstanceContext) {
     expected: props.zoom,
     resources: []
   }
-  const actions = createMapActions(state, ctx)
+  const actions = createMapActions(state, props, ctx)
   const syncDrawing = createDrawingSync()
   const { locate, initialLocation } = createLocator(state, ctx, actions.cancel)
 

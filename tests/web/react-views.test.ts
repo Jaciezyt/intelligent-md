@@ -637,7 +637,8 @@ function mountMap(
   t: TestContext,
   create: (() => MapAdapter | Promise<MapAdapter>) | null,
   services: Services = {},
-  extra = ''
+  extra = '',
+  bindingFallback?: 'snap' | 'keep' | 'strict'
 ) {
   const runtime = createIntelligentMD({
     components: {
@@ -645,7 +646,8 @@ function mountMap(
       Slider: 'input',
       Button: { component: 'button', events: { press: 'click' } }
     },
-    services
+    services,
+    bindingFallback
   })
   const session = runtime.open({ documentId: 'map', format: 'mdx', initialState: { zoom: 8 } })
   session.append('<Map id="map" bind="zoom" place="杭州" />\n\n' + extra)
@@ -689,7 +691,7 @@ test('React createMapView waits for dimensions, replays resize during async init
   assert.equal(instance.listeners, 0)
 })
 
-test('React createMapView snaps invalid zoom back and handles fitBounds', async t => {
+test('React createMapView snaps invalid zoom back, clamps peer max in snap mode, and handles fitBounds', async t => {
   const instance = createMockAdapter()
   const bounds = (lat: number) => '<Button action="map.fitBounds" args={{"southWest":{"lat":' + lat
     + ',"lng":120},"northEast":{"lat":31,"lng":121}}}>\n范围\n</Button>'
@@ -697,13 +699,27 @@ test('React createMapView snaps invalid zoom back and handles fitBounds', async 
   await act(async () => {
     await tick()
   })
-  for (const zoom of [NaN, 13, 3.5]) {
+  for (const zoom of [NaN, 21, 3.5]) {
     act(() => {
       instance.setZoom(zoom)
     })
     assert.equal(instance.zoom, 8)
     assert.equal(session.getSnapshot().state.zoom, 8)
   }
+  await act(async () => {
+    instance.setZoom(13)
+    await Promise.resolve()
+  })
+  assert.equal(session.getSnapshot().state.zoom, 12)
+  assert.equal(instance.zoom, 12)
+  assert.equal(session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_EVENT'), false)
+  await act(async () => {
+    instance.setZoom(14)
+    await Promise.resolve()
+  })
+  assert.equal(session.getSnapshot().state.zoom, 12)
+  assert.equal(instance.zoom, 12)
+
   const buttons = root.querySelectorAll('button')
   act(() => {
     buttons[0].click()
@@ -714,6 +730,20 @@ test('React createMapView snaps invalid zoom back and handles fitBounds', async 
   })
   assert.equal(instance.bounds, 1)
   assert.equal(session.getSnapshot().state.zoom, 6)
+})
+
+test('React createMapView strict bindingFallback rejects peer-exceeding zoom and snaps back', async t => {
+  const strictInst = createMockAdapter()
+  const strictMounted = mountMap(t, () => strictInst, {}, '<Slider bind="zoom" max={12} />', 'strict')
+  await act(async () => {
+    await tick()
+  })
+  act(() => {
+    strictInst.setZoom(13)
+  })
+  assert.equal(strictInst.zoom, 8)
+  assert.equal(strictMounted.session.getSnapshot().state.zoom, 8)
+  assert.ok(strictMounted.session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_EVENT'))
 })
 
 test('React createMapView recovers cleanly under React StrictMode and enables flyTo actions', async t => {

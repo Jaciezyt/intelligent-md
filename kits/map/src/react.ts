@@ -132,8 +132,19 @@ function createMapActions(rt: MapRuntime, ctx: InstanceContext, ui: MapSetters) 
     try {
       const value = instance.getZoom()
       if (value === rt.expected) return
-      if (ctx.emit('zoomChange', value)) rt.expected = value
-      else syncZoom()
+      if (ctx.emit('zoomChange', value)) {
+        rt.expected = value
+        // If runtime snapped/clamped back to the existing prop zoom (e.g. peer max),
+        // React won't re-run the zoom effect; resync after flush.
+        queueMicrotask(() => {
+          if (!rt.closed && rt.expected !== rt.props.zoom) {
+            rt.expected = rt.props.zoom
+            syncZoom()
+          }
+        })
+      } else {
+        syncZoom()
+      }
     } catch {
       unavailable()
     }

@@ -3,6 +3,17 @@ import { copyJson, extractBlogAttrs, type ExtractedBlogAttrs } from './blog-attr
 import type { Handler, InstanceContext } from './instance.ts'
 import { resolveMarkdownRoute, validateMarkdownRoutes, type MarkdownElement, type MarkdownRoutes, type ResolvedMarkdownRoute } from './markdown-routes.ts'
 import { acceptsModelValue } from './nodes.ts'
+import {
+  applyAlignedProps,
+  equalAlignedDomain,
+  extractNumericSpec,
+  intersectNumericSpecs,
+  snapToNumericDomain,
+  withinOwnNumericBounds,
+  type AlignedNumericDomain,
+  type BindingFallback,
+  type NumericConstraintSpec
+} from './numeric-binding.ts'
 import { resolvePresets, type PresetInput, type PresetUI } from './preset.ts'
 import { equal, register, type Binding, type ComponentRegistry } from './registration.ts'
 import { scheduler, type Policy, type Scheduler } from './services.ts'
@@ -15,6 +26,7 @@ export type BlogStoreOptions = Policy & {
   markdown?: MarkdownRoutes
   ui?: PresetUI
   layouts?: boolean
+  bindingFallback?: BindingFallback
   initialState?: Record<string, Json>
   documentId?: string
 }
@@ -45,6 +57,7 @@ export type BlogStore = {
   getLocalValue(key: string): Json | undefined
   getState(key: string): Json | undefined
   setState(key: string, value: Json): boolean
+  alignProps(bind: string, name: string, props: Record<string, Json>): Record<string, Json>
   canDispatch(action: string | undefined, args: unknown): boolean
   dispatch(action: string, args: unknown): boolean
   getSnapshot(): BlogSnapshot
@@ -65,11 +78,14 @@ type MountedInstance = {
 type StoreInternal = {
   documentId: string
   services: Scheduler
+  bindingFallback: BindingFallback
   state: Record<string, Json>
   mounted: Map<string, MountedInstance>
   targets: Map<string, MountedInstance>
   notify(): void
   setState(key: string, value: Json): boolean
+  syncAligned(bind: string): boolean
+  snapValue(entry: MountedInstance, value: number): number | null
   dispatch(action: string, args: unknown): boolean
 }
 
@@ -117,6 +133,27 @@ function seedBoundState(internal: StoreInternal, entry: MountedInstance, notifyA
   }
 }
 
+function commitModelValue(internal: StoreInternal, entry: MountedInstance, value: Json): boolean {
+  if (entry.spec.bind) return internal.setState(entry.spec.bind, value)
+  entry.localValue = copyJson(value)
+  internal.notify()
+  return true
+}
+
+function trySnapBlogValue(
+  internal: StoreInternal,
+  entry: MountedInstance,
+  shape: NonNullable<Binding['contract']['events']>[string],
+  payload: Json
+): boolean {
+  const { contract } = entry.binding
+  if (internal.bindingFallback !== 'snap' || typeof payload !== 'number') return false
+  if (!withinOwnNumericBounds(contract, entry.spec.props, payload)) return false
+  const snapped = internal.snapValue(entry, payload)
+  if (snapped === null || !matches(shape, snapped) || !acceptsModelValue(contract, entry.spec.props, snapped)) return false
+  return commitModelValue(internal, entry, snapped)
+}
+
 function emitEvent(
   internal: StoreInternal,
   entry: MountedInstance,
@@ -131,11 +168,8 @@ function emitEvent(
   if (!isJson(payload) || !matches(shape, payload)) return false
   if (event === 'press' && entry.spec.action) return internal.dispatch(entry.spec.action, entry.spec.args)
   if (contract.model?.event !== event) return true
-  if (!acceptsModelValue(contract, entry.spec.props, payload)) return false
-  if (entry.spec.bind) return internal.setState(entry.spec.bind, payload)
-  entry.localValue = copyJson(payload)
-  internal.notify()
-  return true
+  if (acceptsModelValue(contract, entry.spec.props, payload) && commitModelValue(internal, entry, payload)) return true
+  return trySnapBlogValue(internal, entry, shape, payload)
 }
 
 function mountInstance(internal: StoreInternal, bound: Binding, spec: BlogInstanceSpec): InstanceContext {
@@ -173,16 +207,18 @@ function mountInstance(internal: StoreInternal, bound: Binding, spec: BlogInstan
       if (!active) return
       active = false
       const entry = internal.mounted.get(spec.key)
+      const prevBind = entry?.ctx === ctx ? entry.spec.bind : undefined
       if (entry?.ctx === ctx) {
         internal.mounted.delete(spec.key)
         if (entry.spec.id && internal.targets.get(entry.spec.id) === entry) internal.targets.delete(entry.spec.id)
       }
+      const alignedChanged = prevBind ? internal.syncAligned(prevBind) : false
       const hadHandlers = handlers.size > 0
       handlers.clear()
       scope.close()
       for (const fn of [...cleanup].reverse()) safeRun(fn)
       cleanup.clear()
-      if (hadHandlers) internal.notify()
+      if (hadHandlers || alignedChanged) internal.notify()
     },
     onDispose(fn) {
       if (!active) safeRun(fn)
@@ -202,6 +238,7 @@ function mountInstance(internal: StoreInternal, bound: Binding, spec: BlogInstan
   internal.mounted.set(spec.key, entry)
   if (spec.id && !internal.targets.has(spec.id)) internal.targets.set(spec.id, entry)
   seedBoundState(internal, entry, false)
+  if (spec.bind && internal.syncAligned(spec.bind)) internal.notify()
   return ctx
 }
 
@@ -209,6 +246,7 @@ function updateInstance(internal: StoreInternal, key: string, next: Omit<BlogIns
   const entry = internal.mounted.get(key)
   if (!entry) return
   const prevId = entry.spec.id
+  const prevBind = entry.spec.bind
   if (prevId !== next.id) {
     if (prevId && internal.targets.get(prevId) === entry) internal.targets.delete(prevId)
     if (next.id && !internal.targets.has(next.id)) internal.targets.set(next.id, entry)
@@ -219,11 +257,14 @@ function updateInstance(internal: StoreInternal, key: string, next: Omit<BlogIns
     entry.localValue = undefined
   }
   entry.spec = { ...entry.spec, ...next, props: { ...next.props } }
+  const alignedA = prevBind ? internal.syncAligned(prevBind) : false
+  const alignedB = next.bind && next.bind !== prevBind ? internal.syncAligned(next.bind) : false
+  if (alignedA || alignedB) internal.notify()
   seedBoundState(internal, entry, true)
 }
 
 export function createBlogStore(options: BlogStoreOptions = {}): BlogStore {
-  const { presets, components, markdown, ui, layouts, initialState, documentId = 'blog', services: hostServices, ...policy } = options
+  const { presets, components, markdown, ui, layouts, bindingFallback = 'snap', initialState, documentId = 'blog', services: hostServices, ...policy } = options
   const resolved = resolvePresets(presets, { components, markdown, ui, services: hostServices, layouts })
   const services = scheduler({ ...policy, ...(resolved.services !== undefined ? { services: resolved.services } : {}) })
   const table = register(resolved.components, undefined, resolved.layouts)
@@ -232,9 +273,49 @@ export function createBlogStore(options: BlogStoreOptions = {}): BlogStore {
   const state = initBlogState(initialState)
   const mounted = new Map<string, MountedInstance>()
   const targets = new Map<string, MountedInstance>()
+  const alignedDomains = new Map<string, AlignedNumericDomain>()
   const listeners = new Set<() => void>()
   let version = 0
   let snapshot: BlogSnapshot = Object.freeze({ version, state: Object.freeze({ ...state }) })
+
+  function computeAlignedDomain(bind: string): AlignedNumericDomain | null {
+    const specs: NumericConstraintSpec[] = []
+    for (const inst of mounted.values()) {
+      if (inst.spec.bind !== bind) continue
+      const spec = extractNumericSpec(inst.binding.contract, inst.spec.props)
+      if (!spec) return null
+      specs.push(spec)
+    }
+    return specs.length >= 2 ? intersectNumericSpecs(specs) : null
+  }
+
+  function syncAligned(bind: string): boolean {
+    if (bindingFallback !== 'snap') return false
+    const prev = alignedDomains.get(bind) ?? null
+    const next = computeAlignedDomain(bind)
+    if (equalAlignedDomain(prev, next)) return false
+    if (next) alignedDomains.set(bind, next)
+    else alignedDomains.delete(bind)
+    return true
+  }
+
+  function snapValue(entry: MountedInstance, value: number): number | null {
+    const specs: NumericConstraintSpec[] = []
+    if (entry.spec.bind) {
+      for (const inst of mounted.values()) {
+        if (inst.spec.bind !== entry.spec.bind) continue
+        const spec = extractNumericSpec(inst.binding.contract, inst.spec.props)
+        if (!spec) return null
+        specs.push(spec)
+      }
+    } else {
+      const spec = extractNumericSpec(entry.binding.contract, entry.spec.props)
+      if (!spec) return null
+      specs.push(spec)
+    }
+    const domain = intersectNumericSpecs(specs)
+    return domain ? snapToNumericDomain(domain, value) : null
+  }
 
   function notify() {
     version++
@@ -264,7 +345,7 @@ export function createBlogStore(options: BlogStoreOptions = {}): BlogStore {
     }
   }
 
-  const internal: StoreInternal = { documentId, services, state, mounted, targets, notify, setState, dispatch }
+  const internal: StoreInternal = { documentId, services, bindingFallback, state, mounted, targets, notify, setState, syncAligned, snapValue, dispatch }
   const binding = (name: string): Binding => {
     const entry = table.get(name)
     if (!entry) throw new RangeError(`Unknown component: ${name}`)
@@ -282,6 +363,14 @@ export function createBlogStore(options: BlogStoreOptions = {}): BlogStore {
     getLocalValue: key => mounted.get(key)?.localValue,
     getState: key => state[key],
     setState,
+    alignProps(bind, name, props) {
+      const next = { ...props }
+      if (bindingFallback !== 'snap') return next
+      const domain = alignedDomains.get(bind)
+      if (!domain) return next
+      applyAlignedProps(binding(name).contract, next, domain)
+      return next
+    },
     canDispatch: (action, args) => Boolean(checkActionRoute(targets, action, args)),
     dispatch,
     getSnapshot: () => snapshot,

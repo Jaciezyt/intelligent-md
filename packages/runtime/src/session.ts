@@ -5,7 +5,8 @@ import { exportSnapshot, type SessionExportOptions } from './export.ts'
 import type { MarkdownElement, ResolvedMarkdownRoute } from './markdown-routes.ts'
 import type { PresetUI } from './preset.ts'
 import { equal, freeze, type Binding } from './registration.ts'
-import { indexControls, type NodeInfo } from './nodes.ts'
+import { indexControls, type Control, type NodeInfo } from './nodes.ts'
+import { extractNumericSpec, intersectNumericSpecs, snapToNumericDomain, type BindingFallback, type NumericConstraintSpec } from './numeric-binding.ts'
 import { createInstanceContext, type Handler, type InstanceContext, type InstanceHost } from './instance.ts'
 import { collectStale, diffDiagnostics, projectNodes, reconcileControls } from './reconcile.ts'
 
@@ -20,6 +21,7 @@ export type OpenOptions = {
   recoverDisplayProps?: boolean
   images?: ImagePolicy
   dialects?: DialectsConfig
+  bindingFallback?: BindingFallback
 }
 export type Snapshot = Readonly<{
   revision: number
@@ -244,6 +246,7 @@ function createSessionApi(rt: SessionRuntime): Session {
     setState(key, value) {
       if (!host.writable(key, value) || equal(host.state[key], value)) return
       host.state[key] = copy(value)
+      host.clearBindInvalidEvents(key)
       commitSession(rt)
     },
     dispose() {
@@ -284,12 +287,39 @@ export function openSession(env: SessionEnv) {
     live: new Map(),
     generations: new Map(),
     handlers: new Map<InstanceContext, Map<string, Handler>>(),
+    bindingFallback: env.options.bindingFallback ?? 'snap',
     writable(key, value) {
       if (rt.phase === 'disposed' || !isKey(key) || !isJson(value)) return false
       for (const c of host.controls.values()) {
         if (c.node.bind === key && rt.snapshot.nodes[c.path]?.available && !c.accepts(value)) return false
       }
       return true
+    },
+    snapBoundValue(control: Control, value: number) {
+      const specs: NumericConstraintSpec[] = []
+      if (control.node.bind) {
+        for (const c of host.controls.values()) {
+          if (c.node.bind !== control.node.bind || !rt.snapshot.nodes[c.path]?.available) continue
+          const spec = extractNumericSpec(env.binding(c.node.name).contract, c.props)
+          if (!spec) return null
+          specs.push(spec)
+        }
+      } else {
+        const spec = extractNumericSpec(env.binding(control.node.name).contract, control.props)
+        if (!spec) return null
+        specs.push(spec)
+      }
+      const domain = intersectNumericSpecs(specs)
+      return domain ? snapToNumericDomain(domain, value) : null
+    },
+    clearBindInvalidEvents(bind: string) {
+      let cleared = false
+      for (const c of host.controls.values()) {
+        if (c.node.bind !== bind) continue
+        const event = env.binding(c.node.name).contract.model?.event
+        if (event && host.reports.delete(JSON.stringify([c.key, 'INVALID_EVENT', event]))) cleared = true
+      }
+      return cleared
     },
     copy,
     safe,

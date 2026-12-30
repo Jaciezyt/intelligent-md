@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { DiagnosticEvent } from '@intelligent-md/core'
-import { createIntelligentMD, type Registration, type Runtime, type Session } from '../packages/runtime/src/index.ts'
+import { createBlogStore, createIntelligentMD, type Registration, type Runtime, type Session } from '../packages/runtime/src/index.ts'
 
 const read = (name: string) => readFileSync(new URL('../docs/examples/' + name, import.meta.url), 'utf8')
 const map: Registration = {
@@ -142,7 +142,7 @@ test('same external ID, generation, unmount and disposal are independent', () =>
 })
 
 test('host priority, conflicting readers, step and bounds on all active writers', () => {
-  const runtime = createIntelligentMD({ components })
+  const runtime = createIntelligentMD({ components, bindingFallback: 'strict' })
   const s = open(runtime, [
     '<Slider bind="zoom" label="比例" value={2} max={18} />',
     '<Slider bind="zoom" max={10} />', '<Slider bind="zoom" step={2} />'
@@ -277,7 +277,7 @@ test('re-entrant dispose delivers final snapshot, action emit clears INVALID_EVE
     contract: { content: 'none', props: {} },
     actions: { ping: { type: 'object', fields: {} } }
   } as const
-  const runtime = createIntelligentMD({ components: { Volume, Slider: CustomSlider, Panel, Button: 'button' } })
+  const runtime = createIntelligentMD({ components: { Volume, Slider: CustomSlider, Panel, Button: 'button' }, bindingFallback: 'strict' })
   const s = runtime.open({ format: 'mdx', documentId: 'edge' })
   s.append('<Volume bind="vol" />\n\n<Slider bind="plain" />\n\n<Panel id="p" />\n\n<Button action="p.ping">\n点我\n</Button>')
   s.finish()
@@ -304,4 +304,120 @@ test('re-entrant dispose delivers final snapshot, action emit clears INVALID_EVE
   })
   s.setState('vol', 6)
   assert.deepEqual(phases, ['finished', 'disposed'])
+})
+
+test('bindingFallback snap aligns shared numeric constraints and snaps off-grid/peer-clamped writes cleanly', () => {
+  const runtime = createIntelligentMD({ components })
+  const s = open(runtime, [
+    '<Slider bind="progress" label="进度" value={80} />',
+    '<Slider bind="progress" label="微调" min={0} max={100} step={5} />'
+  ].join('\n\n'))
+  assert.equal(node(s, 0).props.step, 5)
+  assert.equal(node(s, 1).props.step, 5)
+  const first = connect(s, 0)
+  const second = connect(s, 1)
+  assert.equal(first.emit('change', 52), true)
+  assert.equal(s.getSnapshot().state.progress, 50)
+  assert.equal(second.emit('change', 53), true)
+  assert.equal(s.getSnapshot().state.progress, 55)
+  assert.deepEqual(s.getSnapshot().diagnostics, [])
+  assert.equal(first.emit('change', 101), false)
+  assert.equal(first.emit('change', NaN), false)
+  assert.equal(s.getSnapshot().diagnostics[0]?.code, 'INVALID_EVENT')
+  assert.equal(second.emit('change', 60), true)
+  assert.deepEqual(s.getSnapshot().diagnostics, [])
+  assert.equal(s.getSnapshot().state.progress, 60)
+  s.dispose()
+
+  // Shifted min + step intersection: even numbers [0..100] ∩ [5..99] => min=6, max=98, step=2
+  const shifted = open(runtime, [
+    '<Slider bind="v" min={0} max={100} step={2} value={10} />',
+    '<Slider bind="v" min={5} max={99} step={1} />'
+  ].join('\n\n'))
+  assert.equal(node(shifted, 0).props.min, 6)
+  assert.equal(node(shifted, 0).props.max, 98)
+  assert.equal(node(shifted, 0).props.step, 2)
+  assert.equal(node(shifted, 1).props.min, 6)
+  assert.equal(node(shifted, 1).props.max, 98)
+  assert.equal(node(shifted, 1).props.step, 2)
+  const shiftedCtx = connect(shifted, 0)
+  assert.equal(shiftedCtx.emit('change', 2), true)
+  assert.equal(shifted.getSnapshot().state.v, 6)
+  assert.equal(shiftedCtx.emit('change', 99), true)
+  assert.equal(shifted.getSnapshot().state.v, 98)
+  shifted.dispose()
+
+  // Decimal step intersection: step=0.1 ∩ step=0.25 => step=0.5
+  const dec = open(runtime, [
+    '<Slider bind="d" min={0} max={1} step={0.1} value={0.5} />',
+    '<Slider bind="d" min={0} max={1} step={0.25} />'
+  ].join('\n\n'))
+  assert.equal(node(dec, 0).props.step, 0.5)
+  assert.equal(connect(dec, 0).emit('change', 0.3), true)
+  assert.equal(dec.getSnapshot().state.d, 0.5)
+  dec.dispose()
+
+  // Single-point intersection [0..10] ∩ [10..20] = {10}: never projects invalid min === max
+  const single = open(runtime, [
+    '<Slider bind="p" min={0} max={10} value={10} />',
+    '<Slider bind="p" min={10} max={20} />'
+  ].join('\n\n'))
+  assert.equal(node(single, 0).props.min, 0)
+  assert.equal(node(single, 0).props.max, 10)
+  assert.equal(connect(single, 0).emit('change', 4), true)
+  assert.equal(single.getSnapshot().state.p, 10)
+  single.dispose()
+
+  // Unbound control off-step write snaps cleanly
+  const unbound = open(runtime, '<Slider min={0} max={100} step={5} value={50} />')
+  assert.equal(connect(unbound, 0).emit('change', 52), true)
+  assert.equal(node(unbound, 0).props.value, 50)
+  assert.deepEqual(unbound.getSnapshot().diagnostics, [])
+  unbound.dispose()
+})
+
+test('bindingFallback keep suppresses peer/step errors while preserving strict override and blog alignment', () => {
+  const runtime = createIntelligentMD({ components, bindingFallback: 'keep' })
+  const s = open(runtime, [
+    '<Slider bind="progress" value={50} />',
+    '<Slider bind="progress" min={0} max={100} step={5} />'
+  ].join('\n\n'))
+  assert.equal(node(s, 0).props.step, 1)
+  const ctx = connect(s, 0)
+  assert.equal(ctx.emit('change', 51), false)
+  assert.equal(s.getSnapshot().state.progress, 50)
+  assert.deepEqual(s.getSnapshot().diagnostics, [])
+  assert.equal(ctx.emit('change', 101), false)
+  assert.equal(s.getSnapshot().diagnostics[0]?.code, 'INVALID_EVENT')
+  s.dispose()
+
+  // Per-session override over runtime default
+  const strictSession = runtime.open({ documentId: 'strict-override', format: 'mdx', bindingFallback: 'strict' })
+  strictSession.append('<Slider bind="p" value={50} />\n\n<Slider bind="p" min={0} max={100} step={5} />')
+  strictSession.finish()
+  assert.equal(connect(strictSession, 0).emit('change', 51), false)
+  assert.equal(strictSession.getSnapshot().diagnostics[0]?.code, 'INVALID_EVENT')
+  strictSession.dispose()
+
+  // BlogStore shares identical default snap + prop alignment and strict opt-out
+  const store = createBlogStore({ components })
+  let notifications = 0
+  store.subscribe(() => notifications++)
+  const c1 = store.mount({ key: 's1', name: 'Slider', bind: 'b', props: { value: 80, min: 0, max: 100, step: 1 } })
+  const c2 = store.mount({ key: 's2', name: 'Slider', bind: 'b', props: { value: 80, min: 0, max: 100, step: 5 } })
+  assert.ok(notifications >= 1)
+  assert.equal(store.alignProps('b', 'Slider', { value: 80, min: 0, max: 100, step: 1 }).step, 5)
+  assert.equal(c1.emit('change', 53), true)
+  assert.equal(store.getState('b'), 55)
+  c2.dispose()
+  assert.equal(store.alignProps('b', 'Slider', { value: 55, min: 0, max: 100, step: 1 }).step, 1)
+  store.dispose()
+
+  const strictStore = createBlogStore({ components, bindingFallback: 'strict' })
+  const sc1 = strictStore.mount({ key: 's1', name: 'Slider', bind: 'b', props: { value: 80, min: 0, max: 100, step: 1 } })
+  strictStore.mount({ key: 's2', name: 'Slider', bind: 'b', props: { value: 80, min: 0, max: 100, step: 5 } })
+  assert.equal(strictStore.alignProps('b', 'Slider', { value: 80, min: 0, max: 100, step: 1 }).step, 1)
+  assert.equal(sc1.emit('change', 53), false)
+  assert.equal(strictStore.getState('b'), 80)
+  strictStore.dispose()
 })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test, { after, type TestContext } from 'node:test'
 import { JSDOM } from 'jsdom'
-import { createIntelligentMD, type Services } from '@intelligent-md/runtime'
+import { createIntelligentMD, type BindingFallback, type Services } from '@intelligent-md/runtime'
 import type { MapAdapter, MapFactory } from '@intelligent-md/map'
 import { mapContract, mapFallback, type MapDrawing } from '@intelligent-md/map/contract'
 import type { RendererMessages } from '@intelligent-md/vue'
@@ -54,13 +54,13 @@ function adapter() {
   }
 }
 
-function mount(t: TestContext, create: MapFactory | null, services: Services = {}, extra = '', attrs = 'place="杭州"') {
+function mount(t: TestContext, create: MapFactory | null, services: Services = {}, extra = '', attrs = 'place="杭州"', bindingFallback?: BindingFallback) {
   let authorized = true
   const runtime = createIntelligentMD({ components: {
     Map: { ...mapContract, fallback: mapFallback, component: create && createMapView(create) },
     Slider: 'input',
     Button: { component: 'button', events: { press: 'click' } }
-  }, services, authorize: () => authorized })
+  }, services, authorize: () => authorized, bindingFallback })
   const session = runtime.open({ documentId: 'map', format: 'mdx', initialState: { zoom: 8 } })
   session.append('<Map id="map" bind="zoom" ' + attrs + ' />\n\n' + extra)
   session.finish()
@@ -134,17 +134,28 @@ test('retry after load failure aborts on disposal and destroys a late SDK instan
   assert.equal(instance.listeners, 0)
 })
 
-test('invalid zoom snaps back, fitBounds reads the final value even without a zoom event', async t => {
+test('invalid zoom snaps back, peer max clamps in snap mode, fitBounds reads the final value', async t => {
   const instance = adapter()
   const bounds = (lat: number) => '<Button action="map.fitBounds" args={{"southWest":{"lat":' + lat +
     ',"lng":120},"northEast":{"lat":31,"lng":121}}}>\n范围\n</Button>'
   const { session, root } = mount(t, () => instance, {}, ['<Slider bind="zoom" max={12} />', bounds(32), bounds(30)].join('\n\n'))
   await tick()
-  for (const zoom of [NaN, 13, 3.5]) {
+  for (const zoom of [NaN, 21, 3.5]) {
     instance.setZoom(zoom)
     assert.equal(instance.zoom, 8)
     assert.equal(session.getSnapshot().state.zoom, 8)
   }
+  // Exceeding peer Slider max={12} clamps cleanly to 12 in default snap mode (and resyncs if already at 12)
+  instance.setZoom(13)
+  await nextTick()
+  assert.equal(session.getSnapshot().state.zoom, 12)
+  assert.equal(instance.zoom, 12)
+  assert.equal(session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_EVENT'), false)
+  instance.setZoom(14)
+  await nextTick()
+  assert.equal(session.getSnapshot().state.zoom, 12)
+  assert.equal(instance.zoom, 12)
+
   const buttons = root.querySelectorAll('button')
   buttons[0].click()
   assert.equal(instance.bounds, 0)
@@ -160,6 +171,16 @@ test('invalid zoom snaps back, fitBounds reads the final value even without a zo
   assert.equal(instance.destroyed, 1)
   assert.equal(instance.listeners, 0)
   assert.ok(root.textContent?.includes('重试地图'))
+})
+
+test('strict bindingFallback rejects peer-exceeding map zoom and snaps back', async t => {
+  const strictInst = adapter()
+  const strictMounted = mount(t, () => strictInst, {}, '<Slider bind="zoom" max={12} />', 'place="杭州"', 'strict')
+  await tick()
+  strictInst.setZoom(13)
+  assert.equal(strictInst.zoom, 8)
+  assert.equal(strictMounted.session.getSnapshot().state.zoom, 8)
+  assert.ok(strictMounted.session.getSnapshot().diagnostics.some(d => d.code === 'INVALID_EVENT'))
 })
 
 test('shorthand results, revocation and recovery do not move the map until an explicit retry', async t => {

@@ -2,6 +2,7 @@ import type { Diagnostic, DiagnosticEvent } from '@intelligent-md/core'
 import { equal, type Binding } from './registration.ts'
 import { project, type Control, type NodeInfo } from './nodes.ts'
 import { routeAction, type InstanceContext, type InstanceHost } from './instance.ts'
+import { applyAlignedProps, extractNumericSpec, intersectNumericSpecs, type NumericConstraintSpec } from './numeric-binding.ts'
 
 function applyPropPermissions(host: InstanceHost, control: Control, view: Binding, info: NodeInfo, issues: Map<string, Diagnostic>) {
   if (!info.available) return
@@ -22,6 +23,28 @@ function applyPropPermissions(host: InstanceHost, control: Control, view: Bindin
   }
 }
 
+function alignBoundNumericControls(host: InstanceHost, nodes: Record<string, NodeInfo>) {
+  if (host.bindingFallback !== 'snap') return
+  const groups = new Map<string, Array<{ view: Binding; info: NodeInfo; spec: NumericConstraintSpec | null }>>()
+  for (const control of host.controls.values()) {
+    const bind = control.node.bind
+    if (!bind) continue
+    const info = nodes[control.path]
+    if (!info?.available) continue
+    const view = host.binding(control.node.name)
+    const spec = extractNumericSpec(view.contract, control.props)
+    const list = groups.get(bind)
+    if (list) list.push({ view, info, spec })
+    else groups.set(bind, [{ view, info, spec }])
+  }
+  for (const entries of groups.values()) {
+    if (entries.length < 2 || entries.some(e => !e.spec)) continue
+    const domain = intersectNumericSpecs(entries.map(e => e.spec!))
+    if (!domain) continue
+    for (const { view, info } of entries) applyAlignedProps(view.contract, info.props, domain)
+  }
+}
+
 export function projectNodes(host: InstanceHost, issues: Map<string, Diagnostic>) {
   const nodes: Record<string, NodeInfo> = {}
   const prior = new Map(Object.values(host.getNodes()).map(info => [info.key, info]))
@@ -30,6 +53,7 @@ export function projectNodes(host: InstanceHost, issues: Map<string, Diagnostic>
     const info = nodes[control.path] = project(control, view, host.state, issues)
     applyPropPermissions(host, control, view, info, issues)
   }
+  alignBoundNumericControls(host, nodes)
   // A button may precede its target. Route against this entire projection.
   for (const control of host.controls.values()) {
     const info = nodes[control.path]

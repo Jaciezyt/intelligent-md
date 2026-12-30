@@ -44,6 +44,7 @@ import {
   type ResolvedPresetOptions
 } from './preset.ts'
 import { register, type Binding, type ComponentRegistry } from './registration.ts'
+import type { BindingFallback } from './numeric-binding.ts'
 import { openSession, type OpenOptions, type Session } from './session.ts'
 
 export { definePreset, resolvePresets, scopePreset }
@@ -68,6 +69,7 @@ export type {
 }
 
 export type { Binding, ComponentRegistry, Fallback, Registration } from './registration.ts'
+export type { BindingFallback } from './numeric-binding.ts'
 export type { InstanceContext, NodeInfo, OpenOptions, PendingPlaceholder, Session, Snapshot } from './session.ts'
 export type { ExportDocumentOptions, SessionExportOptions } from './export.ts'
 
@@ -82,7 +84,7 @@ export type Runtime = {
   replaceComponents(next: ComponentRegistry): void
 }
 
-export function createIntelligentMD({ presets, components, markdown, ui, layouts, images, dialects, onDiagnostic, services: hostServices, ...policy }: Policy & {
+export function createIntelligentMD({ presets, components, markdown, ui, layouts, images, dialects, bindingFallback, onDiagnostic, services: hostServices, ...policy }: Policy & {
   presets?: readonly PresetInput[]
   components?: ComponentRegistry
   markdown?: MarkdownRoutes
@@ -90,6 +92,7 @@ export function createIntelligentMD({ presets, components, markdown, ui, layouts
   layouts?: boolean
   images?: ImagePolicy
   dialects?: DialectsConfig
+  bindingFallback?: BindingFallback
   onDiagnostic?: (event: DiagnosticEvent) => void
 } = {}): Runtime {
   const resolved = resolvePresets(presets, { components, markdown, ui, services: hostServices, layouts, dialects })
@@ -121,7 +124,8 @@ export function createIntelligentMD({ presets, components, markdown, ui, layouts
       const sessionOptions: OpenOptions = {
         ...options,
         ...(options.images === undefined && images !== undefined ? { images } : {}),
-        ...(mergedDialects !== undefined ? { dialects: mergedDialects } : {})
+        ...(mergedDialects !== undefined ? { dialects: mergedDialects } : {}),
+        ...(options.bindingFallback === undefined && bindingFallback !== undefined ? { bindingFallback } : {})
       }
       const { session, refresh } = openSession({
         options: sessionOptions,

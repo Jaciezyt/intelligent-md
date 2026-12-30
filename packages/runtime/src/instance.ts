@@ -1,5 +1,6 @@
 import { isJson, matches, type Diagnostic, type Json } from '@intelligent-md/core'
 import type { Control, NodeInfo } from './nodes.ts'
+import { withinOwnNumericBounds, type BindingFallback } from './numeric-binding.ts'
 import type { Binding } from './registration.ts'
 import type { Scheduler, ServiceCode } from './services.ts'
 
@@ -29,7 +30,10 @@ export type InstanceHost = {
   live: Map<string, InstanceContext>
   generations: Map<string, number>
   handlers: Map<InstanceContext, Map<string, Handler>>
+  bindingFallback: BindingFallback
   writable(key: string, value: Json): boolean
+  snapBoundValue(control: Control, value: number): number | null
+  clearBindInvalidEvents(bind: string): boolean
   copy(value: Json): Json
   safe(fn: () => void): void
   commit(): void
@@ -60,12 +64,36 @@ function normalizeEventPayload(contract: Binding['contract'], event: string, pay
   return payload
 }
 
-function validateEventPayload(host: InstanceHost, control: Control, event: string, payload: unknown): boolean {
-  const { events, model } = host.binding(control.node.name).contract
-  if (!isJson(payload) || !matches(events![event], payload)) return false
-  if (model?.event !== event) return true
-  if (!control.accepts(payload)) return false
-  return !control.node.bind || host.writable(control.node.bind, payload)
+type EventResolution =
+  | { kind: 'commit'; value: Json }
+  | { kind: 'keep' }
+  | { kind: 'reject' }
+
+function acceptsTarget(host: InstanceHost, control: Control, value: Json): boolean {
+  return control.accepts(value) && (!control.node.bind || host.writable(control.node.bind, value))
+}
+
+function tryNumericFallback(
+  host: InstanceHost,
+  control: Control,
+  contract: Binding['contract'],
+  event: string,
+  payload: Json
+): EventResolution {
+  if (host.bindingFallback === 'strict' || typeof payload !== 'number') return { kind: 'reject' }
+  if (!withinOwnNumericBounds(contract, control.props, payload)) return { kind: 'reject' }
+  if (host.bindingFallback === 'keep') return { kind: 'keep' }
+  const snapped = host.snapBoundValue(control, payload)
+  if (snapped === null || !matches(contract.events![event], snapped)) return { kind: 'reject' }
+  return acceptsTarget(host, control, snapped) ? { kind: 'commit', value: snapped } : { kind: 'reject' }
+}
+
+function resolveEventPayload(host: InstanceHost, control: Control, event: string, payload: unknown): EventResolution {
+  const contract = host.binding(control.node.name).contract
+  if (!isJson(payload) || !matches(contract.events![event], payload)) return { kind: 'reject' }
+  if (contract.model?.event !== event) return { kind: 'commit', value: payload }
+  if (acceptsTarget(host, control, payload)) return { kind: 'commit', value: payload }
+  return tryNumericFallback(host, control, contract, event, payload)
 }
 
 function createReporters(host: InstanceHost, key: string, control: Control | undefined, current: () => boolean) {
@@ -126,32 +154,43 @@ function createEmitter(
       return false
     }
   }
+  function reportInvalidEvent(nodeControl: Control, id: string, event: string) {
+    if (host.reports.has(id)) return
+    host.reports.set(id, {
+      code: 'INVALID_EVENT',
+      nodeKey: key,
+      range: nodeControl.range,
+      stage: 'state',
+      severity: 'error',
+      recovery: 'keep',
+      message: `Event ${event} value does not match contract or binding constraints`
+    })
+    host.commit()
+  }
   return function emit(event: string, rawPayload: unknown): boolean {
     if (!control || !current() || host.getNodes()[control.path]?.disabled) return false
     const contract = host.binding(control.node.name).contract
     if (!contract.events || !Object.hasOwn(contract.events, event)) return false
     const payload = normalizeEventPayload(contract, event, rawPayload)
     const id = JSON.stringify([key, 'INVALID_EVENT', event])
-    if (!validateEventPayload(host, control, event, payload)) {
-      if (!host.reports.has(id)) {
-        host.reports.set(id, {
-          code: 'INVALID_EVENT',
-          nodeKey: key,
-          range: control.range,
-          stage: 'state',
-          severity: 'error',
-          recovery: 'keep',
-          message: `Event ${event} value does not match contract or binding constraints`
-        })
-        host.commit()
-      }
+    const outcome = resolveEventPayload(host, control, event, payload)
+    if (outcome.kind === 'reject') {
+      reportInvalidEvent(control, id, event)
+      return false
+    }
+    if (outcome.kind === 'keep') {
+      if (host.reports.delete(id)) host.commit()
       return false
     }
     const resolved = host.reports.delete(id)
     if (event === 'press' && control.node.action) return dispatchAction(control, event, resolved)
     if (contract.model?.event === event) {
-      if (control.node.bind) host.state[control.node.bind] = host.copy(payload as Json)
-      else control.props[contract.model.prop] = host.copy(payload as Json)
+      if (control.node.bind) {
+        host.state[control.node.bind] = host.copy(outcome.value)
+        host.clearBindInvalidEvents(control.node.bind)
+      } else {
+        control.props[contract.model.prop] = host.copy(outcome.value)
+      }
     } else if (!resolved) return true
     host.commit()
     return true
