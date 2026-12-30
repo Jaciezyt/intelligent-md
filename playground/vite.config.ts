@@ -22,6 +22,15 @@ export default defineConfig(({ mode }) => ({
     }
   },
   plugins: [tailwindcss(), {
+    name: 'og-site-url',
+    transformIndexHtml(html) {
+      const origin = (process.env.SITE_URL || process.env.VITE_SITE_URL || '').trim().replace(/\/+$/, '')
+      if (!origin) return html
+      return html
+        .replaceAll('content="/og-image.png"', `content="${origin}/og-image.png"`)
+        .replace('<meta property="og:type" content="website">', `<meta property="og:type" content="website">\n    <meta property="og:url" content="${origin}/">`)
+    }
+  }, {
     name: 'local-chat-completions',
     apply: 'serve',
     async configureServer(server) {

@@ -76,6 +76,8 @@ test('official landing site defaults to English on en-US browsers with live prev
   assert.equal(await topNav.getByRole('link', { name: 'Playground' }).getAttribute('href'), '?astra')
   assert.equal(await page.locator('header').getByRole('link', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/Jaciezyt/intelligent-md')
   assert.equal(await page.locator('footer').getByRole('link', { name: 'GitHub', exact: true }).getAttribute('href'), 'https://github.com/Jaciezyt/intelligent-md')
+  assert.equal(await page.locator('footer').getByRole('link', { name: 'Jaciezyt/intelligent-md' }).count(), 0)
+  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), '/og-image.png')
 
   // Quickstart tabs (official AstraFoundry CodeBlock with Shiki syntax highlighting)
   await page.locator('#quickstart .imd-astra-code-block span[style*="--agent-code-light"]').first().waitFor()

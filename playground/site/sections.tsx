@@ -25,7 +25,7 @@ import { ShieldCheck } from '@astrafoundry/icons/shield-check'
 import { Zap } from '@astrafoundry/icons/zap'
 import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
 import type { Locale } from '../shared/i18n.ts'
-import { BrandLogo, GitHubIcon } from '../shared/logo.tsx'
+import { BrandLogo } from '../shared/logo.tsx'
 import { demoHref, docsHref, githubHref, homeHref } from '../shared/playground.ts'
 import { getSiteContent } from './content.ts'
 
@@ -223,15 +223,6 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         ]
       }
     ]}
-    legal={<a
-      href={githubHref}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
-    >
-      <GitHubIcon size={15} />
-      <span>Jaciezyt/intelligent-md</span>
-    </a>}
     watermark={<span className="text-[clamp(2.75rem,11vw,10.5rem)] tracking-tight">intelligent-md</span>}
   />
 }
