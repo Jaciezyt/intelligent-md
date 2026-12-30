@@ -1,7 +1,7 @@
 import { Button } from '@astrafoundry/design/ui'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { zhAstraLabels, zhCodeLabels } from '../shared/preset-labels.ts'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import { zhAstraLabels, zhCodeLabels, zhPlotLabels } from '../shared/preset-labels.ts'
 import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
 import type { Locale } from '../shared/i18n.ts'
 
@@ -30,7 +30,7 @@ export function createAstraRuntime(locale: Locale = 'zh') {
   return createIntelligentMD({
     presets: [
       presetAstra({ optional: true, ...(isZh ? { labels: zhAstraLabels, codeBlock: { labels: zhCodeLabels } } : {}) }),
-      presetAstraFunctionPlot(isZh ? { labels: zhAstraLabels } : {})
+      presetFunctionPlot(isZh ? { labels: zhPlotLabels } : {})
     ],
     components: { SetValueButton: demoButton }
   })

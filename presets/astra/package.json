@@ -9,7 +9,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./code-block": "./src/code-block.ts",
-    "./function-plot": "./src/function-plot.ts",
     "./style.css": "./src/style.css"
   },
   "dependencies": {
@@ -19,15 +18,9 @@
   },
   "peerDependencies": {
     "@astrafoundry/design": "^0.3.0",
-    "@intelligent-md/function-plot": "workspace:*",
     "@intelligent-md/react": "workspace:*",
     "motion": "^13.4.2",
     "react": "^19.0.0",
     "shiki": "^4.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@intelligent-md/function-plot": {
-      "optional": true
-    }
   }
 }

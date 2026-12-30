@@ -29,6 +29,7 @@ import {
   createAstraSlider,
   defaultAstraLabels,
   Separator,
+  Slider,
   Table,
   TableBody,
   TableHeader,
@@ -120,6 +121,30 @@ export function createAstraMarkdownRoutes(tableCard = true): MarkdownRoutes {
   }
 }
 
+function buildKitUI(labels: AstraLabels) {
+  function CompactNumberField(props: Partial<ComponentProps<typeof AstraNumberField>>) {
+    return createElement(AstraNumberField, {
+      ...props,
+      size: props.size ?? 'sm',
+      incrementLabel: props.incrementLabel ?? labels.increment,
+      decrementLabel: props.decrementLabel ?? labels.decrement
+    })
+  }
+  function CompactButton(props: ComponentProps<typeof Button>) {
+    return createElement(Button, {
+      ...props,
+      variant: props.variant ?? 'secondary',
+      size: props.size ?? 'sm'
+    })
+  }
+  return {
+    Text: 'strong',
+    Slider: { component: Slider, props: { label: 'aria-label' }, events: { change: 'valueChange' } },
+    NumberField: { component: CompactNumberField, props: { label: 'aria-label' }, events: { change: 'valueChange' } },
+    Button: { component: CompactButton, events: { press: 'onClick' } }
+  }
+}
+
 export const presetAstra = definePreset((options: AstraPresetOptions = {}): Preset<Record<string, ExplicitRegistration>> => {
   const labels: AstraLabels = { ...defaultAstraLabels, ...options.labels }
   const components = buildComponents(labels, options)
@@ -135,7 +160,7 @@ export const presetAstra = definePreset((options: AstraPresetOptions = {}): Pres
     components,
     ...(baseMarkdown ? { markdown: baseMarkdown } : {}),
     ...(options.dialects !== undefined ? { dialects: options.dialects } : {}),
-    ui: { Text: 'strong' },
+    ui: buildKitUI(labels),
     layouts: options.layouts ?? false
   }, options)
 })

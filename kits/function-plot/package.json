@@ -13,7 +13,8 @@
     "./react": "./src/react.ts"
   },
   "dependencies": {
-    "@intelligent-md/core": "workspace:*"
+    "@intelligent-md/core": "workspace:*",
+    "@intelligent-md/runtime": "workspace:*"
   },
   "peerDependencies": {
     "@intelligent-md/react": "workspace:*",

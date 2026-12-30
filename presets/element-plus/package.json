@@ -8,11 +8,9 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./charts": "./src/charts.ts",
     "./skeletons": "./src/skeletons.ts",
     "./table": "./src/table.ts",
-    "./style.css": "./src/style.css",
-    "./function-plot": "./src/function-plot.ts"
+    "./style.css": "./src/style.css"
   },
   "dependencies": {
     "@intelligent-md/core": "workspace:*",
@@ -20,22 +18,8 @@
     "@intelligent-md/runtime": "workspace:*"
   },
   "peerDependencies": {
-    "@intelligent-md/function-plot": "workspace:*",
     "@intelligent-md/vue": "workspace:*",
-    "echarts": "^6.0.0",
     "element-plus": "^2.10.0",
-    "vue": "^3.5.0",
-    "vue-echarts": "^8.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@intelligent-md/function-plot": {
-      "optional": true
-    },
-    "echarts": {
-      "optional": true
-    },
-    "vue-echarts": {
-      "optional": true
-    }
+    "vue": "^3.5.0"
   }
 }

@@ -5,13 +5,13 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createSSRApp, h as vh } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { IntelligentMarkdown as ReactMarkdown } from '@intelligent-md/react'
+import { IntelligentMarkdown as VueMarkdown } from '@intelligent-md/vue'
 import { createIntelligentMD, definePreset, type Preset } from '@intelligent-md/runtime'
+import { presetFunctionPlot as presetVueFunctionPlot } from '@intelligent-md/function-plot'
+import { presetFunctionPlot as presetReactFunctionPlot } from '@intelligent-md/function-plot/react'
 import { presetAstra } from '@intelligent-md/preset-astra'
 import { parseCodeMeta, presetAstraCodeBlock, resolveAstraCodeLanguage } from '@intelligent-md/preset-astra/code-block'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import { ElementProgressBarView, ElementSwitchView, presetElementPlus } from '@intelligent-md/preset-element-plus'
-import { createChartSkeleton, presetElementPlusCharts } from '@intelligent-md/preset-element-plus/charts'
-import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
 import { createMDCBlog } from '@intelligent-md/vue/blog'
 import { buildPromptMessages } from '../../playground/shared/prompt.ts'
 import { createTag } from '../../playground/tag.ts'
@@ -89,17 +89,19 @@ test('only registered adapters provide Markdown routes, respecting scope and hos
   codeSession.dispose()
 })
 
-test('FunctionPlot is opt-in with matching contracts and streaming behavior', () => {
+test('FunctionPlot kit preset works across React/Vue presets and errors when required host controls are missing', async () => {
   assert.equal(presetAstra({ optional: true }).components?.FunctionPlot, undefined)
   assert.equal(presetElementPlus({ optional: true }).components?.FunctionPlot, undefined)
-  const astra = presetAstraFunctionPlot({ prefix: 'Math' })
-  const element = presetElementPlusFunctionPlot({ prefix: 'Math' })
-  const a = astra.components!.MathFunctionPlot
-  const e = element.components!.MathFunctionPlot
+  assert.throws(() => presetReactFunctionPlot({ components: { Slider: { component: null } } }), /Slider/)
+  assert.throws(() => presetVueFunctionPlot({ components: { Slider: { component: null } } }), /Slider/)
+  const reactPlot = presetReactFunctionPlot({ prefix: 'Math' })
+  const vuePlot = presetVueFunctionPlot({ prefix: 'Math' })
+  const a = reactPlot.components!.MathFunctionPlot
+  const e = vuePlot.components!.MathFunctionPlot
   assert.ok(a.contract && e.contract)
   assert.deepEqual(a.contract, e.contract)
   assert.deepEqual(a.preview, e.preview)
-  for (const preset of [astra, element]) {
+  for (const preset of [reactPlot, vuePlot]) {
     const session = createIntelligentMD({ presets: [preset] }).open({ format: 'mdx', documentId: 'plot-stream' })
     session.append('<MathFunctionPlot xMin={-4} xMax={4} curves={[{"expression":"x^2')
     session.flush()
@@ -113,6 +115,52 @@ test('FunctionPlot is opt-in with matching contracts and streaming behavior', ()
     assert.deepEqual(done?.props.curves, [{ expression: 'x^2' }])
     session.dispose()
   }
+
+  // Missing required host controls (Slider/Button/Text) must fail loudly.
+  const plotDoc = '<FunctionPlot xMin={-2} xMax={2} curves={[{"expression":"a*x"}]} parameters={[{"name":"a","min":0,"max":2,"value":1}]} />'
+  const missingReact = createIntelligentMD({ presets: [presetReactFunctionPlot()] }).open({ format: 'mdx', documentId: 'no-slider-react' })
+  missingReact.append(plotDoc)
+  missingReact.finish()
+  assert.throws(() => renderToStaticMarkup(rh(ReactMarkdown, { session: missingReact })), /Missing view component: Slider/)
+  missingReact.dispose()
+
+  const missingButtonReact = createIntelligentMD({
+    presets: [presetReactFunctionPlot()],
+    components: { Slider: 'input' }
+  }).open({ format: 'mdx', documentId: 'no-button-react' })
+  missingButtonReact.append(plotDoc)
+  missingButtonReact.finish()
+  assert.throws(() => renderToStaticMarkup(rh(ReactMarkdown, { session: missingButtonReact })), /Missing view component: Button/)
+  missingButtonReact.dispose()
+
+  const missingVue = createIntelligentMD({ presets: [presetVueFunctionPlot()] }).open({ format: 'mdx', documentId: 'no-slider-vue' })
+  missingVue.append(plotDoc)
+  missingVue.finish()
+  const missingVueHtml = await renderToString(createSSRApp({ render: () => vh(VueMarkdown, { session: missingVue }) }))
+  assert.doesNotMatch(missingVueHtml, /imd-function/)
+  assert.deepEqual(missingVue.getSnapshot().diagnostics.map(d => d.code), ['RENDER_FAILED'])
+  missingVue.dispose()
+
+  // Excluding Slider/Button/NumberField from the public contract still works via preset.ui.
+  const scopedReact = createIntelligentMD({
+    presets: [presetAstra({ exclude: ['Slider', 'Button', 'NumberField'] }), presetReactFunctionPlot()]
+  }).open({ format: 'mdx', documentId: 'scoped-plot-react' })
+  scopedReact.append(plotDoc)
+  scopedReact.finish()
+  const reactHtml = renderToStaticMarkup(rh(ReactMarkdown, { session: scopedReact }))
+  assert.match(reactHtml, /if-param/)
+  assert.match(reactHtml, /Parameter a/)
+  scopedReact.dispose()
+
+  const scopedVue = createIntelligentMD({
+    presets: [presetElementPlus({ exclude: ['Slider', 'Button', 'NumberField'] }), presetVueFunctionPlot()]
+  }).open({ format: 'mdx', documentId: 'scoped-plot-vue' })
+  scopedVue.append(plotDoc)
+  scopedVue.finish()
+  const vueHtml = await renderToString(createSSRApp({ render: () => vh(VueMarkdown, { session: scopedVue }) }))
+  assert.match(vueHtml, /if-param/)
+  assert.match(vueHtml, /Parameter a/)
+  scopedVue.dispose()
 })
 
 for (const format of ['mdx', 'mdc'] as const) {
@@ -226,7 +274,6 @@ test('each optional group adds only its own components and true enables the full
   const defaults = Object.keys(presetElementPlus().components!)
   const extras = (components: object) => Object.keys(components).filter(name => !defaults.includes(name)).sort()
   const groups = {
-    grid: ['Col', 'Row'],
     image: [],
     rate: ['Rate'],
     statistic: ['Statistic'],
@@ -236,45 +283,15 @@ test('each optional group adds only its own components and true enables the full
   for (const feature of Object.keys(groups) as (keyof typeof groups)[]) {
     assert.deepEqual(extras(presetElementPlus({ optional: [feature] }).components!), groups[feature])
   }
-  assert.deepEqual(extras(presetElementPlus({ optional: true }).components!), Object.values(groups).flat().sort())
+  const full = presetElementPlus({ optional: true }).components!
+  assert.deepEqual(extras(full), Object.values(groups).flat().sort())
+  assert.equal(full.Row, undefined)
+  assert.equal(full.Col, undefined)
+  assert.equal(full.VChartBar, undefined)
   assert.deepEqual(Object.keys(presetAstra({ optional: true }).components!), Object.keys(presetAstra().components!))
 })
 
-test('bar charts are an independent preset that accepts bounded data, optional unit and clean skeletons', async () => {
-  const ui = presetElementPlus({ optional: true })
-  assert.equal(ui.components?.VChartBar, undefined)
-  const charts = presetElementPlusCharts({ prefix: 'Stats', loadingLabel: '图表加载中' })
-  const runtime = createIntelligentMD({ presets: [ui, charts] })
-  const chart = runtime.contracts.find(c => c.name === 'StatsVChartBar')!
-  assert.equal(chart.props.data.required, true)
-  assert.ok(chart.props.data.type === 'object')
-  const { unit, labels, series } = chart.props.data.fields
-  assert.equal(unit.required, undefined)
-  assert.ok(labels.type === 'array' && labels.maxLength === 48)
-  assert.ok(series.type === 'array' && series.maxLength === 8)
-  assert.equal(chart.props.option, undefined)
-  assert.equal(runtime.contracts.some(c => c.name === 'VChartMap'), false)
-
-  const session = runtime.open({ format: 'mdx', documentId: 'bars-stream' })
-  session.append('<StatsVChartBar data={{"labels":["A","B"],"series":[{"name":"S1"')
-  session.flush()
-  assert.deepEqual(session.getSnapshot().nodes, {})
-  session.append(',"values":[1,2]}]}} ')
-  session.flush()
-  const partial = Object.values(session.getSnapshot().nodes)[0]
-  assert.equal(partial?.streaming, true)
-  session.append('/>')
-  session.finish()
-  assert.deepEqual(session.getSnapshot().diagnostics, [])
-  assert.equal(Object.keys(session.getSnapshot().nodes).length, 1)
-  session.dispose()
-
-  const skelHtml = await renderToString(createSSRApp({
-    render: () => vh(createChartSkeleton('图表加载中'), { option: { xAxis: {} }, autoresize: true })
-  }))
-  assert.match(skelHtml, /aria-label="图表加载中"/)
-  assert.doesNotMatch(skelHtml, /autoresize|option=/)
-
+test('Element Plus wrappers forward disabled and aria-label cleanly', async () => {
   const switchHtml = await renderToString(createSSRApp({
     render: () => vh(ElementSwitchView, { disabled: true }, { default: () => '开启通知' })
   }))

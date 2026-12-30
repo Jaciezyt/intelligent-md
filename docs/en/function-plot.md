@@ -10,8 +10,8 @@
 
 | Import Path | Target Environment | Primary Exports |
 | --- | --- | --- |
-| `@intelligent-md/function-plot` | Vue 3 | `functionPlotView`, `Plot`, `functionPlotContract`, `expressionSyntax`, `parameterNames`, `compileExpression`, `samplePlot`, `ticks`, `formatNumber` |
-| `@intelligent-md/function-plot/react` | React 18/19 | `functionPlotView`, `Plot`, `functionPlotContract`, `expressionSyntax`, `parameterNames` |
+| `@intelligent-md/function-plot` | Vue 3 | `presetFunctionPlot`, `functionPlotView`, `Plot`, `functionPlotContract`, `functionPlotPreview`, `expressionSyntax`, `parameterNames`, `compileExpression`, `samplePlot`, `ticks`, `formatNumber` |
+| `@intelligent-md/function-plot/react` | React 18/19 | `presetFunctionPlot`, `functionPlotView`, `Plot`, `functionPlotContract`, `functionPlotPreview`, `expressionSyntax`, `parameterNames` |
 | `@intelligent-md/function-plot/view` | Vue 3 (without default canvas) | `functionPlotView`, `Curve`, `Parameter`, `PlotProps` |
 | `@intelligent-md/function-plot/canvas` | Vue 3 | `Plot` |
 | `@intelligent-md/function-plot/contract` | Framework-agnostic / Server | `functionPlotContract`, `expressionSyntax`, `parameterNames`, `functionPlotPreview` |
@@ -22,20 +22,20 @@
 
 ## Quick Integration
 
-### Using an Official Preset (Recommended)
+### Using the Kit Preset (Recommended)
 
-Both official UI presets offer `FunctionPlot` as a separate kit. Each includes sliders, numeric inputs, reset and streaming preview. Choose the entry for your framework.
+`@intelligent-md/function-plot` exports `presetFunctionPlot()` directly (root entry for Vue, `/react` for React). It includes the SVG `Plot` and streaming preview, and resolves `Slider` (plus optional paired `NumberField`), `Button`, and `Text` from the active UI preset or host registry via `useComponents()`. If a required control such as `Slider`, `Button`, or `Text` is missing, rendering throws a missing-component error.
 
 **React · AstraFoundry**
 
 ```tsx
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
-  presets: [presetAstra(), presetAstraFunctionPlot()]
+  presets: [presetAstra(), presetFunctionPlot()]
 })
 ```
 
@@ -44,12 +44,12 @@ const runtime = createIntelligentMD({
 ```ts
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetElementPlus } from '@intelligent-md/preset-element-plus'
-import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
+import { presetFunctionPlot } from '@intelligent-md/function-plot'
 import 'element-plus/dist/index.css'
 import '@intelligent-md/preset-element-plus/style.css'
 
 const runtime = createIntelligentMD({
-  presets: [presetElementPlus(), presetElementPlusFunctionPlot()]
+  presets: [presetElementPlus(), presetFunctionPlot()]
 })
 ```
 

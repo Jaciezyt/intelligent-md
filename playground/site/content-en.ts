@@ -117,7 +117,7 @@ export const siteContentEn: SiteContent = {
         subtitle: 'Vue 3 Enterprise UI + Vue ECharts',
         framework: 'Vue 3',
         stack: ['Element Plus', 'Vue ECharts', 'Exact Skeletons'],
-        description: 'Registers Element Plus forms, timelines, image galleries, and on-demand ECharts graphs as declarative tags while letting ElRow / ElCol own page layout.',
+        description: 'Registers Element Plus forms, timelines, image galleries, and on-demand ECharts graphs as declarative tags alongside built-in responsive layouts.',
         highlights: ['18 examples covering forms, charts, galleries, blog, and maps', 'Zero-jump skeleton placeholders and partial prop streaming', 'Local proxy and browser BYOK chat debugging'],
         examplesCount: '18 examples',
         emphasis: 'plain'
@@ -176,15 +176,15 @@ export const siteContentEn: SiteContent = {
         code: `import { createRoot } from 'react-dom/client'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/react'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import '@intelligent-md/react/math.css'
 import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
   presets: [
     presetAstra(),
-    presetAstraFunctionPlot()
+    presetFunctionPlot()
   ]
 })
 

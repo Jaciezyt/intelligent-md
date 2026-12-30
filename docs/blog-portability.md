@@ -104,12 +104,12 @@ export default function Page() {
 ```tsx
 // mdx-blog.tsx
 import { createMDXBlog } from '@intelligent-md/react/blog'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import '@intelligent-md/preset-astra/style.css'
 
 export const mdxBlog = createMDXBlog({
-  presets: [presetAstra(), presetAstraFunctionPlot()],
+  presets: [presetAstra(), presetFunctionPlot()],
   services: { geocode },
   // 仍可通过 components / markdown 叠加自定义组件或覆写原生元素路由
   components: { Callout: MyCallout }

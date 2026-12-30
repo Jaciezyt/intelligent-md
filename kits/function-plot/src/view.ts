@@ -1,6 +1,6 @@
 import { defineComponent, h, ref, shallowRef, watch, type Component, type ComputedRef, type PropType } from 'vue'
 import { mathText, useComponents, useStreaming, type UIComponent, type UILibrary } from '@intelligent-md/vue'
-import { functionPlotContract, parameterNames } from './contract.ts'
+import { functionPlotContract, parameterNames, type FunctionPlotLabels } from './contract.ts'
 import { compileExpression } from './expression.ts'
 
 export type Curve = { expression: string; label?: string }
@@ -132,9 +132,37 @@ const plotSkeletonStyle = {
   background: 'color-mix(in srgb, currentColor 10%, transparent)'
 } as const
 
+const paramRowStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+  alignItems: 'center',
+  gap: '12px'
+} as const
+
 // The plot provider owns expression evaluation, drawing and pointer/keyboard input.
 const names = ['Plot', 'Slider', 'Button', 'Text'] as const
-export function functionPlotView(parts: Partial<Record<typeof names[number], UIComponent>> = {}) {
+export type FunctionPlotParts = Partial<Record<typeof names[number] | 'NumberField', UIComponent>>
+
+function renderParameter(
+  param: Parameter,
+  value: number,
+  onChange: (value: unknown) => void,
+  controls: { Slider: Component; NumberField?: Component },
+  labels?: FunctionPlotLabels
+) {
+  const { Slider, NumberField } = controls
+  const range = { min: param.min, max: param.max, step: param.step, value, onChange }
+  if (!NumberField) {
+    return h(Slider, { key: param.name, label: labels?.parameter?.(param.name) ?? param.name, ...range })
+  }
+  return h('div', { key: param.name, class: 'if-param', style: paramRowStyle }, [
+    h('span', { class: 'if-param-label' }, param.name),
+    h(Slider, { class: 'if-param-slider', label: labels?.parameter?.(param.name) ?? 'Parameter ' + param.name, ...range }),
+    h(NumberField, { class: 'if-param-number', label: labels?.parameterInput?.(param.name) ?? 'Input ' + param.name, ...range })
+  ])
+}
+
+export function functionPlotView(parts: FunctionPlotParts = {}, labels?: FunctionPlotLabels) {
   checkOverrides(parts)
   const component = defineComponent({
     name: 'FunctionPlot',
@@ -155,6 +183,7 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
       const state = usePlotState(p, streaming)
       return () => {
         const { Plot, Slider, Button, Text } = required(controls, names)
+        const NumberField = controls.NumberField
         const isStreaming = streaming.value
         const error = isStreaming ? undefined : validatePlotInput(p)
         if (error) return h(Text, { role: 'status' }, () => error)
@@ -194,15 +223,13 @@ export function functionPlotView(parts: Partial<Record<typeof names[number], UIC
                 ])
               ])
             ]),
-          ...params.map(param => h(Slider, {
-            key: param.name,
-            label: param.name,
-            min: param.min,
-            max: param.max,
-            step: param.step,
-            value: state.values.value[param.name] ?? param.value,
-            onChange: (value: unknown) => state.updateParam(param, value)
-          }))
+          ...params.map(param => renderParameter(
+            param,
+            state.values.value[param.name] ?? param.value,
+            value => state.updateParam(param, value),
+            { Slider, NumberField },
+            labels
+          ))
         ])
       }
     }

@@ -15,6 +15,5 @@ export const zhAstraLabels = {
   progress: '进度',
   meter: '用量',
   increment: '增加',
-  decrement: '减少',
-  ...zhPlotLabels
+  decrement: '减少'
 }

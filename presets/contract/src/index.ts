@@ -61,14 +61,6 @@ const choice = {
 
 // Each official UI preset chooses its own subset. The runtime accepts independent third-party contracts.
 export const presetContracts = {
-  Row: {
-    preview: true,
-    contract: { content: 'blocks', props: { gutter: { type: 'integer', min: 0, max: 32 } } }
-  },
-  Col: {
-    preview: true,
-    contract: { content: 'blocks', props: { span: { type: 'integer', min: 1, max: 24 } } }
-  },
   Card: {
     preview: { partial: true, require: ['title'] },
     contract: { content: 'blocks', props: { title: text } }

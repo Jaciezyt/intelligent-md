@@ -104,12 +104,12 @@ export default function Page() {
 ```tsx
 // mdx-blog.tsx
 import { createMDXBlog } from '@intelligent-md/react/blog'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import '@intelligent-md/preset-astra/style.css'
 
 export const mdxBlog = createMDXBlog({
-  presets: [presetAstra(), presetAstraFunctionPlot()],
+  presets: [presetAstra(), presetFunctionPlot()],
   services: { geocode },
   // Custom components and markdown route overrides still work on top of presets
   components: { Callout: MyCallout }

@@ -5,6 +5,10 @@
   margin-top: 12px;
 }
 
+.intelligent-markdown :is([data-imd-component="Grid"], [data-imd-component="Row"], [data-imd-component="Stack"]) > [data-imd-component] {
+  margin-top: 0;
+}
+
 .intelligent-markdown ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
   list-style: none;
   padding-inline-start: 0;
@@ -100,32 +104,6 @@
   margin-top: 4px;
 }
 
-.intelligent-markdown [data-imd-component="Row"],
-.intelligent-markdown [data-imd-component="ElRow"] {
-  padding-inline: 8px;
-}
-
-.intelligent-markdown [data-imd-component="Col"],
-.intelligent-markdown [data-imd-component="ElCol"] {
-  display: contents;
-}
-
-.intelligent-markdown .el-row {
-  row-gap: 16px;
-}
-
-.intelligent-markdown .el-col {
-  min-width: 0;
-}
-
-.intelligent-markdown .el-col :is(h3, p) {
-  margin: 0.4em 0 0;
-}
-
-.intelligent-markdown .el-col > :first-child {
-  margin-top: 0;
-}
-
 .intelligent-markdown .el-card__header {
   font-weight: 600;
 }
@@ -144,10 +122,6 @@
   width: 100%;
   aspect-ratio: 3 / 2;
   border-radius: 8px;
-}
-
-.intelligent-markdown .el-col-24 .el-image {
-  aspect-ratio: 2 / 1;
 }
 
 .imd-function {
@@ -171,13 +145,14 @@
 }
 
 .imd-function figcaption { gap: 10px }
+.imd-function figcaption > :first-child { font-weight: 600 }
 .imd-function svg[role="slider"] { width: 100%; fill: var(--el-text-color-secondary); font-size: 12px; cursor: crosshair; touch-action: pan-y }
 .imd-function svg[role="slider"]:focus-visible { outline: 2px solid var(--el-color-primary) }
 .imd-function .if-values { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-top: 10px; font-size: 14px; border-top: 1px solid var(--el-border-color-light) }
 .imd-function .if-values > div { display: flex; flex: 1 1 10em; justify-content: space-between; gap: 8px; min-width: 0 }
 .imd-function .if-values output { font-weight: 600 }
 .imd-function .imd-skel-text { display: inline-block; height: .8em; border-radius: 4px; background: var(--el-fill-color) }
-.imd-el-plot-param { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px }
+.imd-function .if-param { gap: 18px }
 
 .imd-el-table-wrap {
   width: 100%;
@@ -240,8 +215,6 @@
   }
 }
 
-.imd-el-chart,
-.imd-el-skel-chart { height: 290px; border-radius: 8px }
 .imd-el-skel-text { display: inline-block; height: 1em; vertical-align: -0.14em; border-radius: 4px }
 .imd-el-skel-alert { height: 36px; border-radius: var(--el-border-radius-base) }
 .imd-el-skel-circle { width: 126px; height: 126px; border-radius: 50% }
@@ -258,7 +231,6 @@
 .imd-el-skel-caption { font-size: 14px; color: var(--el-text-color-secondary) }
 
 @container (max-width: 440px) {
-  .intelligent-markdown .el-col:has(.el-card) { flex: 0 0 100%; max-width: 100% }
   .intelligent-markdown .el-card { --el-card-padding: 14px }
   .intelligent-markdown .el-statistic { --el-statistic-content-font-size: 17px }
   .intelligent-markdown .el-slider--with-input .el-input-number { width: 110px }

@@ -117,7 +117,7 @@ export const siteContentZh: SiteContent = {
         subtitle: 'Vue 3 企业级组件库 + Vue ECharts',
         framework: 'Vue 3',
         stack: ['Element Plus', 'Vue ECharts', '精准骨架'],
-        description: '直接将 Element Plus 表单、时间线、相册预览与按需 ECharts 图表注册为声明式标签，关闭内置布局由 ElRow / ElCol 接管排版。',
+        description: '直接将 Element Plus 表单、时间线、相册预览与按需 ECharts 图表注册为声明式标签，配合内置响应式布局完成多栏排版。',
         highlights: ['18 个覆盖表单、图表、相册、博客与地图的示例', '零跳动骨架占位与部分属性流式渲染', '支持本机代理与浏览器自定义凭据对话'],
         examplesCount: '18 个示例',
         emphasis: 'plain'
@@ -176,15 +176,15 @@ export const siteContentZh: SiteContent = {
         code: `import { createRoot } from 'react-dom/client'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { IntelligentMarkdown } from '@intelligent-md/react'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import '@intelligent-md/react/math.css'
 import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
   presets: [
     presetAstra(),
-    presetAstraFunctionPlot()
+    presetFunctionPlot()
   ]
 })
 

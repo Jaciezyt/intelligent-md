@@ -13,7 +13,7 @@ export const topics = [...basics, ...chatTopics] as const
 const documents = [
   ['杭州一日游', '杭州行程与西湖定位', 'tour'],
   ['流式行程', '流式回放杭州行程', 'stream'],
-  ['内置布局', '用组件库布局展示西湖漫游路线', 'layout'],
+  ['内置布局', '用内置布局展示西湖漫游路线', 'layout'],
   ['局部容错', '属性错误和后续控件的恢复', 'recovery'],
   ['博客移植', '原生 Markdown 表格/图片/分割线直通 Element Plus 并一键导出 MDX/MDC', 'blog']
 ] as const

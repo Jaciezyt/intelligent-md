@@ -156,6 +156,9 @@ importers:
       '@intelligent-md/react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@intelligent-md/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       '@intelligent-md/vue':
         specifier: workspace:*
         version: link:../../packages/vue
@@ -297,9 +300,6 @@ importers:
       '@intelligent-md/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@intelligent-md/function-plot':
-        specifier: workspace:*
-        version: link:../../kits/function-plot
       '@intelligent-md/preset-contract':
         specifier: workspace:*
         version: link:../contract
@@ -333,9 +333,6 @@ importers:
       '@intelligent-md/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@intelligent-md/function-plot':
-        specifier: workspace:*
-        version: link:../../kits/function-plot
       '@intelligent-md/preset-contract':
         specifier: workspace:*
         version: link:../contract
@@ -345,18 +342,12 @@ importers:
       '@intelligent-md/vue':
         specifier: workspace:*
         version: link:../../packages/vue
-      echarts:
-        specifier: ^6.0.0
-        version: 6.1.0
       element-plus:
         specifier: ^2.10.0
         version: 2.14.10(vue@3.5.48(typescript@5.9.3))
       vue:
         specifier: ^3.5.0
         version: 3.5.48(typescript@5.9.3)
-      vue-echarts:
-        specifier: ^8.0.0
-        version: 8.4.0(echarts@6.1.0)(vue@3.5.48(typescript@5.9.3))
 
 packages:
 

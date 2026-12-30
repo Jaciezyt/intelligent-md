@@ -57,7 +57,8 @@
 .element-page article :is(p, li) { color: var(--el-text-color-regular) }
 .element-page article li > p { margin: 0 }
 .element-page article ul { padding-inline-start: 1.3em }
-.element-page article x-vue-echarts { height: 290px; border-radius: 8px }
+.element-page article x-vue-echarts,
+.element-page article .imd-el-skel-chart { height: 290px; border-radius: 8px }
 .element-page .conversation { max-width: 880px; min-height: 0 }
 .element-page .thread { flex: 1; min-height: 0 }
 .element-page .thread .el-scrollbar__view > .el-card + .el-card { margin-top: 16px }

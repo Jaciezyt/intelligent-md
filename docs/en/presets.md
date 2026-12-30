@@ -123,7 +123,6 @@ In Astra, the fence above names the file, highlights line 2 and wraps long lines
 | `statistic` | — | `Statistic` with precision, prefix, and suffix |
 | `image` | — | Enables `previewSrcList`, `initialIndex`, and `previewTeleported` for the `Image` viewer |
 | `timeline` | — | `Timeline` and `TimelineItem` |
-| `grid` | — | `Row` and `Col` with `gutter` and `span` |
 | `rate` | — | `Rate` for star ratings |
 | `nativeProps` | `Card.emphasis`, `ProgressBar.tone`, and number field button labels | Card shadows, alert icons and `warning`, `Badge.round` and extra tones, circular progress, `Slider.showInput`, switch text, button colors, and other library props |
 
@@ -134,13 +133,11 @@ presetAstra({ optional: ['nativeProps'] })
 
 **When migrating existing documents**, rename Element Plus `Tag` to `Badge` (`::badge` in MDC) and remove `tag` from `optional`. Enable `nativeProps` for `round`, `tone="primary"`, or `tone="warning"`. `include`, `exclude`, and `prefix` apply after assembly. `include` filters enabled components. Enable the same features in your blog adapter. The `images` option configures asset keys independently. To open a preview on click, enable `optional: ['image']` and pass `previewSrcList` to `Image`.
 
-**Charts and standalone kits** have separate entry points. For grouped bar charts, install `echarts` and `vue-echarts` and add `presetElementPlusCharts()` as shown below. Only documents containing `VChartBar` load the chart renderer. `optional: true` covers the UI library's own features.
-
-For an interactive [function plot](function-plot.md), add `@intelligent-md/function-plot` and either `presetAstraFunctionPlot()` or `presetElementPlusFunctionPlot()`. Both register the same `FunctionPlot` contract independently of `optional`.
+**Standalone kits** are imported directly from their kit packages. For an interactive [function plot](function-plot.md), install `@intelligent-md/function-plot` and add `presetFunctionPlot()` (root entry for Vue, `/react` for React); it automatically reuses the active UI preset's private controls.
 
 ### Layouts, Markdown, and streaming
 
-- Built-in layouts default to off. Use `layouts: true` to enable `Stack`, `Row`, `Grid`, `Box`, and `Spacer`. The Element Plus `grid` feature takes precedence over the built-in `Row` when both are enabled.
+- Built-in layouts default to off. Use `layouts: true` to enable `Stack`, `Row`, `Grid`, `Box`, and `Spacer`.
 - Both presets route Markdown dividers, task lists, and GFM tables. Element Plus routes images to `ElImage` by default. Use `markdown: { img: false }` for native `<img>` rendering while keeping the explicit `Image` component.
 - `Card` and `Alert` can preview as soon as `title` arrives. `Slider`, `NumberField`, `ProgressBar`, `Meter`, and `TextField` can preview once `label` arrives. These props are optional on a completed tag. `Select` and `Checkbox` wait for the closing tag. See [Streaming and skeletons](streaming.md).
 - `skeletons` enables library-specific placeholders. It defaults to off for Astra and on for Element Plus. The private `ui.Text` controls are `strong` and `span`, respectively.
@@ -180,13 +177,13 @@ AstraFoundry and Element Plus share these common options:
 ```tsx
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
   presets: [
     presetAstra({ optional: ['nativeProps'], tableCard: true }),
-    presetAstraFunctionPlot()
+    presetFunctionPlot()
   ]
 })
 ```
@@ -199,8 +196,7 @@ const runtime = createIntelligentMD({
 ```ts
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetElementPlus } from '@intelligent-md/preset-element-plus'
-import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
-import { presetElementPlusCharts } from '@intelligent-md/preset-element-plus/charts'
+import { presetFunctionPlot } from '@intelligent-md/function-plot'
 import 'element-plus/dist/index.css'
 import '@intelligent-md/preset-element-plus/style.css'
 
@@ -211,16 +207,9 @@ const runtime = createIntelligentMD({
       optional: ['statistic', 'image', 'timeline'],
       table: 'el-table' // 'el-table' | 'styled' | false
     }),
-    presetElementPlusFunctionPlot(),
-    presetElementPlusCharts()
+    presetFunctionPlot()
   ]
 })
-```
-
-With the charts preset enabled, use `VChartBar` to compare multiple series. Supply one value per label in the same order.
-
-```mdx
-<VChartBar data={{"unit":"seconds","labels":["Home","Details"],"series":[{"name":"Before","values":[3,5]},{"name":"After","values":[1,2]}]}} />
 ```
 
 - **Rich-text `ElTable` routing**: By default, renders native GFM tables via `ElTable` + `ElTableColumn` while preserving bold text, inline code, math formulas, and column alignment inside headers and cells—working identically in `<IntelligentMarkdown>` and `createMDCBlog`'s `ProseTable`; switch to `table: 'styled'` to avoid pulling in `ElTable`.

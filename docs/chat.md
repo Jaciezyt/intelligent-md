@@ -28,7 +28,7 @@
 
 ## Element Plus Playground (`?element`)
 
-[Element Plus Playground](../playground/element/main.ts) 使用 `@intelligent-md/preset-element-plus`、`element-plus` 与按需加载的 `vue-echarts`（关闭内置布局，由 `ElRow` / `ElCol` 排版），包含 18 个双格式示例：
+[Element Plus Playground](../playground/element/main.ts) 使用 `@intelligent-md/preset-element-plus`、`element-plus`、内置响应式布局与按需加载的 `vue-echarts`，包含 18 个双格式示例：
 
 | 分组 | 示例 | 地址中的 `example` 参数 |
 | --- | --- | --- |

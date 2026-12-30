@@ -52,22 +52,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-.imd-astra-plot-param {
-  display: flex;
-  align-items: center;
+.imd-function .if-param {
   gap: 0.75rem;
 }
 
-.imd-astra-plot-param-label {
+.imd-function .if-param-label {
   font-weight: 500;
 }
 
-.imd-astra-plot-slider {
+.imd-function .if-param-slider {
   min-width: 0;
-  flex: 1 1 0%;
 }
 
-.imd-astra-plot-number {
+.imd-function .if-param-number {
   width: 7rem;
 }
 

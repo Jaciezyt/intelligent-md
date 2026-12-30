@@ -123,7 +123,6 @@ console.log(count)
 | `statistic` | — | `Statistic` 展示统计值、精度、前后缀 |
 | `image` | — | 为 `Image` 开启图片查看器选项 `previewSrcList`、`initialIndex` 和 `previewTeleported` |
 | `timeline` | — | `Timeline` 与 `TimelineItem` |
-| `grid` | — | `Row` 与 `Col`，使用 `gutter` 和 `span` |
 | `rate` | — | `Rate` 星级评分 |
 | `nativeProps` | `Card.emphasis`、`ProgressBar.tone`、数字输入增减按钮文案 | 卡片阴影、提示图标和 `warning`、`Badge.round` 与额外色调、环形进度、`Slider.showInput`、开关文案、按钮颜色等 |
 
@@ -134,13 +133,11 @@ presetAstra({ optional: ['nativeProps'] })
 
 **迁移已有文档**时，将 Element Plus 的 `Tag` 改为 `Badge`（MDC 用 `::badge`），并从 `optional` 移除 `tag`。需要 `round` 或 `tone="primary"`、`tone="warning"` 时开启 `nativeProps`。`include`、`exclude`、`prefix` 在组装后生效，`include` 只筛选已开启的组件。博客端应开启文章所用的同一组扩展。`images` 可独立配置资源键映射。需要点击预览时，开启 `optional: ['image']` 并为 `Image` 传入 `previewSrcList`。
 
-**统计图表和独立套件**有单独的入口。使用分组柱状图时，安装 `echarts` 和 `vue-echarts`，再按下例叠加 `presetElementPlusCharts()`。文档出现 `VChartBar` 时才加载图表渲染器。`optional: true` 只开启 UI 预设自身提供的扩展。
-
-需要交互式[函数图](function-plot.md)时，引入 `@intelligent-md/function-plot` 并按 UI 库叠加 `presetAstraFunctionPlot()` 或 `presetElementPlusFunctionPlot()`。两者独立于 `optional`，注册同一份 `FunctionPlot` 契约。
+**独立套件**直接从套件包引入。需要交互式[函数图](function-plot.md)时，安装 `@intelligent-md/function-plot` 并叠加 `presetFunctionPlot()`（Vue 用根入口，React 用 `/react`），它会自动复用 UI 预设提供的私有控件。
 
 ### 布局、Markdown 与流式渲染
 
-- 两库均默认关闭内置布局。使用 `layouts: true` 开启 `Stack`、`Row`、`Grid`、`Box` 和 `Spacer`。若同时开启 Element Plus 的 `grid`，其 `Row` 会优先接管同名组件。
+- 两库均默认关闭内置布局。使用 `layouts: true` 开启 `Stack`、`Row`、`Grid`、`Box` 和 `Spacer`。
 - 两库都支持 Markdown 分割线、任务列表与 GFM 表格。Element Plus 默认用 `ElImage` 渲染图片。设置 `markdown: { img: false }` 可让 Markdown 图片使用 `<img>`，同时保留显式 `Image` 组件。
 - `Card` 和 `Alert` 收到 `title` 后可提前预览。`Slider`、`NumberField`、`ProgressBar`、`Meter` 和 `TextField` 收到 `label` 后可提前预览。标签完整后这些属性均可省略。`Select` 和 `Checkbox` 等待闭合再挂载。详见[流式预览与骨架](streaming.md)。
 - `skeletons` 控制各库的专用骨架，Astra 默认关，Element Plus 默认开。套件私有的 `ui.Text` 分别为 `strong` 和 `span`。
@@ -180,13 +177,13 @@ AstraFoundry 和 Element Plus 支持以下选项。
 ```tsx
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
   presets: [
     presetAstra({ optional: ['nativeProps'], tableCard: true }),
-    presetAstraFunctionPlot()
+    presetFunctionPlot()
   ]
 })
 ```
@@ -199,8 +196,7 @@ const runtime = createIntelligentMD({
 ```ts
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetElementPlus } from '@intelligent-md/preset-element-plus'
-import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
-import { presetElementPlusCharts } from '@intelligent-md/preset-element-plus/charts'
+import { presetFunctionPlot } from '@intelligent-md/function-plot'
 import 'element-plus/dist/index.css'
 import '@intelligent-md/preset-element-plus/style.css'
 
@@ -211,16 +207,9 @@ const runtime = createIntelligentMD({
       optional: ['statistic', 'image', 'timeline'],
       table: 'el-table' // 'el-table' | 'styled' | false
     }),
-    presetElementPlusFunctionPlot(),
-    presetElementPlusCharts()
+    presetFunctionPlot()
   ]
 })
-```
-
-启用图表预设后，文档可以用 `VChartBar` 比较多组数据。`values` 中的数值与 `labels` 按顺序一一对应。
-
-```mdx
-<VChartBar data={{"unit":"秒","labels":["首页","详情页"],"series":[{"name":"优化前","values":[3,5]},{"name":"优化后","values":[1,2]}]}} />
 ```
 
 - **真实 `ElTable` 富文本路由**：默认通过 `ElTable` + `ElTableColumn` 渲染原生 GFM 表格，并保留表头与单元格内的加粗、代码、公式与列对齐，在 `<IntelligentMarkdown>` 与 `createMDCBlog` 的 `ProseTable` 中同样生效；也可切到 `table: 'styled'` 避免引入 `ElTable`。

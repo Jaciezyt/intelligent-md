@@ -5,8 +5,7 @@ import { createTag } from '../tag.ts'
 export function elementMarkup(format: Format): Markup {
   const tag = createTag(format)
   const card = (title: string, body: string) => tag('Card', { title }, body)
-  const row = (items: string[], mosaic = false) => tag('Row', { gutter: 16 }, items.map((item, i) =>
-    tag('Col', { span: mosaic && i === 0 ? 24 : 12 }, item)).join('\n'))
+  const grid = (items: string[]) => tag('Grid', { columns: Math.min(2, Math.max(1, items.length)), gap: 'md' }, items.join('\n'))
   const photo = (key: ImageKey, group = [key]) => tag('Image', {
     src: key,
     alt: names[key],
@@ -17,7 +16,7 @@ export function elementMarkup(format: Format): Markup {
 
   return {
     stack: items => items.join('\n\n'),
-    grid: row,
+    grid,
     card,
     interval: (a, b) => [
       tag('VChartMeanValue', { interval: [a, b], bind: 'interval' }),
@@ -31,17 +30,19 @@ export function elementMarkup(format: Format): Markup {
     }).join('\n')),
     bars: ({ title, ...data }) => card(title, tag('VChartBar', { data })),
     metrics: ({ title, metrics, note, source }) => tag('Card', { title, footer: source + ' · ' + note },
-      row(metrics.map(({ label, value, tone }) =>
+      grid(metrics.map(({ label, value, tone }) =>
         tag('Statistic', { title: label, value, precision: 1, suffix: ' 亿', ...(tone && { tone: 'danger' }) })))),
     gallery: ({ items, layout }) => {
       const group = items.map(item => item.image)
-      return row(items.map(({ image, title, caption }) => [
+      const cards = items.map(({ image, title, caption }) => tag('Stack', { gap: 'xs' }, [
         photo(image, group), '**' + title + '**', caption
-      ].filter(Boolean).join('\n\n')), layout === 'mosaic')
+      ].filter(Boolean).join('\n\n')))
+      if (layout === 'mosaic' && cards.length > 1) return [cards[0], grid(cards.slice(1))].join('\n\n')
+      return grid(cards)
     },
     badge: (label, body) => tag('Badge', { tone: 'success', round: true }, label) + '\n\n' + body,
     feature: ({ title, image, description, note, value }) => tag('Card', { title, footer: note },
-      row([photo(image), description + '\n\n' + tag('Statistic', { value, suffix: ' USD' })])),
+      grid([photo(image), tag('Stack', { gap: 'sm' }, description + '\n\n' + tag('Statistic', { value, suffix: ' USD' }))])),
     quadratic: title => card(title, [
       tag('VChartQuadratic', { a: 1, bind: 'a' }),
       '**系数 $a$**',

@@ -28,7 +28,7 @@ Visit `?docs` or `?docs=<slug>` (such as `?docs=components`, `?docs=api`, or `?d
 
 ## Element Plus Playground (`?element`)
 
-[Element Plus Playground](../../playground/element/main.ts) uses `@intelligent-md/preset-element-plus`, `element-plus`, and on-demand `vue-echarts` (with built-in layouts disabled in favor of `ElRow` / `ElCol`), and includes 18 dual-format examples:
+[Element Plus Playground](../../playground/element/main.ts) uses `@intelligent-md/preset-element-plus`, `element-plus`, built-in responsive layouts, and on-demand `vue-echarts`, and includes 18 dual-format examples:
 
 | Group | Examples | `example` URL Parameter |
 | --- | --- | --- |

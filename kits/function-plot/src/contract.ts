@@ -21,6 +21,11 @@ const object = (fields: Record<string, Shape>): Shape => ({ type: 'object', fiel
 
 export const functionPlotPreview = { partial: true, atomic: ['curves.expression', 'parameters'] } as const
 
+export type FunctionPlotLabels = {
+  parameter?: (name: string) => string
+  parameterInput?: (name: string) => string
+}
+
 export const functionPlotContract = {
   contract: {
     content: 'none',

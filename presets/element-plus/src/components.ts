@@ -2,11 +2,9 @@ import {
   ElCard,
   ElCheckbox,
   ElCheckboxButton,
-  ElCol,
   ElDivider,
   ElImage,
   ElRate,
-  ElRow,
   ElSlider,
   ElStatistic,
   ElTag,
@@ -36,7 +34,7 @@ const text = { type: 'string' } as const
 const flag = { type: 'boolean', default: false } as const
 const tone = { type: 'enum', values: ['primary', 'success', 'warning', 'danger', 'info'] } as const
 
-export type ElementOptionalFeature = 'grid' | 'image' | 'statistic' | 'timeline' | 'rate' | 'nativeProps'
+export type ElementOptionalFeature = 'image' | 'statistic' | 'timeline' | 'rate' | 'nativeProps'
 
 const nativeProps = {
   Card: { footer: text, shadow: { type: 'enum', values: ['never', 'hover', 'always'], default: 'never' } },
@@ -82,10 +80,6 @@ const input = { props: { value: 'modelValue', label: 'ariaLabel' }, events }
 
 function optionalAdapters(optional: OptionalFeatures<ElementOptionalFeature> | undefined, sk: ElementSkeletonSet | undefined) {
   return {
-    ...(enabled(optional, 'grid') ? {
-      Row: { component: ElRow, skeleton: false },
-      Col: { component: ElCol, skeleton: false }
-    } : {}),
     ...(enabled(optional, 'statistic') ? {
       Statistic: {
         component: ElStatistic,

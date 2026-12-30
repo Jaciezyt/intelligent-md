@@ -4,9 +4,9 @@ import { Code } from '@astrafoundry/icons/code'
 import { Pause } from '@astrafoundry/icons/pause'
 import { Play } from '@astrafoundry/icons/play'
 import { RotateCcw } from '@astrafoundry/icons/rotate-ccw'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { zhAstraLabels, zhCodeLabels } from '../shared/preset-labels.ts'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import { zhAstraLabels, zhCodeLabels, zhPlotLabels } from '../shared/preset-labels.ts'
 import { IntelligentMarkdown, useInstanceContext } from '@intelligent-md/react'
 import { createIntelligentMD, type Registration, type Runtime, type Session } from '@intelligent-md/runtime'
 import type { Locale } from '../shared/i18n.ts'
@@ -131,7 +131,7 @@ function getDocsLiveRuntime(locale: Locale): Runtime {
     runtime = createIntelligentMD({
       presets: [
         presetAstra({ optional: true, layouts: true, skeletons: true, ...(isZh ? { labels: zhAstraLabels, codeBlock: { labels: zhCodeLabels } } : {}) }),
-        presetAstraFunctionPlot(isZh ? { labels: zhAstraLabels } : {})
+        presetFunctionPlot(isZh ? { labels: zhPlotLabels } : {})
       ],
       components: {
         Button: docsButtonRegistration,

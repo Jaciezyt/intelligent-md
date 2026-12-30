@@ -1,3 +1,5 @@
+import { defineComponent, h } from 'vue'
+import { ElSlider } from 'element-plus'
 import {
   definePreset,
   scopePreset,
@@ -11,7 +13,7 @@ import type { OptionalFeatures } from '@intelligent-md/preset-contract'
 import { buildComponents, type ElementImageOptions, type ElementOptionalFeature } from './components.ts'
 import { createElementSkeletons, type ElementSkeletonLabels } from './skeletons.ts'
 import { ElementMarkdownTable, ElementStyledTable } from './table.ts'
-import { ElementTaskCheckbox } from './wrappers.ts'
+import { ElementButtonView, ElementNumberFieldView, ElementTaskCheckbox } from './wrappers.ts'
 
 export type ElementComponentName = keyof ReturnType<typeof buildComponents>
 
@@ -38,6 +40,18 @@ export function createElementMarkdownRoutes(
   }
 }
 
+const ElementCompactNumberField = defineComponent({
+  name: 'ElementCompactNumberField',
+  setup: () => () => h(ElementNumberFieldView, { size: 'small' })
+})
+
+const kitUI = {
+  Text: 'span',
+  Slider: { component: ElSlider, props: { value: 'modelValue', label: 'ariaLabel' }, events: { change: 'update:modelValue' } },
+  NumberField: { component: ElementCompactNumberField, props: { value: 'modelValue', label: 'ariaLabel' }, events: { change: 'update:modelValue' } },
+  Button: { component: ElementButtonView }
+}
+
 export const presetElementPlus = definePreset((options: ElementPresetOptions = {}): Preset<Record<string, ExplicitRegistration>> => {
   const sk = (options.skeletons ?? true) ? createElementSkeletons(options.labels) : undefined
   const components = buildComponents(options.optional, options.images, sk)
@@ -53,7 +67,7 @@ export const presetElementPlus = definePreset((options: ElementPresetOptions = {
     components,
     ...(baseMarkdown ? { markdown: baseMarkdown } : {}),
     ...(options.dialects !== undefined ? { dialects: options.dialects } : {}),
-    ui: { Text: 'span' },
+    ui: kitUI,
     layouts: options.layouts ?? false
   }, options)
 })

@@ -40,8 +40,6 @@ export type AstraLabels = {
   meter: string
   increment: string
   decrement: string
-  parameter: (name: string) => string
-  parameterInput: (name: string) => string
 }
 
 export const defaultAstraLabels: AstraLabels = {
@@ -49,9 +47,7 @@ export const defaultAstraLabels: AstraLabels = {
   progress: 'Progress',
   meter: 'Meter',
   increment: 'Increase',
-  decrement: 'Decrease',
-  parameter: name => `Parameter ${name}`,
-  parameterInput: name => `Input ${name}`
+  decrement: 'Decrease'
 }
 
 type ContentProps = { title?: string; children?: ReactNode }
@@ -192,6 +188,7 @@ export {
   Badge,
   Button,
   Separator,
+  Slider,
   Table,
   TableBody,
   TableHeader,

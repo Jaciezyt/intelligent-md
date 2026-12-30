@@ -29,7 +29,6 @@ const componentHints = {
   SetValueButton: 'SetValueButton sets its numeric target.',
   TextField: 'Use TextField with multiline enabled for multi-line inputs.',
   Timeline: 'Wrap flows in Timeline. Only put TimelineItem inside Timeline.',
-  Col: 'Put Col inside Row.',
   VChartQuadratic: 'Quadratic shows y=a(x-2)^2-1. Bind a to a Slider from -3 to 3 with step 0.1.',
   VChartTrig: 'Trig compares sin(x) and cos(x).',
   VChartBar: 'For bars give one value per label in each series.',

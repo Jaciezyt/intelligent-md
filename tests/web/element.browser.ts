@@ -330,11 +330,11 @@ test('Element Plus streaming shows exact-size skeletons for forms, images and st
   assert.ok(Math.abs(await heightOf('.el-textarea') - taSkelH) <= 4)
   assert.ok(Math.abs(await heightOf('.el-switch') - swSkelH) <= 2)
 
-  // Aircraft gallery: Image skeleton (3:2) matches real Image height and never flashes skeletons on Row/Col.
+  // Aircraft gallery: Image skeleton (3:2) matches real Image height and never flashes skeletons on Grid/Stack.
   await choose(page, '飞机对比')
   await button(page, '流式回放').click()
   await advanceUntil(page, 'article [data-imd-component=Image][data-imd-pending] .el-image')
-  assert.equal(await article.locator('[data-imd-component=Row][data-imd-pending], [data-imd-component=Col][data-imd-pending]').count(), 0)
+  assert.equal(await article.locator('[data-imd-component=Grid][data-imd-pending], [data-imd-component=Stack][data-imd-pending]').count(), 0)
   const imgSkelH = await article.locator('[data-imd-component=Image][data-imd-pending] .el-image').first().evaluate(el => el.getBoundingClientRect().height)
   await finishReplay(page)
   await article.locator('.el-image img').first().waitFor()

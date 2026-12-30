@@ -10,8 +10,8 @@
 
 | 导入路径 | 适用环境 | 主要导出 |
 | --- | --- | --- |
-| `@intelligent-md/function-plot` | Vue 3 | `functionPlotView`、`Plot`、`functionPlotContract`、`expressionSyntax`、`parameterNames`、`compileExpression`、`samplePlot`、`ticks`、`formatNumber` |
-| `@intelligent-md/function-plot/react` | React 18/19 | `functionPlotView`、`Plot`、`functionPlotContract`、`expressionSyntax`、`parameterNames` |
+| `@intelligent-md/function-plot` | Vue 3 | `presetFunctionPlot`、`functionPlotView`、`Plot`、`functionPlotContract`、`functionPlotPreview`、`expressionSyntax`、`parameterNames`、`compileExpression`、`samplePlot`、`ticks`、`formatNumber` |
+| `@intelligent-md/function-plot/react` | React 18/19 | `presetFunctionPlot`、`functionPlotView`、`Plot`、`functionPlotContract`、`functionPlotPreview`、`expressionSyntax`、`parameterNames` |
 | `@intelligent-md/function-plot/view` | Vue 3（不含默认画布） | `functionPlotView`、`Curve`、`Parameter`、`PlotProps` |
 | `@intelligent-md/function-plot/canvas` | Vue 3 | `Plot` |
 | `@intelligent-md/function-plot/contract` | 无框架 / 服务端 | `functionPlotContract`、`expressionSyntax`、`parameterNames`、`functionPlotPreview` |
@@ -22,20 +22,20 @@
 
 ## 快速接入
 
-### 使用官方预设（推荐）
+### 使用预设（推荐）
 
-两个官方 UI 预设都提供可选的 `FunctionPlot` 套件，包含参数滑块、数字输入、复位按钮和流式预览。按框架选择对应的入口即可。
+`@intelligent-md/function-plot` 直接提供 `presetFunctionPlot()`（Vue 用根入口，React 用 `/react`），自动复用当前 UI 预设提供的 `Slider`（含可选并排 `NumberField`）、`Button` 与 `Text`，并自带流式预览。若宿主既未引入 UI 预设也未注册 `Slider`、`Button`、`Text`，渲染时会抛出缺少控件的错误。
 
 **React · AstraFoundry**
 
 ```tsx
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
 import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
-  presets: [presetAstra(), presetAstraFunctionPlot()]
+  presets: [presetAstra(), presetFunctionPlot()]
 })
 ```
 
@@ -44,12 +44,12 @@ const runtime = createIntelligentMD({
 ```ts
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetElementPlus } from '@intelligent-md/preset-element-plus'
-import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
+import { presetFunctionPlot } from '@intelligent-md/function-plot'
 import 'element-plus/dist/index.css'
 import '@intelligent-md/preset-element-plus/style.css'
 
 const runtime = createIntelligentMD({
-  presets: [presetElementPlus(), presetElementPlusFunctionPlot()]
+  presets: [presetElementPlus(), presetFunctionPlot()]
 })
 ```
 

@@ -1,11 +1,12 @@
 import { createElement as h, useEffect, useRef, useState, type ComponentType } from 'react'
 import { mathText, useComponents, useStreaming, type LocalComponentProps, type UIComponent, type UILibrary } from '@intelligent-md/react'
-import { expressionSyntax, functionPlotContract, parameterNames } from './contract.ts'
+import { definePreset, scopePreset, type ExplicitRegistration, type Preset, type PresetScopeOptions } from '@intelligent-md/runtime'
+import { expressionSyntax, functionPlotContract, functionPlotPreview, parameterNames, type FunctionPlotLabels } from './contract.ts'
 import { compileExpression } from './expression.ts'
 import { Plot, type Curve, type Parameter, type PlotProps } from './react-canvas.ts'
 
-export { expressionSyntax, functionPlotContract, parameterNames, Plot }
-export type { Curve, Parameter, PlotProps }
+export { expressionSyntax, functionPlotContract, functionPlotPreview, parameterNames, Plot }
+export type { Curve, FunctionPlotLabels, Parameter, PlotProps }
 
 function checkOverrides(overrides: UILibrary) {
   for (const [name, value] of Object.entries(overrides)) {
@@ -158,8 +159,19 @@ type FunctionPlotProps = {
 }
 
 const controlNames = ['Plot', 'Slider', 'Button', 'Text'] as const
+export type FunctionPlotParts = Partial<Record<typeof controlNames[number] | 'NumberField', UIComponent>>
+export type FunctionPlotPresetOptions = PresetScopeOptions<'FunctionPlot'> & {
+  labels?: FunctionPlotLabels
+  components?: FunctionPlotParts
+}
 const emptyCurves: Curve[] = []
 const emptyParams: Parameter[] = []
+const paramRowStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+  alignItems: 'center',
+  gap: '12px'
+} as const
 
 function renderPlotHeading(title: string | undefined, streaming: boolean) {
   if (title) return mathText(title)
@@ -167,7 +179,26 @@ function renderPlotHeading(title: string | undefined, streaming: boolean) {
   return h('span', { className: 'imd-skel imd-skel-text', style: { width: '9em' } })
 }
 
-export function functionPlotView(parts: Partial<Record<typeof controlNames[number], UIComponent>> = {}) {
+function renderParameter(
+  param: Parameter,
+  value: number,
+  onChange: (value: unknown) => void,
+  controls: { Slider: ComponentType<LocalComponentProps>; NumberField?: ComponentType<LocalComponentProps> },
+  labels?: FunctionPlotLabels
+) {
+  const { Slider, NumberField } = controls
+  const range = { min: param.min, max: param.max, step: param.step, value, onChange }
+  if (!NumberField) {
+    return h(Slider, { key: param.name, label: labels?.parameter?.(param.name) ?? param.name, ...range })
+  }
+  return h('div', { key: param.name, className: 'if-param', style: paramRowStyle }, [
+    h('span', { key: 'l', className: 'if-param-label' }, param.name),
+    h(Slider, { key: 's', className: 'if-param-slider', label: labels?.parameter?.(param.name) ?? 'Parameter ' + param.name, ...range }),
+    h(NumberField, { key: 'n', className: 'if-param-number', label: labels?.parameterInput?.(param.name) ?? 'Input ' + param.name, ...range })
+  ])
+}
+
+export function functionPlotView(parts: FunctionPlotParts = {}, labels?: FunctionPlotLabels) {
   checkOverrides(parts)
   function FunctionPlot(raw: FunctionPlotProps) {
     const curvesProp = raw.curves ?? emptyCurves
@@ -180,6 +211,7 @@ export function functionPlotView(parts: Partial<Record<typeof controlNames[numbe
     const streaming = useStreaming()
     const state = usePlotState({ parameters: paramsProp, xMin, xMax, cursor: initialCursor, streaming })
     const { Plot: PlotView, Slider, Button, Text } = required(controls, controlNames)
+    const NumberField = controls.NumberField
 
     const error = streaming ? undefined : validatePlotInput({ parameters: paramsProp, xMin, xMax, yMin, yMax })
     if (error) return h(Text, { role: 'status' }, error)
@@ -212,16 +244,24 @@ export function functionPlotView(parts: Partial<Record<typeof controlNames[numbe
           onCursorChange: state.cursorChange
         })
         : h(PlotSkeleton, { key: 'skel' }),
-      ...params.map(param => h(Slider, {
-        key: param.name,
-        label: param.name,
-        min: param.min,
-        max: param.max,
-        step: param.step,
-        value: state.values[param.name] ?? param.value,
-        onChange: (value: unknown) => state.updateParam(param, value)
-      }))
+      ...params.map(param => renderParameter(
+        param,
+        state.values[param.name] ?? param.value,
+        value => state.updateParam(param, value),
+        { Slider, NumberField },
+        labels
+      ))
     ])
   }
   return { ...functionPlotContract, component: FunctionPlot }
 }
+
+export const presetFunctionPlot = definePreset((options: FunctionPlotPresetOptions = {}): Preset<Record<string, ExplicitRegistration>> => scopePreset({
+  name: '@intelligent-md/function-plot/react',
+  components: {
+    FunctionPlot: {
+      ...functionPlotView({ Plot, ...options.components }, options.labels),
+      preview: functionPlotPreview
+    }
+  }
+}, options))

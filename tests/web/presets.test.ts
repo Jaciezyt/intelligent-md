@@ -38,7 +38,7 @@ const { createRoot } = await import('react-dom/client')
 const { IntelligentMarkdown: ReactMarkdown } = await import('@intelligent-md/react')
 const { createMDXBlog } = await import('@intelligent-md/react/blog')
 const { presetAstra } = await import('@intelligent-md/preset-astra')
-const { presetAstraFunctionPlot } = await import('@intelligent-md/preset-astra/function-plot')
+const { presetFunctionPlot } = await import('@intelligent-md/function-plot/react')
 
 const Vue = await import('vue')
 const { IntelligentMarkdown: VueMarkdown } = await import('@intelligent-md/vue')
@@ -87,7 +87,7 @@ const portableDoc = [
 
 test('presetAstra renders official AstraFoundry Table suite, unified controls and works in createMDXBlog', async t => {
   const runtime = createIntelligentMD({
-    presets: [presetAstra(), presetAstraFunctionPlot()]
+    presets: [presetAstra(), presetFunctionPlot()]
   })
   const session = runtime.open({ format: 'mdx', documentId: 'astra-preset' })
   session.append(portableDoc + '\n\n<TextField label="备注" placeholder="输入" multiline={true} />')
