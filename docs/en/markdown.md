@@ -89,10 +89,10 @@ The blocks below are rendered live by this documentation site with `dialects: tr
 
 ## 4. Native Markdown Element Routing (`markdown`)
 
-The `markdown` route table binds native Markdown elements to registered component names (supporting `replaceComponents` hot-swapping), direct components, or `MarkdownElementSpec` objects (`component`, `props`, `encode`, `mapProps`). All **14** `MarkdownElement` keys are supported:
+The `markdown` route table binds native Markdown elements to registered component names (supporting `replaceComponents` hot-swapping), direct components, or `MarkdownElementSpec` objects (`component`, `props`, `encode`, `mapProps`). All **15** `MarkdownElement` keys are supported:
 
 - **Block & table elements**: `hr`, `img`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `blockquote`, `callout`, `code`
-- **Inline elements**: `a`, `kbd`, `mark`
+- **Inline elements**: `a`, `kbd`, `mark`, `checkbox` (GFM task-list checkbox; receives `{ checked, disabled }`)
 
 ```ts
 const runtime = createIntelligentMD({
@@ -107,6 +107,7 @@ const runtime = createIntelligentMD({
     callout: MyCalloutCard, // Receives kind / dialect / title / titleContent / foldable
     kbd: MyKbd,             // Receives { value }
     mark: MyMark,
+    checkbox: MyTaskCheckbox, // Receives { checked, disabled }
     code: MyCodeBlock       // Receives { code, lang, meta } (controlled by codeMeta)
   }
 })

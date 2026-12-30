@@ -154,13 +154,23 @@ const simpleBlockTag: Record<string, string> = {
   delete: 'del'
 }
 
-function renderListItem(node: Extract<DocNode, { type: 'listItem' }>, children: VNodeChild[]): VNodeChild {
-  if (typeof node.checked !== 'boolean') return h('li', children)
-  return h('li', { 'data-task-list-item': '' }, [
-    h('input', { type: 'checkbox', checked: node.checked, disabled: true }),
-    ' ',
-    ...children
-  ])
+function isTaskList(node: Extract<DocNode, { type: 'list' }>): boolean {
+  return !node.ordered && node.children.some(child => child.type === 'listItem' && typeof child.checked === 'boolean')
+}
+
+function renderListItem(ctx: RenderContext, node: Extract<DocNode, { type: 'listItem' }>, path: string): VNodeChild {
+  if (typeof node.checked !== 'boolean') return h('li', blocks(ctx, node.children, path))
+  const route = lookupVueMarkdownRoute('checkbox', ctx.session, ctx.markdown)
+  const checkbox = renderRoutedVueElement(route, 'checkbox', { checked: node.checked, disabled: true })
+    ?? h('input', { type: 'checkbox', checked: node.checked, disabled: true })
+  const [first, ...rest] = node.children
+  if (first?.type === 'paragraph') {
+    const firstPath = path + '.children[0]'
+    const p = h('p', [checkbox, ' ', ...blocks(ctx, first.children, firstPath)])
+    const tail = rest.map((child, i) => renderBlock(ctx, child, path + '.children[' + (i + 1) + ']'))
+    return h('li', { 'data-task-list-item': '', style: { listStyle: 'none' } }, [p, ...tail])
+  }
+  return h('li', { 'data-task-list-item': '', style: { listStyle: 'none' } }, [checkbox, ' ', ...blocks(ctx, node.children, path)])
 }
 
 function renderImageNode(ctx: RenderContext, node: ImageNode): VNodeChild {
@@ -237,8 +247,10 @@ function renderBlock(ctx: RenderContext, node: DocNode, path: string): VNodeChil
   if (routable !== undefined) return routable
   switch (node.type) {
     case 'heading': return h('h' + node.depth, children())
-    case 'list': return node.ordered ? h('ol', { start: node.start }, children()) : h('ul', children())
-    case 'listItem': return renderListItem(node, children())
+    case 'list': return node.ordered
+      ? h('ol', { start: node.start }, children())
+      : h('ul', isTaskList(node) ? { 'data-task-list': '' } : null, children())
+    case 'listItem': return renderListItem(ctx, node, path)
     case 'image': return renderImageNode(ctx, node)
     case 'table': return renderTable(ctx, node, path)
     case 'math': return renderMath(node.value, true, ctx.math)

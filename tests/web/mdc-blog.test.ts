@@ -298,6 +298,7 @@ test('Vue IntelligentMarkdown renders GFM tables, strikethrough, task lists and 
   assert.equal(host.querySelector('[data-custom-img]')?.getAttribute('data-custom-img'), 'https://example.com/1.png')
   assert.equal(host.querySelector('img')?.getAttribute('alt'), '图')
   assert.equal(host.querySelector('del')?.textContent, '删')
-  assert.equal((host.querySelector('input[type="checkbox"]') as HTMLInputElement).checked, true)
+  assert.equal((host.querySelector('ul[data-task-list] > li[data-task-list-item] > p > input[type="checkbox"]') as HTMLInputElement).checked, true)
+  assert.equal((host.querySelector('li[data-task-list-item]') as HTMLElement).style.listStyle, 'none')
   assert.equal(host.querySelectorAll('table td').length, 2)
 })

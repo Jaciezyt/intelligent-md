@@ -65,7 +65,7 @@ export function codeDataOf(node: Extract<DocNode, { type: 'code' }>): Record<str
   }
 }
 
-const proseNames: Record<Exclude<MarkdownElement, 'code' | 'callout' | 'kbd' | 'mark'>, [string, string]> = {
+const proseNames: Record<Exclude<MarkdownElement, 'code' | 'callout' | 'kbd' | 'mark' | 'checkbox'>, [string, string]> = {
   hr: ['ProseHr', 'prose-hr'],
   img: ['ProseImg', 'prose-img'],
   table: ['ProseTable', 'prose-table'],
@@ -79,7 +79,7 @@ const proseNames: Record<Exclude<MarkdownElement, 'code' | 'callout' | 'kbd' | '
 }
 
 export function createMDCMarkdownWrapper(
-  element: Exclude<MarkdownElement, 'code' | 'callout' | 'kbd' | 'mark'>,
+  element: Exclude<MarkdownElement, 'code' | 'callout' | 'kbd' | 'mark' | 'checkbox'>,
   route: ResolvedMarkdownRoute
 ): Component {
   return defineComponent({

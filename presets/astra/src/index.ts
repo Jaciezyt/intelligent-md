@@ -18,6 +18,7 @@ import {
   AstraTableCard,
   AstraTableCell,
   AstraTableHead,
+  AstraTaskCheckbox,
   AstraTextField,
   Badge,
   Button,
@@ -190,6 +191,7 @@ function buildInputComponents(labels: AstraLabels, skeletons: boolean) {
 export function createAstraMarkdownRoutes(tableCard = true): MarkdownRoutes {
   return {
     hr: 'Divider',
+    checkbox: AstraTaskCheckbox,
     table: tableCard ? AstraTableCard : Table,
     thead: TableHeader,
     tbody: TableBody,
@@ -232,6 +234,7 @@ export {
   AstraTableCard,
   AstraTableCell,
   AstraTableHead,
+  AstraTaskCheckbox,
   AstraTextField,
   defaultAstraLabels,
   type AstraLabels

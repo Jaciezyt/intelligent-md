@@ -14,7 +14,7 @@ Creates a document runtime instance (reusable across multiple sessions).
 type CreateOptions = {
   presets?: readonly PresetInput[]
   components?: ComponentRegistry
-  markdown?: MarkdownRoutes                                           // Route native Markdown elements (all 14) to bound or direct components
+  markdown?: MarkdownRoutes                                           // Route native Markdown elements (all 15) to bound or direct components
   ui?: PresetUI                                                       // Private UI map shared with kits and custom Views
   layouts?: boolean                                                   // Default: true
   images?: ImagePolicy                                                // Default: true; supports false or (url, info) => string | boolean | null | undefined
@@ -142,12 +142,12 @@ type PresetScopeOptions<Name extends string = string> = {
 
 ### Markdown Routing (`MarkdownElement`, `MarkdownRoutes`, `MarkdownElementSpec`)
 
-Routes all **14** native Markdown elements to bound or direct components:
+Routes all **15** native Markdown elements to bound or direct components:
 
 ```ts
 type MarkdownElement =
   | 'hr' | 'img' | 'table' | 'thead' | 'tbody' | 'tr' | 'th' | 'td'
-  | 'a' | 'blockquote' | 'callout' | 'kbd' | 'mark' | 'code'
+  | 'a' | 'blockquote' | 'callout' | 'kbd' | 'mark' | 'code' | 'checkbox'
 
 type MarkdownElementSpec = {
   component: unknown

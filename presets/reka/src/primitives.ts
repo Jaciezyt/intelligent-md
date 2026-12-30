@@ -110,6 +110,22 @@ export const RekaCheckboxView = defineComponent({
   }
 })
 
+export const RekaTaskCheckbox = defineComponent({
+  name: 'RekaTaskCheckbox',
+  props: {
+    checked: { type: Boolean, default: false },
+    disabled: { type: Boolean, default: true }
+  },
+  setup(props) {
+    return () => h(CheckboxRoot, {
+      class: 'imd-rk-checkbox imd-rk-task-checkbox',
+      modelValue: props.checked,
+      disabled: props.disabled,
+      tabindex: -1
+    }, () => h(CheckboxIndicator, { class: 'imd-rk-checkbox-mark' }, () => '✓'))
+  }
+})
+
 export const RekaSwitchView = defineComponent({
   name: 'RekaSwitchView',
   props: { checked: Boolean },

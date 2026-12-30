@@ -79,7 +79,8 @@ const nativeTag: Record<MarkdownElement, string> = {
   callout: 'aside',
   kbd: 'kbd',
   mark: 'mark',
-  code: 'pre'
+  code: 'pre',
+  checkbox: 'input'
 }
 
 export function createMDXMarkdownWrapper(
@@ -101,6 +102,20 @@ export function createMDXMarkdownWrapper(
   return MDXMarkdownElement
 }
 
+function createMDXInputWrapper(
+  route: ResolvedMarkdownRoute
+): ComponentType<Record<string, unknown> & { children?: ReactNode }> {
+  function MDXMarkdownInput(rawProps: Record<string, unknown> & { children?: ReactNode }) {
+    if (rawProps.type !== 'checkbox') return h('input', rawProps)
+    const data = { checked: Boolean(rawProps.checked), disabled: rawProps.disabled !== false }
+    const projected = projectMarkdownProps(route, 'checkbox', data)
+    if (!projected.ok) return h('input', rawProps)
+    return h(projected.component as ElementType, projected.props)
+  }
+  MDXMarkdownInput.displayName = 'MDXMarkdown_checkbox'
+  return MDXMarkdownInput
+}
+
 export function collectMDXMarkdownComponents(
   lookup: (element: MarkdownElement) => ResolvedMarkdownRoute | undefined
 ): Record<string, ComponentType<Record<string, unknown> & { children?: ReactNode }>> {
@@ -109,6 +124,8 @@ export function collectMDXMarkdownComponents(
     const route = lookup(element)
     if (route) out[element] = createMDXMarkdownWrapper(element, route)
   }
+  const checkboxRoute = lookup('checkbox')
+  if (checkboxRoute) out.input = createMDXInputWrapper(checkboxRoute)
   return out
 }
 

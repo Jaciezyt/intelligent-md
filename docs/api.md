@@ -14,7 +14,7 @@
 type CreateOptions = {
   presets?: readonly PresetInput[]
   components?: ComponentRegistry
-  markdown?: MarkdownRoutes                                           // 将原生 Markdown 元素（共 14 项）路由到已绑定组件或直接组件
+  markdown?: MarkdownRoutes                                           // 将原生 Markdown 元素（共 15 项）路由到已绑定组件或直接组件
   ui?: PresetUI                                                       // 共享给套件与自定义 View 的私有 UI 控件映射
   layouts?: boolean                                                   // 默认 true
   images?: ImagePolicy                                                // 默认 true；支持 false 或 (url, info) => string | boolean | null | undefined
@@ -142,12 +142,12 @@ type PresetScopeOptions<Name extends string = string> = {
 
 ### Markdown 路由（`MarkdownElement`、`MarkdownRoutes`、`MarkdownElementSpec`）
 
-支持将全部 **14** 个原生 Markdown 元素映射到已绑定组件或直接组件：
+支持将全部 **15** 个原生 Markdown 元素映射到已绑定组件或直接组件：
 
 ```ts
 type MarkdownElement =
   | 'hr' | 'img' | 'table' | 'thead' | 'tbody' | 'tr' | 'th' | 'td'
-  | 'a' | 'blockquote' | 'callout' | 'kbd' | 'mark' | 'code'
+  | 'a' | 'blockquote' | 'callout' | 'kbd' | 'mark' | 'code' | 'checkbox'
 
 type MarkdownElementSpec = {
   component: unknown

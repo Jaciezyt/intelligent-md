@@ -19,6 +19,7 @@ import {
   RekaDividerView,
   RekaMarkdownTable,
   RekaSwitchView,
+  RekaTaskCheckbox,
   RekaToggleView,
   type RekaLabels
 } from './primitives.ts'
@@ -148,6 +149,7 @@ function buildRekaComponents(labels: RekaLabels): Record<RekaComponentName, Expl
 export function createRekaMarkdownRoutes(): MarkdownRoutes {
   return {
     hr: 'Divider',
+    checkbox: RekaTaskCheckbox,
     table: RekaMarkdownTable
   }
 }
@@ -186,6 +188,7 @@ export {
   RekaProgressBarView,
   RekaSliderView,
   RekaSwitchView,
+  RekaTaskCheckbox,
   RekaToggleView,
   type RekaLabels
 } from './primitives.ts'

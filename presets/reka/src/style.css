@@ -16,6 +16,39 @@
   margin-top: 12px;
 }
 
+.intelligent-markdown ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.intelligent-markdown li > ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  padding-inline-start: 1.4em;
+}
+
+.intelligent-markdown li[data-task-list-item] {
+  list-style: none;
+}
+
+.intelligent-markdown li[data-task-list-item] > p:first-child > input[type="checkbox"],
+.intelligent-markdown li[data-task-list-item] > input[type="checkbox"] {
+  margin: 0 0.5em 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--imd-rk-accent);
+}
+
+.imd-rk-task-checkbox {
+  display: inline-grid;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.22em;
+  pointer-events: none;
+  cursor: default;
+}
+
+.imd-rk-task-checkbox:disabled {
+  opacity: 0.92;
+  cursor: default;
+}
+
 .imd-rk-card {
   background: var(--imd-rk-bg);
   border: 1px solid var(--imd-rk-border);

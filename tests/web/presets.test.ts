@@ -63,6 +63,9 @@ const portableDoc = [
   '',
   '<Switch checked={true}>开启通知</Switch>',
   '',
+  '- [x] 已完成任务',
+  '- [ ] 待办任务',
+  '',
   '</Card>'
 ].join('\n')
 
@@ -95,12 +98,14 @@ test('presetAstra renders official AstraFoundry Table suite, unified controls an
   assert.ok(host.querySelector('tbody td code')?.textContent === '12ms')
   assert.ok(host.querySelector('textarea[aria-label="备注"]'))
   assert.ok(host.querySelector('.imd-astra-card'))
+  assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-astra-task-checkbox[aria-checked="true"]'))
+  assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-astra-task-checkbox[aria-checked="false"]'))
 
   // Real @mdx-js/mdx evaluation with createMDXBlog({ presets: [presetAstra()] })
   const exportedMdx = session.export({ format: 'mdx', mode: 'interactive' })
   const { default: Post } = await evaluate(exportedMdx, { ...jsxRuntime, remarkPlugins: [remarkGfm] })
   const blog = createMDXBlog({ presets: [presetAstra()] })
-  assert.ok(blog.components.table && blog.components.thead && blog.components.tbody && blog.components.tr && blog.components.th && blog.components.td)
+  assert.ok(blog.components.table && blog.components.thead && blog.components.tbody && blog.components.tr && blog.components.th && blog.components.td && blog.components.input)
 
   const blogHost = document.createElement('div')
   document.body.append(blogHost)
@@ -114,6 +119,25 @@ test('presetAstra renders official AstraFoundry Table suite, unified controls an
   assert.ok(blogHost.querySelector('tbody tr')?.className.includes('group/row'))
   assert.ok(blogHost.querySelectorAll('thead th')[1]?.className.includes('text-right'))
   assert.equal(blogHost.querySelector('tbody td strong')?.textContent, '延迟')
+  assert.ok(blogHost.querySelector('.imd-astra-task-checkbox[aria-checked="true"]'))
+  assert.ok(blogHost.querySelector('.imd-astra-task-checkbox[aria-checked="false"]'))
+
+  // Opt-out checkbox route falls back cleanly to native <input type="checkbox">
+  const nativeCbRuntime = createIntelligentMD({ presets: [presetAstra({ markdown: { checkbox: false } })] })
+  const nativeCbSession = nativeCbRuntime.open({ format: 'mdx', documentId: 'astra-native-cb' })
+  nativeCbSession.append('- [x] Native')
+  nativeCbSession.finish()
+  const nativeCbHost = document.createElement('div')
+  document.body.append(nativeCbHost)
+  const nativeCbRoot = createRoot(nativeCbHost)
+  t.after(() => {
+    act(() => nativeCbRoot.unmount())
+    nativeCbSession.dispose()
+    nativeCbHost.remove()
+  })
+  act(() => nativeCbRoot.render(h(ReactMarkdown, { session: nativeCbSession })))
+  assert.equal(nativeCbHost.querySelector('.imd-astra-task-checkbox'), null)
+  assert.equal((nativeCbHost.querySelector('li[data-task-list-item] > p > input[type="checkbox"]') as HTMLInputElement)?.checked, true)
 
   // Prefixed preset keeps every contract explicit and rewrites markdown.hr cleanly.
   const prefixed = createIntelligentMD({ presets: [presetAstra({ prefix: 'Astra' })] })
@@ -144,6 +168,7 @@ test('presetElementPlus renders the same semantic document, preserves rich cells
   assert.ok(host.querySelector('.el-progress'))
   assert.ok(host.querySelector('.el-slider'))
   assert.ok(host.querySelector('.el-checkbox'))
+  assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-el-task-checkbox'))
   assert.ok(host.querySelector('.el-switch'))
   assert.ok(host.querySelector('.el-textarea'))
   // Real ElTable preserving rich Markdown cell nodes
@@ -219,6 +244,8 @@ test('presetReka renders the same semantic document, built-in layouts, table and
   assert.ok(host.querySelector('.imd-rk-progress'))
   assert.ok(host.querySelector('.imd-rk-slider-thumb'))
   assert.ok(host.querySelector('.imd-rk-checkbox'))
+  assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-rk-task-checkbox[data-state="checked"]'))
+  assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-rk-task-checkbox[data-state="unchecked"]'))
   assert.ok(host.querySelector('.imd-rk-switch'))
   assert.ok(host.querySelector('.imd-rk-accordion'))
   assert.ok(host.querySelector('.imd-rk-table'))

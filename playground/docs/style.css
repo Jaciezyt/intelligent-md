@@ -286,15 +286,22 @@
   padding: 0;
 }
 
-.docs-prose li:has(> input[type="checkbox"]) {
+.docs-prose ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
   list-style: none;
-  margin-inline-start: -1.15rem;
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
+  padding-inline-start: 0;
 }
 
-.docs-prose li > input[type="checkbox"] {
+.docs-prose li > ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  padding-inline-start: 1.4rem;
+}
+
+.docs-prose li[data-task-list-item] {
+  list-style: none;
+}
+
+.docs-prose li[data-task-list-item] > p:first-child > input[type="checkbox"],
+.docs-prose li[data-task-list-item] > input[type="checkbox"] {
+  margin: 0 0.5rem 0 0;
+  vertical-align: -0.1em;
   accent-color: var(--foreground);
-  transform: translateY(1px);
 }

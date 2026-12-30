@@ -1,5 +1,5 @@
 import { Comment, defineComponent, h, isVNode, Text, type PropType, type VNodeChild } from 'vue'
-import { ElAlert, ElButton, ElInput, ElProgress, ElSwitch } from 'element-plus'
+import { ElAlert, ElButton, ElCheckbox, ElInput, ElProgress, ElSwitch } from 'element-plus'
 
 function hasSlotContent(nodes: VNodeChild[] | undefined): boolean {
   if (!nodes?.length) return false
@@ -131,5 +131,21 @@ export const ElementButtonView = defineComponent({
       disabled: props.disabled,
       onClick: () => emit('press')
     }, slots)
+  }
+})
+
+export const ElementTaskCheckbox = defineComponent({
+  name: 'ElementTaskCheckbox',
+  props: {
+    checked: { type: Boolean, default: false },
+    disabled: { type: Boolean, default: true }
+  },
+  setup(props) {
+    return () => h(ElCheckbox, {
+      class: 'imd-el-task-checkbox',
+      modelValue: props.checked,
+      disabled: props.disabled,
+      tabindex: -1
+    })
   }
 })

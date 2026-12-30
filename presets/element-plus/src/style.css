@@ -5,6 +5,37 @@
   margin-top: 12px;
 }
 
+.intelligent-markdown ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.intelligent-markdown li > ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  padding-inline-start: 1.4em;
+}
+
+.intelligent-markdown li[data-task-list-item] {
+  list-style: none;
+}
+
+.intelligent-markdown li[data-task-list-item] > p:first-child > input[type="checkbox"],
+.intelligent-markdown li[data-task-list-item] > input[type="checkbox"] {
+  margin: 0 0.5em 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--el-color-primary);
+}
+
+.imd-el-task-checkbox {
+  height: auto;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.14em;
+  pointer-events: none;
+}
+
+.imd-el-task-checkbox .el-checkbox__label {
+  display: none;
+}
+
 .intelligent-markdown [data-imd-component="Checkbox"] + [data-imd-component="Checkbox"],
 .intelligent-markdown [data-imd-component="ElCheckbox"] + [data-imd-component="ElCheckbox"] {
   margin-top: 2px;

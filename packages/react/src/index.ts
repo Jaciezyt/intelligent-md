@@ -188,13 +188,23 @@ const simpleBlockTag: Record<string, string> = {
   delete: 'del'
 }
 
-function renderListItem(node: Extract<DocNode, { type: 'listItem' }>, path: string, children: ReactNode[]): ReactNode {
-  if (typeof node.checked !== 'boolean') return h('li', { key: path }, children)
-  return h('li', { key: path, 'data-task-list-item': '' }, [
-    h('input', { key: 'check', type: 'checkbox', checked: node.checked, disabled: true, readOnly: true }),
-    ' ',
-    ...children
-  ])
+function isTaskList(node: Extract<DocNode, { type: 'list' }>): boolean {
+  return !node.ordered && node.children.some(child => child.type === 'listItem' && typeof child.checked === 'boolean')
+}
+
+function renderListItem(ctx: RenderContext, node: Extract<DocNode, { type: 'listItem' }>, path: string): ReactNode {
+  if (typeof node.checked !== 'boolean') return h('li', { key: path }, blocks(ctx, node.children, path))
+  const route = lookupReactMarkdownRoute('checkbox', ctx.session, ctx.markdown)
+  const checkbox = renderRoutedReactElement(route, 'checkbox', { checked: node.checked, disabled: true }, 'check')
+    ?? h('input', { key: 'check', type: 'checkbox', checked: node.checked, disabled: true, readOnly: true })
+  const [first, ...rest] = node.children
+  if (first?.type === 'paragraph') {
+    const firstPath = path + '.children[0]'
+    const p = h('p', { key: firstPath }, [checkbox, ' ', ...blocks(ctx, first.children, firstPath)])
+    const tail = rest.map((child, i) => renderBlock(ctx, child, path + '.children[' + (i + 1) + ']'))
+    return h('li', { key: path, 'data-task-list-item': '', style: { listStyle: 'none' } }, [p, ...tail])
+  }
+  return h('li', { key: path, 'data-task-list-item': '', style: { listStyle: 'none' } }, [checkbox, ' ', ...blocks(ctx, node.children, path)])
 }
 
 function renderImageNode(ctx: RenderContext, node: ImageNode, path: string): ReactNode {
@@ -280,8 +290,8 @@ function renderBlock(ctx: RenderContext, node: DocNode, path: string): ReactNode
     case 'heading': return h('h' + node.depth, { key: path }, children())
     case 'list': return node.ordered
       ? h('ol', { key: path, ...(node.start !== undefined ? { start: node.start } : {}) }, children())
-      : h('ul', { key: path }, children())
-    case 'listItem': return renderListItem(node, path, children())
+      : h('ul', { key: path, ...(isTaskList(node) ? { 'data-task-list': '' } : {}) }, children())
+    case 'listItem': return renderListItem(ctx, node, path)
     case 'image': return renderImageNode(ctx, node, path)
     case 'table': return renderTable(ctx, node, path)
     case 'math': return renderMathNode(node.value, true, path, ctx.renderMath)

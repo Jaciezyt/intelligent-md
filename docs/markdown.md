@@ -89,10 +89,10 @@
 
 ## 4. 原生 Markdown 元素路由（`markdown`）
 
-通过 `markdown` 路由表，可以将原生 Markdown 元素绑定到已注册组件名（支持 `replaceComponents` 热换库）、直接组件或带 `mapProps` / `props` / `encode` 的 `MarkdownElementSpec` 对象。共支持 **14** 个 `MarkdownElement` 键：
+通过 `markdown` 路由表，可以将原生 Markdown 元素绑定到已注册组件名（支持 `replaceComponents` 热换库）、直接组件或带 `mapProps` / `props` / `encode` 的 `MarkdownElementSpec` 对象。共支持 **15** 个 `MarkdownElement` 键：
 
 - **块级与表格元素**：`hr`、`img`、`table`、`thead`、`tbody`、`tr`、`th`、`td`、`blockquote`、`callout`、`code`
-- **行内元素**：`a`、`kbd`、`mark`
+- **行内元素**：`a`、`kbd`、`mark`、`checkbox`（GFM 任务列表复选框，传 `{ checked, disabled }`）
 
 ```ts
 const runtime = createIntelligentMD({
@@ -107,6 +107,7 @@ const runtime = createIntelligentMD({
     callout: MyCalloutCard, // 传 kind / dialect / title / titleContent / foldable
     kbd: MyKbd,             // 传 { value }
     mark: MyMark,
+    checkbox: MyTaskCheckbox, // 传 { checked, disabled }
     code: MyCodeBlock       // 传 { code, lang, meta }（受 codeMeta 控制）
   }
 })

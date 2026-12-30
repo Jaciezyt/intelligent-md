@@ -126,6 +126,21 @@ test('AstraFoundry uses only its own controls and keeps separate edits across MD
         assert.ok(await article.getByRole('switch').isChecked())
       }
       await checkPlots(page, id)
+      if (id === 'blog') {
+        const taskCheck = await article.locator('li[data-task-list-item]').first().evaluate(li => {
+          const box = li.querySelector('p > [role="checkbox"].imd-astra-task-checkbox')
+          const p = li.querySelector('p')
+          if (!box || !p) return null
+          const bRect = box.getBoundingClientRect()
+          const pRect = p.getBoundingClientRect()
+          return {
+            checked: box.getAttribute('aria-checked'),
+            listStyleType: getComputedStyle(li).listStyleType,
+            sameLine: Math.abs(bRect.top - pRect.top) < 12 && bRect.height <= pRect.height
+          }
+        })
+        assert.deepEqual(taskCheck, { checked: 'true', listStyleType: 'none', sameLine: true })
+      }
       if (id === 'recovery') {
         await source.fill(expected.replace('120', '45'))
         assert.equal(await page.getByRole('alert').count(), 0)

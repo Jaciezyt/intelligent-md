@@ -103,6 +103,16 @@ export function AstraCheckbox({ children, ...props }: ComponentProps<typeof Chec
   return h(Label, null, h(Checkbox, props), children)
 }
 
+export function AstraTaskCheckbox({ checked = false, disabled = true }: { checked?: boolean; disabled?: boolean }) {
+  return h(Checkbox, {
+    checked,
+    disabled,
+    readOnly: true,
+    tabIndex: -1,
+    className: 'imd-astra-task-checkbox'
+  })
+}
+
 export function AstraSwitch({ children, ...props }: ComponentProps<typeof Switch>) {
   return h(Label, null, h(Switch, props), children)
 }

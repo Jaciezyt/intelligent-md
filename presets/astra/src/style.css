@@ -74,6 +74,38 @@
   padding-inline: 2px;
 }
 
+.intelligent-markdown ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.intelligent-markdown li > ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  padding-inline-start: 1.4em;
+}
+
+.intelligent-markdown li[data-task-list-item] {
+  list-style: none;
+}
+
+.intelligent-markdown li[data-task-list-item] > p:first-child > input[type="checkbox"],
+.intelligent-markdown li[data-task-list-item] > input[type="checkbox"] {
+  margin: 0 0.5em 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--foreground);
+}
+
+.imd-astra-task-checkbox {
+  margin-inline-end: 0.5em;
+  vertical-align: -0.22em;
+  pointer-events: none;
+  cursor: default;
+}
+
+.imd-astra-task-checkbox[data-disabled] {
+  opacity: 0.92;
+  cursor: default;
+}
+
 .imd-astra-skel-stack {
   display: flex;
   flex-direction: column;

@@ -24,6 +24,7 @@ export type MarkdownElement =
   | 'kbd'
   | 'mark'
   | 'code'
+  | 'checkbox'
 
 export type MarkdownTableData = {
   headers: readonly string[]
@@ -57,7 +58,7 @@ export type ProjectedMarkdownRender =
   | { ok: false }
 
 const MARKDOWN_ELEMENTS = new Set<string>([
-  'hr', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'blockquote', 'callout', 'kbd', 'mark', 'code'
+  'hr', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'blockquote', 'callout', 'kbd', 'mark', 'code', 'checkbox'
 ])
 
 function isSpec(value: unknown): value is MarkdownElementSpec {
@@ -245,7 +246,7 @@ export function projectMarkdownProps(
       const component = resolved.kind === 'binding' ? resolved.binding.component : resolved.component
       const passChildren = resolved.kind === 'binding'
         ? resolved.binding.contract.content !== 'none'
-        : element !== 'hr' && element !== 'img'
+        : element !== 'hr' && element !== 'img' && element !== 'checkbox'
       return { ok: true, component, props: mapped, passChildren }
     } catch {
       return { ok: false }
@@ -259,6 +260,6 @@ export function projectMarkdownProps(
     ok: true,
     component: resolved.component,
     props: encoded.props,
-    passChildren: element !== 'hr' && element !== 'img'
+    passChildren: element !== 'hr' && element !== 'img' && element !== 'checkbox'
   }
 }

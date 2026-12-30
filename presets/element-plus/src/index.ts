@@ -10,6 +10,7 @@ import {
 import { buildDisplayComponents, buildInputComponents, type ElementImageOptions } from './components.ts'
 import { createElementSkeletons, type ElementSkeletonLabels } from './skeletons.ts'
 import { ElementMarkdownTable, ElementStyledTable } from './table.ts'
+import { ElementTaskCheckbox } from './wrappers.ts'
 
 export type ElementComponentName =
   | 'Row'
@@ -44,6 +45,7 @@ export function createElementMarkdownRoutes(tableMode: 'el-table' | 'styled' | f
   return {
     hr: 'Divider',
     img: 'Image',
+    checkbox: ElementTaskCheckbox,
     ...(tableMode === 'el-table' ? { table: ElementMarkdownTable } : {}),
     ...(tableMode === 'styled' ? { table: ElementStyledTable } : {})
   }
@@ -96,5 +98,6 @@ export {
   ElementButtonView,
   ElementProgressBarView,
   ElementSwitchView,
+  ElementTaskCheckbox,
   ElementTextFieldView
 } from './wrappers.ts'
