@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { OpenOptions, Session } from '@intelligent-md/runtime'
 import { clearByok, loadByok, saveByok, type ByokConfig } from '../shared/byok.ts'
+import type { Locale } from '../shared/i18n.ts'
+import { playgroundCopy } from '../shared/playground-i18n.ts'
 import { createSamples } from '../shared/playground.ts'
 import { localModel, streamReply, type PromptMessage } from '../shared/stream.ts'
-import { createAstraRuntime } from './catalog.tsx'
+import { getAstraRuntime } from './catalog.tsx'
 import { example, samples, topics } from './examples.ts'
 
 export type Format = OpenOptions['format']
@@ -19,20 +21,22 @@ export type Turn = {
   prompt?: PromptMessage[]
 }
 
-export const runtime = createAstraRuntime()
+export const runtime = getAstraRuntime('zh')
 
 function follow(el: HTMLElement | null, force = false) {
   if (!el || (!force && el.scrollHeight - el.scrollTop - el.clientHeight > 100)) return
   requestAnimationFrame(() => el.scrollTo(0, el.scrollHeight))
 }
 
-function useConversation() {
+function useConversation(locale: Locale) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [loading, setLoading] = useState(false)
   const serial = useRef(0)
   const active = useRef<AbortController | null>(null)
   const sessions = useRef<Turn[]>([])
   const thread = useRef<HTMLDivElement>(null)
+  const localeRef = useRef(locale)
+  localeRef.current = locale
 
   function dispose(keep = 0) {
     active.current?.abort()
@@ -51,9 +55,12 @@ function useConversation() {
     const live = source === undefined
     if (live && active.current) return
     if (!live) dispose()
+    const currentLocale = localeRef.current
+    const activeRuntime = getAstraRuntime(currentLocale)
+    const copy = playgroundCopy[currentLocale]
     const id = ++serial.current
     const options = { documentId: 'astra-' + id, format }
-    const session = runtime.open({ ...options, recoverDisplayProps: live })
+    const session = activeRuntime.open({ ...options, recoverDisplayProps: live })
     const turn: Turn = {
       id,
       session,
@@ -85,7 +92,7 @@ function useConversation() {
     }
     try {
       const input = source ?? {
-        contract: runtime.generatePrompt(options),
+        contract: activeRuntime.generatePrompt(options),
         turns: sessions.current,
         question: turn.question,
         byok
@@ -97,10 +104,10 @@ function useConversation() {
       })
       turn.completed = live && !request.signal.aborted
     } catch (error) {
-      turn.error = error instanceof Error ? error.message : '请求失败，请重试。'
+      turn.error = error instanceof Error ? error.message : copy.requestFailed
     } finally {
       if (active.current === request) {
-        if (request.signal.aborted) turn.error = live ? '已停止生成' : '已停止回放'
+        if (request.signal.aborted) turn.error = live ? copy.stoppedChat : copy.stoppedReplay
         session.finish()
         active.current = null
         setLoading(false)
@@ -113,7 +120,7 @@ function useConversation() {
   return { turns, thread, loading, start, clear, dispose, stop: () => active.current?.abort() }
 }
 
-export function usePlayground() {
+export function usePlayground(locale: Locale = 'zh') {
   const [documents] = useState(() => createSamples(samples, example))
   const [page, setPage] = useState(() => ({
     live: documents.live,
@@ -125,7 +132,8 @@ export function usePlayground() {
   const [byok, setByok] = useState<ByokConfig | null>(() => loadByok())
   const [draft, setDraft] = useState(() => (documents.live ? topics[documents.preset]?.[1] ?? '' : ''))
   const [source, setSource] = useState(() => example(Math.max(0, documents.preset), documents.format))
-  const { turns, thread, loading, start, clear, dispose, stop } = useConversation()
+  const { turns, thread, loading, start, clear, dispose, stop } = useConversation(locale)
+  const prevLocale = useRef(locale)
 
   const model = proxyModel === undefined ? (byok?.model ?? undefined) : (proxyModel || byok?.model || null)
   let sourceMode: 'proxy' | 'byok' | 'none' = 'none'
@@ -141,6 +149,11 @@ export function usePlayground() {
   useEffect(() => {
     void localModel().then(value => setProxyModel(value ?? null))
   }, [])
+  useEffect(() => {
+    if (prevLocale.current === locale) return
+    prevLocale.current = locale
+    if (!live && !loading) void start(format, '', source)
+  }, [locale])
 
   function navigate(next: typeof page) {
     documents.navigate(next.sample, next.format, next.live)
@@ -175,6 +188,7 @@ export function usePlayground() {
 
   return {
     ...page,
+    runtime: getAstraRuntime(locale),
     turns,
     thread,
     loading,

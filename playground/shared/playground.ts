@@ -14,12 +14,17 @@ export const libraries = [
   { id: 'element', label: 'Element Plus', framework: 'Vue 3', query: 'element' }
 ] as const
 
-export function demoHref(id: LibraryId, options?: { example?: string; chat?: boolean; format?: Format; stream?: boolean }) {
+export function demoHref(
+  id: LibraryId,
+  options?: { example?: string; chat?: boolean; format?: Format; stream?: boolean; lang?: Locale }
+) {
   const parts: string[] = [id]
   if (options?.example) parts.push('example=' + encodeURIComponent(options.example))
   if (options?.chat) parts.push('chat')
   if (options?.format === 'mdc') parts.push('mdc')
   if (options?.stream) parts.push('stream')
+  const explicit = options?.lang ?? readQueryLocale()
+  if (explicit) parts.push('lang=' + explicit)
   return '?' + parts.join('&')
 }
 

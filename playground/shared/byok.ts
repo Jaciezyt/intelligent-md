@@ -1,3 +1,5 @@
+import type { Locale } from './i18n.ts'
+
 export type ByokConfig = {
   baseUrl: string
   model: string
@@ -11,6 +13,14 @@ export const byokPresets = [
   { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
   { label: '本地 Ollama', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' }
 ] as const
+
+export function getByokPresets(locale: Locale = 'zh') {
+  return byokPresets.map(preset => (
+    preset.label === '本地 Ollama' && locale === 'en'
+      ? { ...preset, label: 'Local Ollama' }
+      : preset
+  ))
+}
 
 const STORAGE_KEY = 'imd-byok-session'
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -38,11 +48,17 @@ export function resolveEndpoint(baseUrl: string): string | undefined {
   }
 }
 
-export function validateByok(config: ByokConfig): string | undefined {
+export function validateByok(config: ByokConfig, locale: Locale = 'zh'): string | undefined {
   const endpoint = resolveEndpoint(config.baseUrl)
-  if (!endpoint) return '请输入合法的 HTTPS 接口地址（本机地址允许 HTTP）。'
-  if (!config.model.trim()) return '请输入模型名称。'
-  if (!config.apiKey.trim() && !isLoopbackUrl(endpoint)) return '远端接口需要填写 API Key。'
+  if (!endpoint) {
+    return locale === 'en'
+      ? 'Please enter a valid HTTPS Base URL (HTTP is allowed for localhost).'
+      : '请输入合法的 HTTPS 接口地址（本机地址允许 HTTP）。'
+  }
+  if (!config.model.trim()) return locale === 'en' ? 'Please enter a model name.' : '请输入模型名称。'
+  if (!config.apiKey.trim() && !isLoopbackUrl(endpoint)) {
+    return locale === 'en' ? 'An API Key is required for remote endpoints.' : '远端接口需要填写 API Key。'
+  }
   return
 }
 

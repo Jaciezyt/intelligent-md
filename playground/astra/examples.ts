@@ -1,4 +1,5 @@
 import { createTag } from '../tag.ts'
+import { names, type ImageKey } from '../shared/media.ts'
 import { feedbackDevice } from '../shared/topics.ts'
 
 export const topics = [
@@ -7,7 +8,10 @@ export const topics = [
   ['体验反馈', '设计一份体验反馈问卷，包含评分、建议和回访选项。', 'feedback'],
   ['杭州行程', '安排杭州一日游，列出西湖沿途停靠点和出行清单。', 'tour'],
   ['二次函数', '画出二次函数 y=ax²，用滑块调节系数 a，解释开口方向和宽度。', 'quadratic'],
-  ['函数对比', '把正弦和余弦画在同一张图上，比较它们的周期和相位。', 'functions']
+  ['函数对比', '把正弦和余弦画在同一张图上，比较它们的周期和相位。', 'functions'],
+  ['飞机对比', '用图片对比 747-400 和 747-8 的翼尖和发动机。', 'aircraft'],
+  ['航站楼', '用拼图相册介绍机场 T3 航站楼的布局。', 'terminal'],
+  ['数学证明', '用徽标、图文卡和流程图说明数学难题和 Lean 验证过程。', 'proof']
 ] as const
 
 const documents = [
@@ -63,6 +67,61 @@ function feedbackFields(tag: ReturnType<typeof createTag>) {
   ]
 }
 
+function mediaExample(tag: ReturnType<typeof createTag>, kind: 'aircraft' | 'terminal' | 'proof') {
+  const card = (title: string, items: string[]) => tag('Card', { title }, items.join('\n'))
+  const grid = (items: string[]) => tag('Grid', { columns: 2, gap: 'md' }, items.join('\n'))
+  const photo = (src: ImageKey) => tag('Image', { src, alt: names[src], fit: 'cover' })
+  const photoCard = (src: ImageKey, title: string, caption?: string) => tag('Stack', { gap: 'xs' }, [
+    photo(src),
+    '**' + title + '**',
+    caption
+  ].filter(Boolean).join('\n\n'))
+
+  if (kind === 'aircraft') {
+    return [
+      '### 1. 看翼尖',
+      grid([
+        photoCard('wing400', '747-400（744）', '翼尖有向上翘起的垂直小翼。'),
+        photoCard('wing8', '747-8（748）', '翼尖向后延伸，没有垂直小翼。')
+      ]),
+      '### 2. 看发动机尾部',
+      grid([
+        photoCard('engine400', '744', '发动机短舱尾缘比较平滑。'),
+        photoCard('engine8', '748', '短舱后缘有明显的锯齿形结构。')
+      ])
+    ].join('\n\n')
+  }
+  if (kind === 'terminal') {
+    return [
+      '## 从空中看 T3 航站楼',
+      photoCard('terminal', '停机位与滑行道'),
+      grid([
+        photoCard('plan', '航站楼分区'),
+        photoCard('aerial', '航站楼俯视图')
+      ])
+    ].join('\n\n')
+  }
+  return [
+    '## 数学证明如何由机器检查？',
+    tag('Badge', { tone: 'success' }, '形式化验证'),
+    '把论证写成可逐步检查的证明。',
+    tag('Card', { title: '千禧年大奖难题' }, grid([
+      photo('riemann'),
+      tag('Stack', { gap: 'sm' }, [
+        '黎曼猜想是其中一项。',
+        tag('Badge', { tone: 'info' }, '1,000,000 USD'),
+        '示例奖金额。下图说明一般验证流程。'
+      ].join('\n\n'))
+    ])),
+    grid([
+      card('1 · 数学问题', ['选定要证明的命题']),
+      card('2 · LLM / AI Agent', ['生成 Lean 定义和证明代码']),
+      card('3 · Lean Kernel', ['独立检查证明项的类型']),
+      card('4 · 验证通过', [tag('Badge', { tone: 'success' }, '验证通过'), '获得机器可检查的形式化证明'])
+    ])
+  ].join('\n\n')
+}
+
 export function example(index: number, format: 'mdx' | 'mdc') {
   const tag = createTag(format)
   const card = (title: string, items: string[]) => tag('Card', { title }, items.join('\n'))
@@ -99,20 +158,26 @@ export function example(index: number, format: 'mdx' | 'mdc') {
       tag('Alert', { tone: 'info' }, '填写内容只保留在当前预览中。')
     ].join('\n\n')
     case 'quadratic': case 'functions': return plotExample(tag, kind)
+    case 'aircraft': case 'terminal': case 'proof': return mediaExample(tag, kind)
     case 'layout': return [
       '## 西湖漫游',
-      card('北线 · 约 2.4 km', [
-        tag('Badge', { tone: 'success' }, '适合散步'), '从断桥出发，沿白堤向西到孤山。', tag('Toggle', {}, '收藏北线')
-      ]),
-      tag('Divider', {}),
-      tag('Card', { title: '西线 · 约 1.6 km', emphasis: 'quiet' }, [
-        '从岳湖出发，沿湖前往曲院风荷。', tag('Toggle', {}, '收藏西线')
+      tag('Badge', { tone: 'success' }, '适合散步'),
+      tag('Grid', { columns: 2, gap: 'md' }, [
+        card('北线 · 约 2.4 km', [
+          '从断桥出发，沿白堤向西到孤山。',
+          tag('Toggle', {}, '收藏北线')
+        ]),
+        tag('Card', { title: '西线 · 约 1.6 km', emphasis: 'quiet' }, [
+          '从岳湖出发，沿湖前往曲院风荷。',
+          tag('Toggle', {}, '收藏西线')
+        ].join('\n'))
       ].join('\n'))
     ].join('\n\n')
     case 'blog': return [
       '---\ntitle: 交互式技术博客样例\ndate: 2026-12-29\ntags:\n  - mdx\n  - mdc\n---',
       '## 原生 Markdown 直通 UI 库 + 导出博客',
-      '下方分割线与表格使用 **原生 Markdown** 编写，渲染时自动路由到 `@astrafoundry/design` 的原装 `Separator` 与 `Table` 套件。拖动滑块后点击右上角 **「导出博客」**，即可一键生成标准 `.mdx` 或 Nuxt `.mdc` 文件（支持固化当前值）。',
+      '下方图片、分割线与表格使用 **原生 Markdown** 编写，渲染时分割线与表格自动路由到 `@astrafoundry/design` 的原装 `Separator` 与 `Table` 套件，图片自动 fallback 到原生 `<img>`。拖动滑块后点击右上角 **「导出博客」**，即可一键生成标准 `.mdx` 或 Nuxt `.mdc` 文件（支持固化当前值）。',
+      '![747-400 翼梢小翼](wing400)',
       '---',
       '| 特性 | 静态零依赖导出 | 博客端交互适配 |\n| :--- | :--- | :--- |\n| 原生 `---` / 表格 / 图片 | 直接兼容所有博客 | 自动路由到博客 UI 组件 |\n| `bind` / `action` 联动 | 固化当前值并剥离运行时属性 | 接入 `/blog` Provider 保留交互 |',
       '- [x] YAML Frontmatter 流式解析与导出\n- [x] GFM 表格、~~删除线~~ 与任务列表\n- [ ] 点右上角「导出博客」查看导出结果与接入代码',

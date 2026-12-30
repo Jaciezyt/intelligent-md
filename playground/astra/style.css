@@ -25,6 +25,8 @@
 .astra-page article ul { list-style: disc }
 .astra-page article :is(ol, ul) { padding-inline-start: 1.4em }
 .astra-page article a { text-decoration: underline; text-underline-offset: 3px }
+.astra-page article img { display: block; max-width: 100%; height: auto; border-radius: 12px }
+.astra-page article img.astra-cover-image { width: 100%; aspect-ratio: 3 / 2 }
 .astra-page article blockquote { padding-inline-start: 1em; border-left: 3px solid var(--border); color: var(--muted-foreground) }
 .astra-page article :not(pre) > code { background: var(--muted); padding: .15em .3em; border-radius: 5px }
 .astra-page article > pre { background: var(--muted); padding: .85em; border-radius: 5px }

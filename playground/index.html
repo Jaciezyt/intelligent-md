@@ -23,8 +23,7 @@
     <script>
       (function () {
         var q = new URLSearchParams(location.search);
-        var isPlayground = q.has('element');
-        if (!isPlayground && localStorage.getItem('imd-theme') === 'dark') {
+        if (localStorage.getItem('imd-theme') === 'dark') {
           document.documentElement.classList.add('dark');
         }
         var raw = q.get('lang') || localStorage.getItem('imd-locale') || navigator.language || 'en';
