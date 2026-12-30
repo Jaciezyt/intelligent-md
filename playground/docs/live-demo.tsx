@@ -5,7 +5,7 @@ import { Pause } from '@astrafoundry/icons/pause'
 import { Play } from '@astrafoundry/icons/play'
 import { RotateCcw } from '@astrafoundry/icons/rotate-ccw'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
+import { zhAstraLabels, zhCodeLabels } from '../shared/preset-labels.ts'
 import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import { IntelligentMarkdown, useInstanceContext } from '@intelligent-md/react'
 import { createIntelligentMD, type Registration, type Runtime, type Session } from '@intelligent-md/runtime'
@@ -122,23 +122,6 @@ const actionBoardRegistration: Registration = {
   }
 }
 
-const zhLabels = {
-  value: '数值',
-  progress: '进度',
-  meter: '用量',
-  increment: '增加',
-  decrement: '减少',
-  parameter: (name: string) => '系数 ' + name,
-  parameterInput: (name: string) => '输入系数 ' + name
-}
-
-const zhCodeLabels = {
-  writing: '编写中',
-  ready: '就绪',
-  copy: '复制代码',
-  copied: '已复制'
-}
-
 const runtimes: Partial<Record<Locale, Runtime>> = {}
 
 function getDocsLiveRuntime(locale: Locale): Runtime {
@@ -147,9 +130,8 @@ function getDocsLiveRuntime(locale: Locale): Runtime {
     const isZh = locale === 'zh'
     runtime = createIntelligentMD({
       presets: [
-        presetAstra({ layouts: true, skeletons: true, ...(isZh ? { labels: zhLabels } : {}) }),
-        presetAstraCodeBlock(isZh ? { labels: zhCodeLabels } : {}),
-        presetAstraFunctionPlot(isZh ? { labels: zhLabels } : {})
+        presetAstra({ optional: true, layouts: true, skeletons: true, ...(isZh ? { labels: zhAstraLabels, codeBlock: { labels: zhCodeLabels } } : {}) }),
+        presetAstraFunctionPlot(isZh ? { labels: zhAstraLabels } : {})
       ],
       components: {
         Button: docsButtonRegistration,

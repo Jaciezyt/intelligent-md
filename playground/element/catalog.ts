@@ -1,8 +1,11 @@
 import { ElButton, ElSlider } from 'element-plus'
 import type { Shape } from '@intelligent-md/core'
 import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
+import { presetElementPlusCharts } from '@intelligent-md/preset-element-plus/charts'
 import { createElementSkeletons } from '@intelligent-md/preset-element-plus/skeletons'
 import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
+import { zhPlotLabels } from '../shared/preset-labels.ts'
 import { assets } from '../shared/media.ts'
 import { charts, interval, viewport } from './charts.ts'
 
@@ -81,12 +84,15 @@ const demoComponents = {
 export const runtime = createIntelligentMD({
   presets: [
     presetElementPlus({
+      optional: true,
       images: {
         keys: Object.keys(assets),
         resolve: key => assets[key].src
       },
       labels: zhLabels
-    })
+    }),
+    presetElementPlusFunctionPlot({ labels: zhPlotLabels }),
+    presetElementPlusCharts({ loadingLabel: '图表加载中' })
   ],
   components: demoComponents
 })

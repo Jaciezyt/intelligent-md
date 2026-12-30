@@ -2,7 +2,7 @@
 
 [快速上手](getting-started.md) · [UI 预设](presets.md) · [编译期契约](compiler.md) · [内置布局与 Markdown](markdown.md) · [流式与容错](streaming.md) · [API 参考](api.md)
 
-`intelligent-md` 通过一张 `components` 注册表把文档中的声明式标签映射到宿主真实组件。无论是原生 HTML 标签、Element Plus / Reka UI / AstraFoundry / Radix / Ant Design 等第三方组件库，还是自定义组合视图，都通过同一套契约接入。
+`intelligent-md` 通过一张 `components` 注册表把文档中的声明式标签映射到宿主真实组件。无论是原生 HTML 标签、Element Plus / AstraFoundry / Radix / Ant Design 等第三方组件库，还是自定义组合视图，都通过同一套契约接入。
 
 > [!TIP]
 > 内置响应式布局（`layouts`）与原生 Markdown 元素路由（`markdown`）已独立整理至[内置布局、Markdown 方言与元素路由](markdown.md)。
@@ -100,14 +100,14 @@ const ProgressBarRegistration: Registration = {
 
 当目标 UI 库的 prop 名、事件名或数据格式与文档契约不一致时，无需额外包装组件，直接通过 `props`、`events`、`encode`、`decode` 映射即可（常见组件库也可直接使用[官方预设](presets.md)提供的开箱映射）。
 
-### 适配示例（Vue 3 Reka 滑块 & React `TextField`）
+### 适配示例（Vue 3 数组型滑块 & React `TextField`）
 
 `@intelligent-md/react` 对 `events` 同时支持逻辑事件名与 React 回调名（未映射事件 `foo` 自动转为 `onFoo`）：
 
 ```ts
-// Vue 3：Reka UI 单滑块使用 [number] 数组
-const rekaSlider = {
-  component: RekaSliderRoot,
+// Vue 3：某单滑块组件使用 [number] 数组
+const arraySlider = {
+  component: ArraySliderRoot,
   props: { value: 'modelValue' },
   events: { change: 'update:modelValue' },
   encode: { value: (n: number) => [n] },

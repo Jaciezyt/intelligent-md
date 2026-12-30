@@ -5,5 +5,3 @@ packages:
 
 allowBuilds:
   esbuild: false
-minimumReleaseAgeExclude:
-  - reka-ui@2.13.1

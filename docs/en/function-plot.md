@@ -14,7 +14,7 @@
 | `@intelligent-md/function-plot/react` | React 18/19 | `functionPlotView`, `Plot`, `functionPlotContract`, `expressionSyntax`, `parameterNames` |
 | `@intelligent-md/function-plot/view` | Vue 3 (without default canvas) | `functionPlotView`, `Curve`, `Parameter`, `PlotProps` |
 | `@intelligent-md/function-plot/canvas` | Vue 3 | `Plot` |
-| `@intelligent-md/function-plot/contract` | Framework-agnostic / Server | `functionPlotContract`, `expressionSyntax`, `parameterNames` |
+| `@intelligent-md/function-plot/contract` | Framework-agnostic / Server | `functionPlotContract`, `expressionSyntax`, `parameterNames`, `functionPlotPreview` |
 | `@intelligent-md/function-plot/expression` | Framework-agnostic / Server | `compileExpression` |
 | `@intelligent-md/function-plot/plot` | Framework-agnostic / Server | `samplePlot`, `ticks`, `formatNumber` |
 
@@ -24,7 +24,9 @@
 
 ### Using an Official Preset (Recommended)
 
-With `@intelligent-md/preset-astra`, a single `presetAstraFunctionPlot()` entry wires up `FunctionPlot`, parameter slider/number-field controls, buttons, and streaming `preview` automatically:
+Both official UI presets offer `FunctionPlot` as a separate kit. Each includes sliders, numeric inputs, reset and streaming preview. Choose the entry for your framework.
+
+**React · AstraFoundry**
 
 ```tsx
 import { createIntelligentMD } from '@intelligent-md/runtime'
@@ -34,6 +36,20 @@ import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
   presets: [presetAstra(), presetAstraFunctionPlot()]
+})
+```
+
+**Vue 3 · Element Plus**
+
+```ts
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
+import 'element-plus/dist/index.css'
+import '@intelligent-md/preset-element-plus/style.css'
+
+const runtime = createIntelligentMD({
+  presets: [presetElementPlus(), presetElementPlusFunctionPlot()]
 })
 ```
 
@@ -97,9 +113,9 @@ Drag parameters $a$ and $b$ or scrub along the axes below to try `@intelligent-m
 
 ---
 
-## React `Plot` SVG CSS Theme Variables
+## React / Vue `Plot` SVG CSS Theme Variables
 
-The React `Plot` component supports customizing colors via CSS variables:
+Both `Plot` renderers use the same CSS variables.
 
 | CSS Variable | Purpose |
 | --- | --- |

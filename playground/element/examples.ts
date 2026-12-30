@@ -1,5 +1,5 @@
 import { createTag } from '../tag.ts'
-import { renderExample, topics as chatTopics, type Format } from '../shared/topics.ts'
+import { feedbackDevice, renderExample, topics as chatTopics, type Format } from '../shared/topics.ts'
 import { elementMarkup } from './markup.ts'
 
 export const basics = [
@@ -30,7 +30,7 @@ export function example(index: number, format: Format) {
   const slider = (label: string) => tag('Slider', { bind: 'zoom', label, value: 8, min: 0, max: 18 })
   switch (samples[index][2]) {
     case 'layout': return [
-      '## 西湖漫游', tag('Tag', { tone: 'primary' }, '半日行程'), tag('Divider', {}),
+      '## 西湖漫游', tag('Badge', { tone: 'primary' }, '半日行程'), tag('Divider', {}),
       ui.grid([
         ui.card('上午 · 断桥', '沿白堤向西，步行至孤山。\n\n**约 2.4 km**'),
         ui.card('午后 · 曲院风荷', '从岳湖出发，沿湖看荷花。\n\n**约 1.6 km**')
@@ -81,7 +81,7 @@ function basicExample(index: number, format: Format) {
     ].join('\n\n')
     case 1: return [
       '## 产品研发周报',
-      tag('Tag', { tone: 'success' }, '进展顺利 · 示例数据'),
+      tag('Badge', { tone: 'success' }, '进展顺利 · 示例数据'),
       tag('Card', { title: '本周交付' }, [
         tag('Statistic', { title: '已完成任务', value: 18, suffix: ' / 24 项' }),
         tag('ProgressBar', { value: 75, strokeWidth: 10 })
@@ -110,6 +110,7 @@ function basicExample(index: number, format: Format) {
       tag('Card', { title: '体验反馈' }, [
         '**整体评分**',
         tag('Rate', { label: '整体评分', value: 4, showScore: true }),
+        tag('Select', feedbackDevice),
         '**最希望改进的地方**',
         tag('TextField', { multiline: true, label: '建议', placeholder: '写下一个具体的使用场景…' }),
         tag('Switch', { label: '回访意愿', activeText: '愿意参加后续访谈' })

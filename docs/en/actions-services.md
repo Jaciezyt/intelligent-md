@@ -10,7 +10,7 @@ Multiple components that declare `model` can share the same session state via `b
 
 ```mdx live title="Shared State Sync (bind)"
 <Card title="Reading Progress Sync">
-<ProgressBar label="Read" bind="reading" value={65} tone="result" />
+<ProgressBar label="Read" bind="reading" value={65} />
 <Slider label="Reading progress" bind="reading" min={0} max={100} />
 <Row gap="sm">
 <Button bind="reading" target={25}>Set 25%</Button>

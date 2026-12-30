@@ -1,6 +1,17 @@
 import type { ImageKey } from './media.ts'
 
 export type Format = 'mdx' | 'mdc'
+export const feedbackDevice = {
+  label: '使用设备',
+  placeholder: '请选择使用设备',
+  bind: 'device',
+  options: [
+    { label: '电脑', value: 'desktop' },
+    { label: '手机', value: 'phone' },
+    { label: '平板', value: 'tablet' }
+  ]
+}
+
 export const topics = [
   ['中值定理', '用可拖动的函数图解释拉格朗日中值定理。', 'mean-value'],
   ['柱状图', '用分组柱状图对比 1、2、4、8 线程的 Python 耗时，用示例数据。', 'bars'],

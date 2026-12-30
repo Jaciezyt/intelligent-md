@@ -11,8 +11,7 @@ type Sample = readonly [label: string, question: string, slug: string]
 
 export const libraries = [
   { id: 'astra', label: 'AstraFoundry', framework: 'React 19', query: 'astra' },
-  { id: 'element', label: 'Element Plus', framework: 'Vue 3', query: 'element' },
-  { id: 'reka', label: 'Reka UI', framework: 'Vue 3', query: 'reka' }
+  { id: 'element', label: 'Element Plus', framework: 'Vue 3', query: 'element' }
 ] as const
 
 export function demoHref(id: LibraryId, options?: { example?: string; chat?: boolean; format?: Format; stream?: boolean }) {

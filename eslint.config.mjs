@@ -21,7 +21,8 @@ export default tseslint.config(
       'packages/runtime/**/*.ts',
       'kits/*/src/contract.ts',
       'kits/function-plot/src/expression.ts',
-      'kits/function-plot/src/plot.ts'
+      'kits/function-plot/src/plot.ts',
+      'presets/contract/src/**/*.ts'
     ],
     languageOptions: {
       globals: globals.es2023
@@ -35,6 +36,7 @@ export default tseslint.config(
       'presets/*/**/*.{ts,tsx}',
       'playground/**/*.{ts,tsx}'
     ],
+    ignores: ['presets/contract/**'],
     languageOptions: {
       globals: {
         ...globals.es2023,

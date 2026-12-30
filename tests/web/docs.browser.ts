@@ -170,8 +170,8 @@ test('docs viewer renders all 12 English docs by default on en-US browsers with 
   await page.getByRole('heading', { level: 1, name: 'Syntax Compatibility Matrix' }).waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 
-  // Docs viewer must stay isolated from Vue / Element Plus / Reka UI / ECharts / Leaflet
-  assert.doesNotMatch(requests.join('\n'), /packages\/vue|element-plus|reka-ui|echarts|leaflet/)
+  // Docs viewer must stay isolated from Vue / Element Plus / ECharts / Leaflet
+  assert.doesNotMatch(requests.join('\n'), /packages\/vue|element-plus|echarts|leaflet/)
   assert.deepEqual(errors, [])
 })
 
@@ -234,12 +234,12 @@ test('hovering or round-tripping across SPA routes keeps desktop layout intact w
   assert.equal(await page.evaluate(() => document.body.innerText.includes('<Reader source=')), false)
 })
 
-test('all three UI library playgrounds expose a header link to docs', async t => {
+test('both UI library playgrounds expose a header link to docs', async t => {
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 820 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
 
-  for (const query of ['?element', '?astra', '?reka'] as const) {
+  for (const query of ['?element', '?astra'] as const) {
     await page.goto(base + query)
     await page.getByRole('navigation', { name: 'UI 库切换' }).getByRole('link', { name: '文档', exact: true }).click()
     await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()

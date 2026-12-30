@@ -1,4 +1,5 @@
 import { createElement as h, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { resolveSelection, type SelectOption } from '@intelligent-md/preset-contract'
 import {
   Alert,
   AlertDescription,
@@ -13,6 +14,11 @@ import {
   Meter,
   NumberField,
   Progress,
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
   Separator,
   Slider,
   Switch,
@@ -127,6 +133,31 @@ export type AstraTextFieldProps = {
 
 export function AstraTextField({ multiline, ...props }: AstraTextFieldProps) {
   return multiline ? h(Textarea, props) : h(Input, props)
+}
+
+type AstraSelectProps = {
+  options: SelectOption[]
+  value?: string
+  label?: string
+  placeholder?: string
+  disabled?: boolean
+  onValueChange?: (value: string) => void
+}
+
+export function AstraSelect({ options, value, label, placeholder = 'Select', disabled, onValueChange }: AstraSelectProps) {
+  const selection = resolveSelection(options, value)
+  const items = selection.items.map(item => h(SelectItem, {
+    key: item.value,
+    value: item.value,
+    disabled: item.disabled
+  }, item.label))
+  return h(Select<string>, {
+    ...selection,
+    disabled,
+    onValueChange: next => onValueChange?.(next ?? '')
+  },
+  h(SelectTrigger, { 'aria-label': label || placeholder, className: 'imd-astra-select' }, h(SelectValue, { placeholder })),
+  h(SelectPopup, null, items))
 }
 
 type CellAlign = 'start' | 'center' | 'end'

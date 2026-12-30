@@ -60,7 +60,8 @@ test('shared prompt builder identifies each UI library catalog and attaches expr
   const [withTheorem] = buildPromptMessages(elementContract, [{ role: 'user', content: '解释拉格朗日中值定理' }])
   assert.ok(JSON.parse(withTheorem.content.split('\n').at(-1)!).components.VChartMeanValue)
 
-  assert.equal(libraryFor({ Accordion: {} }), 'reka')
+  assert.equal(libraryFor({ NumberField: {}, Timeline: {} }), 'element')
+  assert.equal(libraryFor({ 'number-field': {}, 'function-plot': {} }), 'astra')
 })
 
 const metricsContract = {

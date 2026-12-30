@@ -46,8 +46,12 @@ import { definePreset, scopePreset, type Preset } from '@intelligent-md/runtime'
 export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}): Preset =>
   scopePreset({
     name: 'my-company',
-    components: { /* ... */ },
-    markdown: { hr: 'Divider' },
+    components: {
+      Slider: {
+        component: MySlider,
+        contract: { content: 'none', props: { track: { type: 'string', required: true } } }
+      }
+    },
     ui: { Text: 'span' },
     dialects: { githubAlerts: true }
   }, options)
@@ -56,37 +60,108 @@ export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}):
 
 ---
 
-## 2. 跨库统一基础语义组件
+## 2. Preset Contract（预设契约）
 
-三套官方预设对常见基础组件对齐了统一语义名与逻辑契约，使同一份 MDX / MDC 文档与博客文章可直接在不同 UI 库之间切换：
+`presets/contract`（`@intelligent-md/preset-contract`）集中定义官方 UI 预设的组件契约。每个预设自行选择封装哪些组件、哪些默认注册、哪些需要通过 `optional` 开启。两个预设都提供某个组件时，共用它的名称、内容类型、属性、默认值、绑定、事件和流式预览规则。模型只收到当前已注册的契约。
 
-| 组件名 | `content` | 核心属性与模型 | 说明 |
-| --- | --- | --- | --- |
-| `Card` | `'blocks'` | `title?` | 卡片容器（各库附加 `emphasis` / `footer` / `shadow` 等扩展） |
-| `Alert` | `'inline'` | `title?`, `tone?` | 提示横幅（Astra / Element Plus） |
-| `Divider` | `'none'` | 无 | 分割线，自动路由原生 Markdown `---` |
-| `Button` | `'inline'` | `press` 事件 | 标准动作按钮，兼容 `action="<id>.<method>"` 与套件 |
-| `Slider` | `'none'` | `value`, `label?`, `min`, `max`, `step` | 数值滑块，可双向 `bind` 与热换库 |
-| `ProgressBar` | `'none'` | `value` (`0..100`), `label?` | 进度条（避开原生 `<progress>` 冲突） |
-| `Checkbox` | `'inline'` | `checked` | 复选框 |
-| `Switch` | `'inline'` | `checked` | 开关 |
-| `TextField` | `'none'` | `value`, `label?`, `placeholder?`, `multiline?` | 单行/多行文本输入（避开 `<input>` / `<textarea>` 冲突） |
+**第三方预设可以独立定义契约。** 直接用 `definePreset` 注册组件即可。即便与官方预设的组件同名，运行时也只使用最终注册的契约。第三方无需依赖 `@intelligent-md/preset-contract`。
 
-所有官方预设共享以下通用选项：
+### 两个官方预设当前默认提供的组件
+
+AstraFoundry 与 Element Plus 共有 **14 个组件**。Astra 还提供 `CodeBlock`，Element Plus 还提供 `Image`。跨库文档建议用 Markdown 代码围栏和 `![说明](/cover.png)`。库里缺少对应组件时，渲染器会使用原生 HTML。显式组件标签只在注册了该组件的预设中可用。
+
+| 功能 | 组件 | 用法 |
+| --- | --- | --- |
+| 布局与容器 | `Card`、`Divider` | 卡片接受可选的 `title` 和块级内容，分割线也可写成 Markdown `---` |
+| 代码展示 | `CodeBlock`（Astra） | 代码围栏在 Element Plus 中渲染为 `<pre><code>`。显式组件接受 `code` 和可选的 `lang`、`meta` |
+| 图片 | `Image`（Element Plus） | Markdown 图片在 Astra 中渲染为 `<img>`。显式组件接受 `src`、`alt`、`title`、`width`、`height` 和 `fit` |
+| 提示与状态 | `Alert`、`Badge` | 行内正文，`tone` 可选 `neutral`、`info`、`success`、`danger`。提示可加 `title`，标签可用 `variant="soft"` 或 `"outline"` |
+| 数值展示 | `ProgressBar`、`Meter` | `ProgressBar` 表示任务进度，`Meter` 表示区间用量。两者的 `value` 均为 0–100，支持 `label`，可与数值输入共享 `bind` |
+| 数值输入 | `Slider`、`NumberField` | `value`、`label`、`min`、`max`、`step`。默认范围 0–100，步长默认 1，最小 0.001 |
+| 文本输入 | `TextField` | 字符串 `value`，支持 `label`、`placeholder`、`multiline` |
+| 下拉单选 | `Select` | 必填的 `options` 至少包含一个 `{ label, value, disabled? }` 选项。`label` 和 `value` 均为非空字符串。控件支持 `label`、`placeholder`、`disabled` 和字符串 `value` |
+| 布尔选择 | `Checkbox`、`Switch` | 布尔值 `checked`，文字写在标签内，可用 `label` 设置无障碍名称 |
+| 切换按钮 | `Toggle` | 布尔值 `pressed` 默认为 `false`，文字写在标签内，可与 `Switch` 或 `Checkbox` 共享 `bind` |
+| 操作 | `Button` | 行内文字，`variant` 可选 `primary`、`secondary`、`ghost`，通过 `press` 触发 `action` |
+
+Element Plus 使用 `ElTag` 渲染 `Badge`，使用 `ElInputNumber` 渲染 `NumberField`。`Toggle` 对应 `ElCheckboxButton`，`Meter` 复用 `ElProgress` 并设置 `role="meter"`。下例在两套默认预设中都能运行。调整滑块或数字输入，进度条会同步更新。
+
+```mdx
+<Card title="阅读计划">
+<Badge tone="success" variant="outline">进行中</Badge>
+<ProgressBar label="已读" bind="reading" value={65} />
+<Slider label="调整进度" bind="reading" />
+<NumberField label="微调" bind="reading" step={5} />
+<Divider />
+<Select label="阅读时段" placeholder="选择时段" bind="period" options={[{"label":"早上","value":"am"},{"label":"晚上","value":"pm"}]} />
+<Switch bind="reminder">开启提醒</Switch>
+<Checkbox bind="reminder">接收阅读提醒</Checkbox>
+<Toggle bind="reminder">阅读提醒</Toggle>
+<Meter label="书架空间占用" value={45} />
+</Card>
+```
+
+`Select` 显示选项的 `label`，将选项的 `value` 写入 `bind`。例如，选择「晚上」会把 `period` 设为 `"pm"`。每个值应唯一，重复时只显示第一项。未选择时默认值为 `""`。绑定值与选项不匹配时显示占位文字，并保留原值。
+
+### 代码块
+
+`IntelligentMarkdown` 搭配 Astra 预设时默认把代码围栏交给库自带的 `CodeBlock`，支持 Shiki 语法高亮、行号和复制原文。使用 Astra 时需安装 `shiki` 和 `motion`。行内代码保持原样。高亮支持 TypeScript、TSX、Bash、JSON、Diff 及 `js`、`sh` 等别名，未知语言按纯文本展示。
+
+```ts title="app.ts" {2} wrap
+const count = 3
+console.log(count)
+```
+
+在 Astra 中，这个围栏会显示文件名、高亮第 2 行并自动折行。加 `no-line-numbers` 可隐藏行号。Astra 可用 `codeBlock: { showLineNumbers: false, maxHeight: 320, copyable: true }` 配置默认展示。设置 `markdown: { code: false }` 可让围栏使用原生渲染，同时保留显式组件。
+
+### 按需开启的功能
+
+`optional` 默认为 `false`。传数组按功能开启，`true` 开启该 UI 预设提供的全部扩展。下表中的每个选项独立生效。
+
+| 选项 | AstraFoundry | Element Plus |
+| --- | --- | --- |
+| `statistic` | — | `Statistic` 展示统计值、精度、前后缀 |
+| `image` | — | 为 `Image` 开启图片查看器选项 `previewSrcList`、`initialIndex` 和 `previewTeleported` |
+| `timeline` | — | `Timeline` 与 `TimelineItem` |
+| `grid` | — | `Row` 与 `Col`，使用 `gutter` 和 `span` |
+| `rate` | — | `Rate` 星级评分 |
+| `nativeProps` | `Card.emphasis`、`ProgressBar.tone`、数字输入增减按钮文案 | 卡片阴影、提示图标和 `warning`、`Badge.round` 与额外色调、环形进度、`Slider.showInput`、开关文案、按钮颜色等 |
+
+```ts
+presetElementPlus({ optional: ['statistic', 'image', 'timeline'] })
+presetAstra({ optional: ['nativeProps'] })
+```
+
+**迁移已有文档**时，将 Element Plus 的 `Tag` 改为 `Badge`（MDC 用 `::badge`），并从 `optional` 移除 `tag`。需要 `round` 或 `tone="primary"`、`tone="warning"` 时开启 `nativeProps`。`include`、`exclude`、`prefix` 在组装后生效，`include` 只筛选已开启的组件。博客端应开启文章所用的同一组扩展。`images` 可独立配置资源键映射。需要点击预览时，开启 `optional: ['image']` 并为 `Image` 传入 `previewSrcList`。
+
+**统计图表和独立套件**有单独的入口。使用分组柱状图时，安装 `echarts` 和 `vue-echarts`，再按下例叠加 `presetElementPlusCharts()`。文档出现 `VChartBar` 时才加载图表渲染器。`optional: true` 只开启 UI 预设自身提供的扩展。
+
+需要交互式[函数图](function-plot.md)时，引入 `@intelligent-md/function-plot` 并按 UI 库叠加 `presetAstraFunctionPlot()` 或 `presetElementPlusFunctionPlot()`。两者独立于 `optional`，注册同一份 `FunctionPlot` 契约。
+
+### 布局、Markdown 与流式渲染
+
+- 两库均默认关闭内置布局。使用 `layouts: true` 开启 `Stack`、`Row`、`Grid`、`Box` 和 `Spacer`。若同时开启 Element Plus 的 `grid`，其 `Row` 会优先接管同名组件。
+- 两库都支持 Markdown 分割线、任务列表与 GFM 表格。Element Plus 默认用 `ElImage` 渲染图片。设置 `markdown: { img: false }` 可让 Markdown 图片使用 `<img>`，同时保留显式 `Image` 组件。
+- `Card` 和 `Alert` 收到 `title` 后可提前预览。`Slider`、`NumberField`、`ProgressBar`、`Meter` 和 `TextField` 收到 `label` 后可提前预览。标签完整后这些属性均可省略。`Select` 和 `Checkbox` 等待闭合再挂载。详见[流式预览与骨架](streaming.md)。
+- `skeletons` 控制各库的专用骨架，Astra 默认关，Element Plus 默认开。套件私有的 `ui.Text` 分别为 `strong` 和 `span`。
+
+### 预设通用选项
+
+AstraFoundry 和 Element Plus 支持以下选项。
 - `prefix?: string`：为所有导出组件名加前缀（同时自动重写 `markdown` 中的组件名引用，不影响私有 `ui`）
 - `include?: readonly Name[]` / `exclude?: readonly Name[]`：裁剪暴露给模型与运行时的组件集合
-- `markdown?: boolean | MarkdownRoutes`：关闭或覆写原生 Markdown 路由（含 `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img`）
+- `markdown?: boolean | MarkdownRoutes`：关闭或覆写原生 Markdown 路由（含 `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img` / `code`）
 - `layouts?: boolean`：开启或关闭运行时内置响应式布局
-- `dialects?: DialectsConfig`：为预设启用或定制 Markdown 方言扩展（三套官方预设均支持透传该选项）
+- `dialects?: DialectsConfig`：为预设启用或定制 Markdown 方言扩展（两套官方预设均支持透传该选项）
 - `labels?: Partial<...>`：覆写默认文案（默认英文，可配置中文或其他语言）
 
-> [!TIP] 一套文档语法，三套官方预设通用
-> 下方示例完全由统一语义基础组件构成，点击右上角**源码**即可实时修改属性并观察 `@intelligent-md/preset-astra` 渲染效果：
+> [!TIP] Astra 扩展示例
+> 这里开启了内置布局，并用 Astra 的 `NumberField` 与 `Slider` 共享进度。点击**源码**可调整步长，观察两种输入如何同步。
 
-```mdx live title="官方预设基础语义组件总览"
+```mdx live title="Astra：滑块与数字输入联动"
 <Card title="AstraFoundry 预设实时体验">
 <Alert title="开箱即用" tone="success">无需手写字段映射，一行 presets 即可接入全套基础控件与原装表格。</Alert>
-<ProgressBar label="部署进度" bind="presetDemo" value={80} tone="result" />
+<ProgressBar label="部署进度" bind="presetDemo" value={80} />
 <Slider label="调整进度" bind="presetDemo" />
 <Row gap="md">
 <NumberField label="数值微调" bind="presetDemo" min={0} max={100} step={5} />
@@ -105,21 +180,18 @@ export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}):
 ```tsx
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetAstra } from '@intelligent-md/preset-astra'
-import { presetAstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
 import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
   presets: [
-    presetAstra({ tableCard: true }),
-    presetAstraCodeBlock(),
+    presetAstra({ optional: ['nativeProps'], tableCard: true }),
     presetAstraFunctionPlot()
   ]
 })
 ```
 
-- **包含组件**：`Card`、`Alert`、`Badge`、`Divider`、`ProgressBar`、`Meter`、`Slider`、`NumberField`、`Checkbox`、`Switch`、`Toggle`、`TextField`、`Button`。
-- **原装复合表格与代码块路由**：通过 `markdown` 的 `table` / `thead` / `tbody` / `tr` / `th` / `td` 直连 `@astrafoundry/design/ui` 原装 `Table` 套件；叠加 `presetAstraCodeBlock()` 可将围栏代码块路由到 `@astrafoundry/design/beui/agents/code-block` 原装 `CodeBlock`（自带 Shiki 亮暗双主题高亮、行号与复制动效）。
+- Astra 默认使用原生 `Table` 套件和 `CodeBlock`。已有项目仍可使用 `presetAstraCodeBlock()` 单独配置围栏路由。
 - **独立样式**：`@intelligent-md/preset-astra/style.css` 不要求宿主配置 Tailwind `@source` 扫描 preset 目录。
 
 ### `@intelligent-md/preset-element-plus`（Vue 3 + `element-plus`）
@@ -127,6 +199,8 @@ const runtime = createIntelligentMD({
 ```ts
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
+import { presetElementPlusCharts } from '@intelligent-md/preset-element-plus/charts'
 import 'element-plus/dist/index.css'
 import '@intelligent-md/preset-element-plus/style.css'
 
@@ -134,28 +208,20 @@ const runtime = createIntelligentMD({
   presets: [
     presetElementPlus({
       skeletons: true,
+      optional: ['statistic', 'image', 'timeline'],
       table: 'el-table' // 'el-table' | 'styled' | false
-    })
+    }),
+    presetElementPlusFunctionPlot(),
+    presetElementPlusCharts()
   ]
 })
 ```
 
-- **包含组件**：`Row`、`Col`、`Divider`、`Image`、`Card`、`Alert`、`Tag`、`Statistic`、`Timeline`、`TimelineItem`、`ProgressBar`、`Slider`、`Checkbox`、`Switch`、`Rate`、`TextField`、`Button`。
-- **真实 `ElTable` 富文本路由**：默认通过 `ElTable` + `ElTableColumn` 渲染原生 GFM 表格，并保留表头与单元格内的加粗、代码、公式与列对齐，在 `<IntelligentMarkdown>` 与 `createMDCBlog` 的 `ProseTable` 中同样生效；也可切到 `table: 'styled'` 避免引入 `ElTable`。
-- **自定义图片白名单**：可通过 `images: { keys, resolve }` 将 `Image` 的 `src` 限制为受控本地资源键。
+启用图表预设后，文档可以用 `VChartBar` 比较多组数据。`values` 中的数值与 `labels` 按顺序一一对应。
 
-### `@intelligent-md/preset-reka`（Vue 3 + `reka-ui`）
-
-```ts
-import { createIntelligentMD } from '@intelligent-md/runtime'
-import { presetReka } from '@intelligent-md/preset-reka'
-import '@intelligent-md/preset-reka/style.css' // 省略即可保持完全 headless
-
-const runtime = createIntelligentMD({
-  presets: [presetReka()]
-})
+```mdx
+<VChartBar data={{"unit":"秒","labels":["首页","详情页"],"series":[{"name":"优化前","values":[3,5]},{"name":"优化后","values":[1,2]}]}} />
 ```
 
-- **包含组件**：`Card`、`Button`、`Slider`、`ProgressBar`、`Checkbox`、`Switch`、`Toggle`、`Divider`、`Accordion`、`AccordionItem`。
-- **默认开启内置布局**：`layouts: true`，直接搭配 `Stack` / `Row` / `Grid` / `Box` / `Spacer` 使用；`Divider` 覆写内置分割线并接管原生 `---`。
-- **可选主题样式**：引入 `@intelligent-md/preset-reka/style.css` 获得基于 `--imd-rk-*` CSS 变量的默认外观，省略即纯无头原语。
+- **真实 `ElTable` 富文本路由**：默认通过 `ElTable` + `ElTableColumn` 渲染原生 GFM 表格，并保留表头与单元格内的加粗、代码、公式与列对齐，在 `<IntelligentMarkdown>` 与 `createMDCBlog` 的 `ProseTable` 中同样生效；也可切到 `table: 'styled'` 避免引入 `ElTable`。
+- **自定义图片白名单**：可通过 `images: { keys, resolve }` 将 `Image` 的 `src` 限制为受控本地资源键。

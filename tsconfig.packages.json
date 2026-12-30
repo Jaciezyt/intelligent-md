@@ -7,6 +7,7 @@
     "packages/runtime/**/*.ts",
     "kits/*/src/contract.ts",
     "kits/function-plot/src/expression.ts",
-    "kits/function-plot/src/plot.ts"
+    "kits/function-plot/src/plot.ts",
+    "presets/contract/src/**/*.ts"
   ]
 }

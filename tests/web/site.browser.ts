@@ -82,8 +82,6 @@ test('official landing site defaults to English on en-US browsers with live prev
   // Quickstart tabs (official AstraFoundry CodeBlock with Shiki syntax highlighting)
   await page.locator('#quickstart .imd-astra-code-block span[style*="--agent-code-light"]').first().waitFor()
   await page.getByText('@intelligent-md/preset-astra').first().waitFor()
-  await page.getByRole('tab', { name: 'Reka UI' }).click()
-  await page.getByText('presetReka').first().waitFor()
   await page.getByRole('tab', { name: 'Element Plus' }).click()
   await page.getByText('presetElementPlus').first().waitFor()
 
@@ -97,8 +95,8 @@ test('official landing site defaults to English on en-US browsers with live prev
   await page.setViewportSize({ width: 375, height: 812 })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 
-  // Zero examples/ui, Vue, Element Plus, Reka UI, ECharts or Leaflet on landing
-  assert.doesNotMatch(requests.join('\n'), /examples\/ui|packages\/vue|element-plus|reka-ui|echarts|leaflet/)
+  // Zero examples/ui, Vue, Element Plus, ECharts or Leaflet on landing
+  assert.doesNotMatch(requests.join('\n'), /examples\/ui|packages\/vue|element-plus|echarts|leaflet/)
   assert.deepEqual(errors, [])
 
   // SPA navigation between landing, docs and AstraFoundry keeps the same document without full reload
@@ -125,10 +123,6 @@ test('official landing site defaults to English on en-US browsers with live prev
   await page.getByRole('link', { name: 'Open Element Plus Demo' }).click()
   await page.getByRole('textbox', { name: '文档源码' }).waitFor()
   assert.match(page.url(), /\?element/)
-
-  await page.getByRole('link', { name: 'Reka UI' }).click()
-  await page.getByRole('textbox', { name: '文档源码' }).waitFor()
-  assert.match(page.url(), /\?reka/)
 
   await page.getByRole('link', { name: 'AstraFoundry' }).click()
   await page.getByRole('textbox', { name: '文档源码' }).waitFor()

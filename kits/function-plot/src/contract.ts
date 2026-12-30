@@ -19,6 +19,8 @@ const requiredNumber = { ...coordinate, required: true } as const
 const array = (items: Shape, maxLength = 12): Shape => ({ type: 'array', minLength: 1, maxLength, items, required: true })
 const object = (fields: Record<string, Shape>): Shape => ({ type: 'object', fields })
 
+export const functionPlotPreview = { partial: true, atomic: ['curves.expression', 'parameters'] } as const
+
 export const functionPlotContract = {
   contract: {
     content: 'none',

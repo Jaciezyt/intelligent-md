@@ -150,6 +150,35 @@
   aspect-ratio: 2 / 1;
 }
 
+.imd-function {
+  --imd-plot-surface: var(--el-bg-color);
+  --imd-plot-grid: var(--el-border-color-lighter);
+  --imd-plot-axis: var(--el-text-color-placeholder);
+  --imd-plot-cursor: var(--el-text-color-secondary);
+  --imd-plot-curve-1: var(--el-color-primary-dark-2);
+  --imd-plot-curve-2: var(--el-color-success-dark-2);
+  --imd-plot-curve-3: var(--el-color-warning-dark-2);
+  --imd-plot-curve-4: var(--el-color-danger-dark-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 1em 0;
+  padding: 14px;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--el-border-radius-base);
+  background: var(--imd-plot-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.imd-function figcaption { gap: 10px }
+.imd-function svg[role="slider"] { width: 100%; fill: var(--el-text-color-secondary); font-size: 12px; cursor: crosshair; touch-action: pan-y }
+.imd-function svg[role="slider"]:focus-visible { outline: 2px solid var(--el-color-primary) }
+.imd-function .if-values { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-top: 10px; font-size: 14px; border-top: 1px solid var(--el-border-color-light) }
+.imd-function .if-values > div { display: flex; flex: 1 1 10em; justify-content: space-between; gap: 8px; min-width: 0 }
+.imd-function .if-values output { font-weight: 600 }
+.imd-function .imd-skel-text { display: inline-block; height: .8em; border-radius: 4px; background: var(--el-fill-color) }
+.imd-el-plot-param { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px }
+
 .imd-el-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -211,6 +240,8 @@
   }
 }
 
+.imd-el-chart,
+.imd-el-skel-chart { height: 290px; border-radius: 8px }
 .imd-el-skel-text { display: inline-block; height: 1em; vertical-align: -0.14em; border-radius: 4px }
 .imd-el-skel-alert { height: 36px; border-radius: var(--el-border-radius-base) }
 .imd-el-skel-circle { width: 126px; height: 126px; border-radius: 50% }

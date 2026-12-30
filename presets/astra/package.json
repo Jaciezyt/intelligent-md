@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@intelligent-md/core": "workspace:*",
+    "@intelligent-md/preset-contract": "workspace:*",
     "@intelligent-md/runtime": "workspace:*"
   },
   "peerDependencies": {
@@ -26,12 +27,6 @@
   },
   "peerDependenciesMeta": {
     "@intelligent-md/function-plot": {
-      "optional": true
-    },
-    "motion": {
-      "optional": true
-    },
-    "shiki": {
       "optional": true
     }
   }

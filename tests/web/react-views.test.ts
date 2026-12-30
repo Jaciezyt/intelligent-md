@@ -33,7 +33,7 @@ Object.assign(globalThis, {
 // Verify @intelligent-md/react and React kit views never import Vue.
 const guard = registerHooks({
   resolve(specifier, context, next) {
-    if (/^(?:@intelligent-md\/(?:vue|components)|@vue|vue|element-plus|reka-ui|leaflet)(?:\/|$)/.test(specifier)
+    if (/^(?:@intelligent-md\/(?:vue|components)|@vue|vue|element-plus|leaflet)(?:\/|$)/.test(specifier)
       || /\/kits\/(?:map|function-plot)\/src\/(?:view|canvas|leaflet|index)\.ts$/.test(specifier)) {
       throw new Error('React view depends on Vue or an example SDK: ' + specifier)
     }

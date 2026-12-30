@@ -2,11 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { compileExpression } from '@intelligent-md/function-plot/expression'
 import { samplePlot, ticks } from '@intelligent-md/function-plot/plot'
-import { astraTopic, elementTopic, rekaTopic, richTopic } from '../../playground/shared/fixture.ts'
+import { astraTopic, elementTopic, richTopic } from '../../playground/shared/fixture.ts'
 import { topics as richTopics } from '../../playground/shared/topics.ts'
 import { example as elementExample, topics as elementTopics } from '../../playground/element/examples.ts'
 import { example as astraExample, topics as astraTopics } from '../../playground/astra/examples.ts'
-import { example as rekaExample, topics as rekaTopics } from '../../playground/reka/examples.ts'
 
 test('numeric plot expressions share a grammar and use standard precedence', () => {
   const values = new Map([['a', 2], ['b', -1]])
@@ -50,7 +49,7 @@ test('plot sampling breaks at poles, jumps and domain gaps while retaining steep
   assert.equal(samplePlot([], { ...bounds, yMax: -7 }, 300, 200), undefined)
 })
 
-test('fixture routes rich, Element Plus, AstraFoundry and Reka UI topics accurately', () => {
+test('fixture routes rich, Element Plus and AstraFoundry topics accurately', () => {
   richTopics.forEach(([, prompt], index) => assert.equal(richTopic(prompt), index, prompt))
   assert.equal(richTopic('请用二次函数演示拉格朗日中值定理'), 0)
   assert.equal(richTopic('指数函数'), -1)
@@ -72,11 +71,4 @@ test('fixture routes rich, Element Plus, AstraFoundry and Reka UI topics accurat
     assert.ok(astraExample(index, 'mdx').length > 0)
   }
   assert.match(astraExample(astraTopic('讲讲二次函数'), 'mdx'), /<FunctionPlot /)
-
-  for (const [index, [name, question]] of rekaTopics.entries()) {
-    assert.equal(rekaTopic(name), index, name)
-    assert.equal(rekaTopic(question), index, question)
-    assert.ok(rekaExample(index, 'mdc').length > 0)
-  }
-  assert.match(rekaExample(rekaTopic('画二次函数'), 'mdx'), /<FunctionPlot /)
 })

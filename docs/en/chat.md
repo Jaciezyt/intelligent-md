@@ -1,8 +1,8 @@
 # Playground Landing Site & Multi-Turn Chat Debugging
 
-[Project Home](../../README.md) · [Landing Site](../../playground/site/main.tsx) · [Element Plus](../../playground/element/main.ts) · [AstraFoundry](../../playground/astra/main.tsx) · [Reka UI](../../playground/reka/main.ts) · [Server Proxy](../../playground/shared/server.ts)
+[Project Home](../../README.md) · [Landing Site](../../playground/site/main.tsx) · [Element Plus](../../playground/element/main.ts) · [AstraFoundry](../../playground/astra/main.tsx) · [Server Proxy](../../playground/shared/server.ts)
 
-All three Playgrounds use the official UI presets (`@intelligent-md/preset-element-plus`, `@intelligent-md/preset-astra`, `@intelligent-md/preset-reka`) paired with ready-made UI libraries (Vue 3: `element-plus` + `vue-echarts` / `reka-ui`; React 19: `@astrafoundry/design`).
+Both playgrounds enable `optional: true` on their [official presets](presets.md) and add `FunctionPlot`. The Vue demo also uses Vue ECharts. The React demo includes a `SetValueButton` for its reading plan.
 
 ## Launch Modes & Model Chat Modes
 
@@ -12,14 +12,14 @@ Run `pnpm install --frozen-lockfile` at the workspace root, then choose a launch
 | --- | --- | --- |
 | `pnpm dev:chat` | An HTTP-compatible endpoint on a temporary loopback port returning preset SSE streams by topic, labeled "Local Mock" | No; external model configuration is ignored |
 | `pnpm dev` (with `.env.local` configured) | Requests the configured model via Vite's local dev proxy `/api/chat` (API key never enters the browser) | Calls the configured endpoint after clicking Send |
-| `pnpm dev` (no model configured) or static build `pnpm preview` | 1. All 3 UI library examples support local editing and streaming replay<br>2. When switching to "Model Chat", you can enter your own OpenAI-compatible API credentials (BYOK) and connect directly from the browser | Connects directly to the target URL only when the user fills in credentials and sends |
+| `pnpm dev` (no model configured) or static build `pnpm preview` | 1. Both UI library demos support local editing and streaming replay<br>2. When switching to "Model Chat", you can enter your own OpenAI-compatible API credentials (BYOK) and connect directly from the browser | Connects directly to the target URL only when the user fills in credentials and sends |
 
 ## Landing Site (`/`)
 
 Visit the root path `/` to open the landing site ([playground/site/main.tsx](../../playground/site/main.tsx)), built with `@astrafoundry/design`, featuring:
 
 - **Interactive Live Preview Stage**: Switch between "Interactive Function Plot", "Two-Way State Sync", and "Partial Fault Recovery" as well as `MDX / MDC`, edit the source directly, or replay streaming output.
-- **Three Ready-to-Use UI Library Cards**: Jump directly into the editor mode or chat mode for Element Plus, AstraFoundry, or Reka UI.
+- **Two Ready-to-Use UI Library Cards**: Jump directly into the editor mode or chat mode for Element Plus or AstraFoundry.
 - **Core Capabilities, Quick Integration Snippets & Package Table**: Includes one-click code copy and light/dark theme switching.
 
 ## Online Docs Hub (`?docs`)
@@ -45,17 +45,9 @@ All chart components load ECharts on demand and provide matched-height skeleton 
 - Interaction & layout: `reading`, `dashboard`, `feedback`, `tour`, `layout`, `stream`, `recovery`, `blog`
 - Parameterized general-purpose function plots: `quadratic`, `functions`
 
-## Reka UI Playground (`?reka`)
-
-[Reka UI Playground](../../playground/reka/main.ts) uses Vue 3, `@intelligent-md/preset-reka`, `reka-ui` headless primitives, `@intelligent-md/function-plot`, and `@intelligent-md/map` (using OpenStreetMap tiles by default) with runtime built-in layouts kept enabled:
-
-- 8 editable examples: `reading`, `map`, `quadratic`, `functions`, `layout`, `controls`, `stream`, `recovery`
-- Open `?reka&example=map` to edit [POI markers and routes](map.md#letting-the-model-mark-places-and-draw-routes). The basemap loads online tiles while place lookups use local data. When offline, choose the offline schematic under "Basemap". For other map SDKs, see [Integrating Third-Party Maps](map.md#integrating-third-party-maps).
-- Demonstrates `encode` / `decode` mapping for array-valued sliders, `geocode` service scheduling, `action` instance routing, and one-click toolbar hot-swapping of the slider library (`Reka UI ⇄ Element Plus`, calling `runtime.replaceComponents()` without losing shared state).
-
 ## Chat Model Integration: Local Proxy vs. Browser BYOK
 
-All three UI library Playgrounds share [playground/shared/prompt.ts](../../playground/shared/prompt.ts) to build the system prompt and component contract JSON:
+Both UI library playgrounds share [playground/shared/prompt.ts](../../playground/shared/prompt.ts) to build the system prompt and component contract JSON:
 
 1. **Local Proxy (recommended for local development)**: Copy [.env.example](../../.env.example) at the repository root to `.env.local`, fill in `OPENAI_BASE_URL`, `OPENAI_MODEL`, and `OPENAI_API_KEY`, and restart `pnpm dev`. Keys are read only on the Vite dev server and are never sent to the browser.
    ```dotenv

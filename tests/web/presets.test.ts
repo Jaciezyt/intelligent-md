@@ -6,11 +6,14 @@ import remarkGfm from 'remark-gfm'
 import { createIntelligentMD } from '@intelligent-md/runtime'
 
 const dom = new JSDOM('<!doctype html><html><body><main></main></body></html>', { url: 'http://localhost/' })
+// Base UI forwards a switch click to its input with PointerEvent, missing in jsdom 26.
+Object.assign(dom.window, { PointerEvent: dom.window.PointerEvent ?? dom.window.MouseEvent })
 Object.assign(globalThis, {
   window: dom.window,
   document: dom.window.document,
   Element: dom.window.Element,
   HTMLElement: dom.window.HTMLElement,
+  HTMLImageElement: dom.window.HTMLImageElement,
   SVGElement: dom.window.SVGElement,
   Node: dom.window.Node,
   Event: dom.window.Event,
@@ -41,10 +44,11 @@ const Vue = await import('vue')
 const { IntelligentMarkdown: VueMarkdown } = await import('@intelligent-md/vue')
 const { createMDCBlog } = await import('@intelligent-md/vue/blog')
 const { presetElementPlus } = await import('@intelligent-md/preset-element-plus')
-const { presetReka } = await import('@intelligent-md/preset-reka')
 
 const portableDoc = [
   '## 跨 UI 预设通用文档',
+  '',
+  '![封面](/cover.png "封面图片")',
   '',
   '---',
   '',
@@ -55,13 +59,25 @@ const portableDoc = [
   '',
   '<Card title="进度控制">',
   '',
+  '<Badge tone="success" variant="outline">已同步</Badge>',
+  '',
+  '<Alert tone="info">同步进度</Alert>',
+  '',
+  '<Button variant="primary">提交</Button>',
+  '',
   '<ProgressBar label="完成度" bind="progress" value={65} />',
+  '',
+  '<Meter label="已用额度" bind="progress" />',
   '',
   '<Slider label="完成度" bind="progress" min={0} max={100} />',
   '',
+  '<NumberField label="微调" bind="progress" step={5} />',
+  '',
   '<Checkbox checked={true}>任务已完成</Checkbox>',
   '',
-  '<Switch checked={true}>开启通知</Switch>',
+  '<Switch bind="notify" checked={true}>开启通知</Switch>',
+  '',
+  '<Toggle bind="notify">通知</Toggle>',
   '',
   '- [x] 已完成任务',
   '- [ ] 待办任务',
@@ -98,6 +114,18 @@ test('presetAstra renders official AstraFoundry Table suite, unified controls an
   assert.ok(host.querySelector('tbody td code')?.textContent === '12ms')
   assert.ok(host.querySelector('textarea[aria-label="备注"]'))
   assert.ok(host.querySelector('.imd-astra-card'))
+  assert.ok(host.querySelector('img[src="/cover.png"][alt="封面"][title="封面图片"]'))
+  assert.match(host.textContent!, /已同步.*同步进度.*提交/s)
+  assert.equal(host.querySelector<HTMLInputElement>('input[aria-label="微调"]')?.value, '65')
+  assert.equal(host.querySelector('[role="meter"][aria-label="已用额度"]')?.getAttribute('aria-valuenow'), '65')
+  assert.equal(host.querySelector('[data-imd-component="Checkbox"] [role="checkbox"]')?.getAttribute('aria-checked'), 'true')
+  const toggle = host.querySelector<HTMLButtonElement>('button[aria-pressed]')!
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true')
+  act(() => toggle.click())
+  assert.equal(session.getSnapshot().state.notify, false)
+  assert.equal(host.querySelector('[role="switch"]')?.getAttribute('aria-checked'), 'false')
+  act(() => host.querySelector<HTMLElement>('[role="switch"]')!.click())
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true')
   assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-astra-task-checkbox[aria-checked="true"]'))
   assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-astra-task-checkbox[aria-checked="false"]'))
 
@@ -105,7 +133,7 @@ test('presetAstra renders official AstraFoundry Table suite, unified controls an
   const exportedMdx = session.export({ format: 'mdx', mode: 'interactive' })
   const { default: Post } = await evaluate(exportedMdx, { ...jsxRuntime, remarkPlugins: [remarkGfm] })
   const blog = createMDXBlog({ presets: [presetAstra()] })
-  assert.ok(blog.components.table && blog.components.thead && blog.components.tbody && blog.components.tr && blog.components.th && blog.components.td && blog.components.input)
+  for (const tag of ['table', 'thead', 'tbody', 'tr', 'th', 'td', 'input']) assert.ok(blog.components[tag], tag)
 
   const blogHost = document.createElement('div')
   document.body.append(blogHost)
@@ -145,10 +173,10 @@ test('presetAstra renders official AstraFoundry Table suite, unified controls an
   assert.ok(prefixed.contracts.some(c => c.name === 'AstraDivider'))
 })
 
-test('presetElementPlus renders the same semantic document, preserves rich cells in ElTable and supports ProseTable', async t => {
+test('presetElementPlus renders the same semantic document, syncs shared controls and preserves rich cells in ElTable', async t => {
   const runtime = createIntelligentMD({ presets: [presetElementPlus()] })
   const session = runtime.open({ format: 'mdx', documentId: 'el-preset' })
-  session.append(portableDoc + '\n\n<TextField label="建议" multiline={true} />')
+  session.append(portableDoc + '\n\n<TextField label="建议" multiline={true} />\n\n```ts\nconst n = 1\n```')
   session.finish()
 
   const host = document.createElement('div')
@@ -164,6 +192,36 @@ test('presetElementPlus renders the same semantic document, preserves rich cells
   })
 
   assert.ok(host.querySelector('.el-card'))
+  assert.equal(host.querySelector('.el-tag--success.el-tag--plain')?.textContent, '已同步')
+  assert.equal(host.querySelector('.el-button--primary')?.textContent, '提交')
+  assert.match(host.querySelector('.el-alert')!.textContent!, /同步进度/)
+  assert.ok(host.querySelector('.el-image img[src="/cover.png"][alt="封面"][title="封面图片"]'))
+  assert.equal(host.querySelector('.el-image__preview'), null)
+  assert.equal(host.querySelector('pre > code')?.textContent, 'const n = 1')
+  assert.equal(host.querySelector<HTMLInputElement>('.el-input-number input[aria-label="微调"]')?.value, '65')
+  const meter = host.querySelector('.el-progress[role="meter"][aria-label="已用额度"]')!
+  assert.equal(meter.getAttribute('aria-valuenow'), '65')
+  assert.ok(host.querySelector('.el-progress[role="progressbar"][aria-label="完成度"]'))
+  const numInput = host.querySelector<HTMLInputElement>('.el-input-number input')!
+  numInput.dispatchEvent(new dom.window.KeyboardEvent('keydown', { code: 'ArrowUp' }))
+  await Vue.nextTick()
+  assert.equal(session.getSnapshot().state.progress, 70)
+  numInput.value = ''
+  numInput.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+  numInput.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+  await Vue.nextTick()
+  assert.equal(session.getSnapshot().state.progress, 70)
+  assert.equal(meter.getAttribute('aria-valuenow'), '70')
+  assert.equal(host.querySelector('.el-slider [role="slider"]')?.getAttribute('aria-valuenow'), '70')
+  const toggle = host.querySelector<HTMLInputElement>('.el-checkbox-button input')!
+  assert.equal(toggle.checked, true)
+  toggle.click()
+  await Vue.nextTick()
+  assert.equal(session.getSnapshot().state.notify, false)
+  assert.equal(host.querySelector<HTMLInputElement>('.el-switch input')?.checked, false)
+  host.querySelector<HTMLInputElement>('.el-switch input')!.click()
+  await Vue.nextTick()
+  assert.equal(toggle.checked, true)
   assert.ok(host.querySelector('.el-divider'))
   assert.ok(host.querySelector('.el-progress'))
   assert.ok(host.querySelector('.el-slider'))
@@ -175,7 +233,9 @@ test('presetElementPlus renders the same semantic document, preserves rich cells
   assert.ok(host.querySelector('.el-table'))
   assert.equal(host.querySelector('.el-table strong')?.textContent, '延迟')
   assert.equal(host.querySelector('.el-table code')?.textContent, '12ms')
+})
 
+test('presetElementPlus supports styled tables and MDC blog ProseTable', async t => {
   // Styled table option avoids ElTable while keeping Element Plus visual tokens.
   const styledRuntime = createIntelligentMD({ presets: [presetElementPlus({ table: 'styled', prefix: 'El' })] })
   assert.ok(styledRuntime.contracts.some(c => c.name === 'ElCard'))
@@ -218,42 +278,6 @@ test('presetElementPlus renders the same semantic document, preserves rich cells
   assert.ok(blogHost.querySelector('.el-table'))
   assert.equal(blogHost.querySelector('.el-table strong')?.textContent, '速度')
   assert.equal(blogHost.querySelector('.el-table code')?.textContent, '99')
-})
-
-test('presetReka renders the same semantic document, built-in layouts, table and runtime-level ui', async t => {
-  const runtime = createIntelligentMD({ presets: [presetReka()] })
-  assert.deepEqual(runtime.ui, { Text: 'span' })
-  const session = runtime.open({ format: 'mdx', documentId: 'reka-preset' })
-  session.append(portableDoc + '\n\n<Accordion defaultOpen="a">\n<AccordionItem value="a" title="折叠项">\n\n详情\n\n</AccordionItem>\n</Accordion>')
-  session.finish()
-
-  const host = document.createElement('div')
-  document.body.append(host)
-  const app = Vue.createApp({ render: () => Vue.h(VueMarkdown, { session }) })
-  app.mount(host)
-  await Vue.nextTick()
-  await Vue.nextTick()
-  t.after(() => {
-    app.unmount()
-    session.dispose()
-    host.remove()
-  })
-
-  assert.ok(host.querySelector('.imd-rk-card'))
-  assert.ok(host.querySelector('.imd-rk-sep'))
-  assert.ok(host.querySelector('.imd-rk-progress'))
-  assert.ok(host.querySelector('.imd-rk-slider-thumb'))
-  assert.ok(host.querySelector('.imd-rk-checkbox'))
-  assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-rk-task-checkbox[data-state="checked"]'))
-  assert.ok(host.querySelector('li[data-task-list-item] > p > .imd-rk-task-checkbox[data-state="unchecked"]'))
-  assert.ok(host.querySelector('.imd-rk-switch'))
-  assert.ok(host.querySelector('.imd-rk-accordion'))
-  assert.ok(host.querySelector('.imd-rk-table'))
-  assert.equal(host.querySelector('.imd-rk-table strong')?.textContent, '延迟')
-
-  const mdcBlog = createMDCBlog({ presets: [presetReka()] })
-  assert.ok(mdcBlog.components.ProseTable && mdcBlog.components.ProseHr)
-  assert.ok(mdcBlog.components.ProgressBar && mdcBlog.components['progress-bar'])
 })
 
 test('Vue and React route table sub-elements thead/tbody/tr/th/td and expose Prose* sub-element components', async t => {

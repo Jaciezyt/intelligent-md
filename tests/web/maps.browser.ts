@@ -67,7 +67,7 @@ for (const format of ['mdx', 'mdc']) {
     await first.locator('.leaflet-control-zoom-in').click()
     await zoom(page, 13)
     await click('换库')
-    await page.locator('.imd-rk-slider-thumb').waitFor()
+    await page.locator('.native-slider').waitFor()
     await zoom(page, 13)
     await click('单步')
     await expectCounts({ queries: 1, mounts: 1 })
@@ -233,4 +233,81 @@ test('playback controls, diagnosis, export allowlist and a new document during a
   await expectCounts({ active: 0, queries: 1, pans: 1, cancelled: 0 })
   assert.equal(await first.getAttribute('data-center'), '30.27,120.15')
   await zoom(page, 8)
+})
+
+const tiles = 'https://tile.openstreetmap.org/**'
+const tilePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8b8AAAAASUVORK5CYII=', 'base64')
+
+test('Leaflet switches OSM/offline preserving viewport, overlays and tile errors, and syncs model coordinates', async t => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  t.after(() => page.close())
+  await page.route(tiles, route => route.fulfill({ status: 200, contentType: 'image/png', body: tilePng }))
+  page.setDefaultTimeout(8000)
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(server.resolvedUrls!.local[0] + '?maps&leaflet&osm&editor&zoom=12')
+  const editor = page.getByRole('textbox', { name: '文档源码' })
+  const route = [{ lat: 30.259, lng: 120.151 }, { lat: 30.253, lng: 120.145 }, { lat: 30.249, lng: 120.142 }, { lat: 30.244, lng: 120.140 }, { lat: 30.239, lng: 120.147 }]
+  const bounds = { southWest: { lat: 30.23, lng: 120.13 }, northEast: { lat: 30.27, lng: 120.16 } }
+  await editor.fill([
+    '<Slider bind="zoom" min={0} max={18} />',
+    `<Map id="m" bind="zoom" place="杭州" routes={${JSON.stringify([{ points: route }])}} />`,
+    '<Button action="m.flyTo" args={{"place":"西湖"}}>定位西湖</Button>',
+    `<Button action="m.fitBounds" args={${JSON.stringify(bounds)}}>查看全程</Button>`
+  ].join('\n\n'))
+  const map = page.locator('.imd-map .leaflet-container')
+  const chooser = page.getByRole('combobox', { name: '底图' })
+  await map.locator('.leaflet-tile-loaded[src*="/12/"]').first().waitFor()
+  const line = map.locator('.imd-map-route polyline').first()
+  const start = await line.getAttribute('points')
+  assert.equal(start?.split(' ').length, 5)
+  await map.locator('.leaflet-control-zoom-in').click()
+  await zoom(page, 13)
+  await map.locator('.leaflet-tile-loaded[src*="/13/"]').first().waitFor()
+  assert.notEqual(await line.getAttribute('points'), start)
+  assert.equal(await map.getByRole('link', { name: 'OpenStreetMap' }).getAttribute('href'), 'https://www.openstreetmap.org/copyright')
+  await page.getByRole('button', { name: '定位西湖' }).click()
+  await page.locator('.imd-map [role=status]').getByText('西湖').waitFor()
+  const center = (await map.getAttribute('data-center'))!
+  const [lat, lng] = center.split(',').map(Number)
+  assert.ok(Math.abs(lat - 30.25) < 0.0001 && Math.abs(lng - 120.14) < 0.0001)
+  const beforeSwitch = await line.getAttribute('points')
+  await chooser.selectOption('offline')
+  assert.equal(await line.getAttribute('points'), beforeSwitch)
+  assert.equal(await map.getAttribute('data-center'), center)
+  assert.equal(await map.getAttribute('data-zoom'), '13')
+  assert.equal(await map.getByRole('link', { name: 'OpenStreetMap' }).count(), 0)
+  assert.equal(await map.locator('.leaflet-tile').count(), 0)
+  await page.getByRole('button', { name: '查看全程' }).click()
+  assert.notEqual(await map.getAttribute('data-zoom'), '13')
+  await page.route(tiles, route => route.abort())
+  await chooser.selectOption('osm')
+  await page.getByText(/在线底图加载失败/).waitFor()
+  await chooser.selectOption('offline')
+  await page.getByText(/在线底图加载失败/).waitFor({ state: 'hidden' })
+
+  const points = [{ lat: 40, lng: -74 }, { lat: 40.5, lng: -74 }]
+  const markers = points.map((point, i) => ({ ...point, label: 'POI ' + (i + 1) }))
+  await editor.fill(`<Map markers={${JSON.stringify(markers)}} routes={${JSON.stringify([{ points, color: 'orange' }])}} />`)
+  const firstPin = map.getByRole('img', { name: 'POI 1' })
+  await firstPin.waitFor()
+  const beforeDrag = await map.locator('.imd-map-route polyline').last().getAttribute('points')
+  const [mlat, mlng] = (await map.getAttribute('data-center'))!.split(',').map(Number)
+  assert.ok(Math.abs(mlat - 40.25) < 0.01 && Math.abs(mlng + 74) < 0.01)
+  const box = (await map.boundingBox())!
+  for (const marker of markers) {
+    const pin = (await map.getByRole('img', { name: marker.label }).boundingBox())!
+    assert.ok(pin.x > box.x && pin.y > box.y && pin.x + pin.width < box.x + box.width && pin.y + pin.height < box.y + box.height)
+  }
+  await page.mouse.move(box.x + 90, box.y + 80)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 140, box.y + 80, { steps: 8 })
+  await page.mouse.up()
+  const afterDrag = (await map.locator('.imd-map-route polyline').last().getAttribute('points'))!
+  assert.notEqual(afterDrag, beforeDrag)
+  assert.equal(await firstPin.getAttribute('transform'), 'translate(' + afterDrag.split(' ')[0].replace(',', ' ') + ')')
+  await editor.fill('<Map />')
+  await map.waitFor()
+  assert.equal(await map.locator('.imd-map-drawing').count(), 0)
+  assert.deepEqual(errors, [])
 })

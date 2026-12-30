@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module'
 test('P04: public entries load and dispatch with browser packages unavailable', async t => {
   const hook = registerHooks({
     resolve(specifier, context, next) {
-      if (/^(?:@intelligent-md\/(?:vue|react|components)|@vue|vue|react|react-dom|element-plus|reka-ui|leaflet|jsdom)(?:\/|$)/.test(specifier)
+      if (/^(?:@intelligent-md\/(?:vue|react|components)|@vue|vue|react|react-dom|element-plus|leaflet|jsdom)(?:\/|$)/.test(specifier)
         || /\/kits\/(?:map|function-plot)\/src\/(?:view|canvas|leaflet|index|react|react-canvas)\.ts$/.test(specifier)) {
         throw new Error('UI import in a headless package: ' + specifier)
       }

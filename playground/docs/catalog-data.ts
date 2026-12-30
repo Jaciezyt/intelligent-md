@@ -66,8 +66,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       source: gettingStartedZh,
       related: [
         { label: 'AstraFoundry (React)', href: demoHref('astra') },
-        { label: 'Element Plus (Vue 3)', href: demoHref('element') },
-        { label: 'Reka UI (Vue 3)', href: demoHref('reka') }
+        { label: 'Element Plus (Vue 3)', href: demoHref('element') }
       ]
     },
     {
@@ -89,12 +88,11 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Playground 与对话联调',
       shortTitle: 'Playground 与对话',
       path: 'docs/chat.md',
-      description: '本地模拟对话、本机代理与浏览器 BYOK 配置、三套官方预设 Playground 说明',
+      description: '本地模拟对话、本机代理与浏览器 BYOK 配置、两套官方预设 Playground 说明',
       source: chatZh,
       related: [
         { label: 'AstraFoundry 对话', href: demoHref('astra', { chat: true }) },
-        { label: 'Element Plus 对话', href: demoHref('element', { chat: true }) },
-        { label: 'Reka UI 对话', href: demoHref('reka', { chat: true }) }
+        { label: 'Element Plus 对话', href: demoHref('element', { chat: true }) }
       ]
     },
     {
@@ -103,12 +101,11 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'UI 预设指南（Presets）',
       shortTitle: 'UI 预设指南',
       path: 'docs/presets.md',
-      description: 'definePreset / presets 组合机制、dialects 选项与三大官方预设',
+      description: 'definePreset / presets 组合机制、dialects 选项与官方 UI 预设的契约与可选功能',
       source: presetsZh,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },
-        { label: 'Element Plus Demo', href: demoHref('element') },
-        { label: 'Reka UI Demo', href: demoHref('reka') }
+        { label: 'Element Plus Demo', href: demoHref('element') }
       ]
     },
     {
@@ -120,7 +117,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'ComponentContract、Shape 校验、第三方库映射、useComponents、热换库与降级文案',
       source: componentsZh,
       related: [
-        { label: 'Reka UI 热换库示例', href: demoHref('reka') },
         { label: 'Element Plus 注册示例', href: demoHref('element') }
       ]
     },
@@ -142,7 +138,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: '内置响应式 layouts、可选 dialects 方言开关、图片策略与 14 个原生 markdown 元素路由',
       source: markdownZh,
       related: [
-        { label: 'Reka UI 内置布局', href: demoHref('reka', { example: 'layout' }) },
         { label: 'AstraFoundry 博客路由', href: demoHref('astra', { example: 'blog' }) }
       ]
     },
@@ -168,7 +163,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'bind 联动、id / action 路由、外部服务权限调度与 generatePrompt 对接大模型',
       source: actionsServicesZh,
       related: [
-        { label: 'Reka UI 地图动作', href: demoHref('reka', { example: 'map' }) },
         { label: 'AstraFoundry 状态联动', href: demoHref('astra', { example: 'reading' }) }
       ]
     },
@@ -194,8 +188,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: '参数化交互函数图预设与 React / Vue 接入、安全表达式语法与 SVG 主题变量',
       source: functionPlotZh,
       related: [
-        { label: 'AstraFoundry 二次函数', href: demoHref('astra', { example: 'quadratic' }) },
-        { label: 'Reka UI 函数对比', href: demoHref('reka', { example: 'functions' }) }
+        { label: 'AstraFoundry 二次函数', href: demoHref('astra', { example: 'quadratic' }) }
       ]
     },
     {
@@ -207,7 +200,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: '声明式 POI 标记与路线绘制、OSM / Google / Mapbox / 高德 / Apple 适配器与自定义 MapAdapter',
       source: mapZh,
       related: [
-        { label: 'Reka UI 地图示例', href: demoHref('reka', { example: 'map' }) },
         { label: 'Element Plus 杭州行程', href: demoHref('element', { example: 'tour' }) }
       ]
     },
@@ -238,8 +230,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: '双格式标准输入、期望语义树与故障恢复测试夹具说明',
       source: examplesReadmeZh,
       related: [
-        { label: 'Element Plus 杭州一日游', href: demoHref('element', { example: 'tour' }) },
-        { label: 'Reka UI 内置布局', href: demoHref('reka', { example: 'layout' }) }
+        { label: 'Element Plus 杭州一日游', href: demoHref('element', { example: 'tour' }) }
       ]
     }
   ],
@@ -254,8 +245,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       source: gettingStartedEn,
       related: [
         { label: 'AstraFoundry (React)', href: demoHref('astra') },
-        { label: 'Element Plus (Vue 3)', href: demoHref('element') },
-        { label: 'Reka UI (Vue 3)', href: demoHref('reka') }
+        { label: 'Element Plus (Vue 3)', href: demoHref('element') }
       ]
     },
     {
@@ -277,12 +267,11 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Playground & Chat',
       shortTitle: 'Playground & Chat',
       path: 'docs/en/chat.md',
-      description: 'Local mock chat, local proxy & browser BYOK setup, and all 3 official preset playgrounds',
+      description: 'Local mock chat, local proxy & browser BYOK setup, and both official preset playgrounds',
       source: chatEn,
       related: [
         { label: 'AstraFoundry Chat', href: demoHref('astra', { chat: true }) },
-        { label: 'Element Plus Chat', href: demoHref('element', { chat: true }) },
-        { label: 'Reka UI Chat', href: demoHref('reka', { chat: true }) }
+        { label: 'Element Plus Chat', href: demoHref('element', { chat: true }) }
       ]
     },
     {
@@ -291,12 +280,11 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'UI Presets',
       shortTitle: 'UI Presets',
       path: 'docs/en/presets.md',
-      description: 'definePreset / presets composition, dialects option, and official AstraFoundry, Element Plus, and Reka UI presets',
+      description: 'definePreset / presets composition, dialects option, and contracts and optional features in official UI presets',
       source: presetsEn,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },
-        { label: 'Element Plus Demo', href: demoHref('element') },
-        { label: 'Reka UI Demo', href: demoHref('reka') }
+        { label: 'Element Plus Demo', href: demoHref('element') }
       ]
     },
     {
@@ -308,7 +296,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'ComponentContract, Shape validation, third-party UI library mapping, useComponents, hot-swap, and fallbacks',
       source: componentsEn,
       related: [
-        { label: 'Reka UI Hot-Swap Demo', href: demoHref('reka') },
         { label: 'Element Plus Registration', href: demoHref('element') }
       ]
     },
@@ -330,7 +317,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'Built-in responsive layouts, opt-in dialects switch, image policy, and 14 native Markdown element routes',
       source: markdownEn,
       related: [
-        { label: 'Reka UI Built-in Layouts', href: demoHref('reka', { example: 'layout' }) },
         { label: 'AstraFoundry Blog Routing', href: demoHref('astra', { example: 'blog' }) }
       ]
     },
@@ -356,7 +342,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'bind sync, id / action routing, authorized external services, and generatePrompt LLM integration',
       source: actionsServicesEn,
       related: [
-        { label: 'Reka UI Map Actions', href: demoHref('reka', { example: 'map' }) },
         { label: 'AstraFoundry Shared State', href: demoHref('astra', { example: 'reading' }) }
       ]
     },
@@ -382,8 +367,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'Parametric interactive plots via preset or React / Vue adapters, safe expression syntax, and CSS theme variables',
       source: functionPlotEn,
       related: [
-        { label: 'AstraFoundry Quadratic Plot', href: demoHref('astra', { example: 'quadratic' }) },
-        { label: 'Reka UI Function Comparison', href: demoHref('reka', { example: 'functions' }) }
+        { label: 'AstraFoundry Quadratic Plot', href: demoHref('astra', { example: 'quadratic' }) }
       ]
     },
     {
@@ -395,7 +379,6 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'Declarative POI markers & routes, OSM / Google / Mapbox / AMap / Apple Maps providers, and custom MapAdapter',
       source: mapEn,
       related: [
-        { label: 'Reka UI Map Demo', href: demoHref('reka', { example: 'map' }) },
         { label: 'Element Plus Hangzhou Tour', href: demoHref('element', { example: 'tour' }) }
       ]
     },
@@ -426,8 +409,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       description: 'Dual-format reference samples, expected semantic trees, and fault recovery test fixtures',
       source: examplesReadmeEn,
       related: [
-        { label: 'Element Plus Hangzhou Tour', href: demoHref('element', { example: 'tour' }) },
-        { label: 'Reka UI Built-in Layouts', href: demoHref('reka', { example: 'layout' }) }
+        { label: 'Element Plus Hangzhou Tour', href: demoHref('element', { example: 'tour' }) }
       ]
     }
   ]

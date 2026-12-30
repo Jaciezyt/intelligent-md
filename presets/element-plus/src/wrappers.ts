@@ -1,5 +1,6 @@
 import { Comment, defineComponent, h, isVNode, Text, type PropType, type VNodeChild } from 'vue'
-import { ElAlert, ElButton, ElCheckbox, ElInput, ElProgress, ElSwitch } from 'element-plus'
+import { ElAlert, ElButton, ElCheckbox, ElInput, ElInputNumber, ElOption, ElProgress, ElSelect, ElSwitch } from 'element-plus'
+import { resolveSelection, type SelectOption } from '@intelligent-md/preset-contract'
 
 function hasSlotContent(nodes: VNodeChild[] | undefined): boolean {
   if (!nodes?.length) return false
@@ -20,18 +21,18 @@ export const ElementAlertView = defineComponent({
   props: {
     title: String,
     description: String,
-    tone: String as PropType<'info' | 'success' | 'warning' | 'danger'>,
+    tone: String as PropType<'neutral' | 'info' | 'success' | 'warning' | 'danger'>,
     showIcon: { type: Boolean, default: true },
     closable: { type: Boolean, default: false }
   },
   setup(props, { slots }) {
     return () => {
       const content = slots.default?.()
-      const type: 'info' | 'success' | 'warning' | 'error' = props.tone === 'danger' ? 'error' : (props.tone ?? 'info')
+      const tone = props.tone === 'neutral' ? 'info' : (props.tone ?? 'info')
       const alertProps = {
         title: props.title ?? '',
         description: props.description,
-        type,
+        type: tone === 'danger' ? 'error' as const : tone,
         showIcon: props.showIcon,
         closable: props.closable
       }
@@ -54,6 +55,7 @@ export const ElementProgressBarView = defineComponent({
   setup(props) {
     return () => {
       const progress = h(ElProgress, {
+        'aria-label': props.label,
         percentage: props.value,
         type: props.variant,
         status: props.status,
@@ -68,13 +70,28 @@ export const ElementProgressBarView = defineComponent({
   }
 })
 
+export const ElementMeterView = defineComponent({
+  name: 'ElementMeterView',
+  props: {
+    value: { type: Number, default: 0 },
+    label: { type: String, default: 'Meter' }
+  },
+  setup: props => () => h(ElProgress, {
+    role: 'meter',
+    'aria-label': props.label,
+    percentage: props.value,
+    showText: false
+  })
+})
+
 export const ElementSwitchView = defineComponent({
   name: 'ElementSwitchView',
   props: {
     modelValue: Boolean,
     label: String,
     activeText: String,
-    inactiveText: String
+    inactiveText: String,
+    disabled: Boolean
   },
   emits: ['update:modelValue'],
   setup(props, { emit, slots }) {
@@ -85,6 +102,7 @@ export const ElementSwitchView = defineComponent({
         ariaLabel: props.label,
         activeText: props.activeText,
         inactiveText: props.inactiveText,
+        disabled: props.disabled,
         'onUpdate:modelValue': (value: unknown) => emit('update:modelValue', value === true)
       })
       if (!hasSlotContent(content)) return control
@@ -92,6 +110,45 @@ export const ElementSwitchView = defineComponent({
         control,
         h('span', { class: 'imd-el-switch-label' }, content)
       ])
+    }
+  }
+})
+
+export const ElementNumberFieldView = defineComponent({
+  name: 'ElementNumberFieldView',
+  props: { modelValue: Number },
+  emits: ['update:modelValue'],
+  setup(props, { emit }) {
+    return () => h(ElInputNumber, {
+      modelValue: props.modelValue,
+      // An empty edit must not clear another control bound to the same number.
+      'onUpdate:modelValue': (value: number | null | undefined) => {
+        if (typeof value === 'number') emit('update:modelValue', value)
+      }
+    })
+  }
+})
+
+export const ElementSelectView = defineComponent({
+  name: 'ElementSelectView',
+  props: {
+    options: { type: Array as PropType<SelectOption[]>, required: true },
+    modelValue: String,
+    label: String,
+    placeholder: { type: String, default: 'Select' },
+    disabled: Boolean
+  },
+  emits: ['update:modelValue'],
+  setup(props, { emit }) {
+    return () => {
+      const { items, value } = resolveSelection(props.options, props.modelValue)
+      return h(ElSelect, {
+        modelValue: value ?? '',
+        ariaLabel: props.label || props.placeholder,
+        placeholder: props.placeholder,
+        disabled: props.disabled,
+        'onUpdate:modelValue': (value: string) => emit('update:modelValue', value)
+      }, () => items.map(item => h(ElOption, { key: item.value, ...item })))
     }
   }
 })
@@ -120,13 +177,15 @@ export const ElementButtonView = defineComponent({
   name: 'ElementButtonView',
   props: {
     tone: String as PropType<'primary' | 'success' | 'warning' | 'danger' | 'info'>,
+    variant: String as PropType<'primary' | 'secondary' | 'ghost'>,
     plain: Boolean,
     disabled: Boolean
   },
   emits: ['press'],
   setup(props, { emit, slots }) {
     return () => h(ElButton, {
-      type: props.tone,
+      type: props.tone ?? (props.variant === 'primary' ? 'primary' : undefined),
+      text: props.variant === 'ghost',
       plain: props.plain,
       disabled: props.disabled,
       onClick: () => emit('press')

@@ -159,7 +159,7 @@ Registration and usage:
 
 ## 6. Routing Native Markdown Syntax to Bound Components (Tables / Images / Dividers)
 
-When `presets` or custom `markdown` routes are passed to a blog adapter, `createMDXBlog` automatically exports `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`, while `createMDCBlog` automatically exports their `ProseHr`/`ProseImg`/`ProseTable`/`ProseThead`/`ProseTbody`/`ProseTr`/`ProseTh`/`ProseTd`/`ProseA`/`ProseBlockquote` equivalents.
+Blog adapters create mappings only for active Markdown routes. For example, Astra keeps the native `<img>` and Element Plus provides `ProseImg` by default. `createMDXBlog` supports `hr`/`img`/`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`/`blockquote`, while `createMDCBlog` automatically exports their `ProseHr`/`ProseImg`/`ProseTable`/`ProseThead`/`ProseTbody`/`ProseTr`/`ProseTh`/`ProseTd`/`ProseA`/`ProseBlockquote` equivalents.
 This lets LLMs emit plain `---`, images, and GFM tables while statically compiled blog output renders with the exact same composite tables, dividers, and UI presets—falling back cleanly to native HTML tags when an allowlist misses.
 See [Markdown & Dialects: Native Markdown Element Routing](markdown.md#4-native-markdown-element-routing-markdown) for full `markdown` routing options and fallback rules.
 
@@ -179,7 +179,7 @@ The divider and GFM table below are plain Markdown, automatically routed to the 
 | GFM table | Official `Table` suite | Standard GFM table |
 
 <Card title="Interactive State (frozen on static export)">
-<ProgressBar label="Reading progress" bind="blogDemo" value={72} tone="result" />
+<ProgressBar label="Reading progress" bind="blogDemo" value={72} />
 <Slider label="Drag to adjust" bind="blogDemo" />
 </Card>
 ```

@@ -39,7 +39,7 @@ export function elementMarkup(format: Format): Markup {
         photo(image, group), '**' + title + '**', caption
       ].filter(Boolean).join('\n\n')), layout === 'mosaic')
     },
-    badge: (label, body) => tag('Tag', { tone: 'success', round: true }, label) + '\n\n' + body,
+    badge: (label, body) => tag('Badge', { tone: 'success', round: true }, label) + '\n\n' + body,
     feature: ({ title, image, description, note, value }) => tag('Card', { title, footer: note },
       row([photo(image), description + '\n\n' + tag('Statistic', { value, suffix: ' USD' })])),
     quadratic: title => card(title, [

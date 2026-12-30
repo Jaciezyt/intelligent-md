@@ -20,6 +20,15 @@
   margin-left: auto;
 }
 
+.imd-astra-code-wrap pre {
+  min-width: 0;
+}
+
+.imd-astra-select {
+  width: 100%;
+  min-width: 0;
+}
+
 .imd-astra-slider {
   display: flex;
   flex-direction: column;

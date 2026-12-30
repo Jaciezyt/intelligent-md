@@ -159,7 +159,7 @@ export const mdcBlog = createMDCBlog({
 
 ## 6. 原生 Markdown 写法直通已绑定组件（表格 / 图片 / 分割线）
 
-在博客端传入 `presets` 或自定义 `markdown` 路由表时，`createMDXBlog` 会自动导出 `hr` / `img` / `table` / `thead` / `tbody` / `tr` / `th` / `td` / `a` / `blockquote` 组件映射，`createMDCBlog` 会自动导出对应的 `ProseHr` / `ProseImg` / `ProseTable` / `ProseThead` / `ProseTbody` / `ProseTr` / `ProseTh` / `ProseTd` / `ProseA` / `ProseBlockquote` 组件。
+博客适配器只为已绑定的 Markdown 元素生成映射。例如，Astra 保留原生 `<img>`，Element Plus 默认提供 `ProseImg`。`createMDXBlog` 支持 `hr` / `img` / `table` / `thead` / `tbody` / `tr` / `th` / `td` / `a` / `blockquote` 组件映射，`createMDCBlog` 会自动导出对应的 `ProseHr` / `ProseImg` / `ProseTable` / `ProseThead` / `ProseTbody` / `ProseTr` / `ProseTh` / `ProseTd` / `ProseA` / `ProseBlockquote` 组件。
 大模型无需输出特殊 JSX 标签，只要生成标准 Markdown 的 `---`、图片与 GFM 表格，博客原生编译产物就能直接复用与运行时相同的复合表格、分割线和 UI 预设样式，并在未命中白名单时平滑回退到原生标签。
 完整的 `markdown` 路由表配置与自动回退规则见 [Markdown 与方言：原生 Markdown 元素路由](markdown.md#4-原生-markdown-元素路由markdown)。
 
@@ -179,7 +179,7 @@ date: 2026-12-30
 | GFM 表格 | 原装 `Table` 套件 | 标准 GFM 表格 |
 
 <Card title="互动状态（导出静态版自动固化当前值）">
-<ProgressBar label="阅读进度" bind="blogDemo" value={72} tone="result" />
+<ProgressBar label="阅读进度" bind="blogDemo" value={72} />
 <Slider label="拖动调节" bind="blogDemo" />
 </Card>
 ```

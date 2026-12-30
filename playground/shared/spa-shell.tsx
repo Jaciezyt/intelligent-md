@@ -4,7 +4,7 @@ import { readQueryLocale, saveLocale, syncLocaleFromLocation, type Locale } from
 import './astra-theme.css'
 
 export type SpaRoute = 'site' | 'docs' | 'astra'
-type Route = SpaRoute | 'element' | 'reka'
+type Route = SpaRoute | 'element'
 type PageModule = {
   Component: ComponentType
   bodyClass: string
@@ -15,9 +15,8 @@ type PageModule = {
 export function resolveRoute(search: string): Route {
   const query = new URLSearchParams(search)
   if (query.has('docs')) return 'docs'
-  if (query.has('astra') || (!query.has('element') && !query.has('reka') && query.has('chat'))) return 'astra'
+  if (query.has('astra') || (!query.has('element') && query.has('chat'))) return 'astra'
   if (query.has('element')) return 'element'
-  if (query.has('reka')) return 'reka'
   return 'site'
 }
 

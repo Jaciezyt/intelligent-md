@@ -57,8 +57,7 @@ import Post from './posts/post.mdx'
 import { Card, Slider, Button } from './components/ui'
 
 const blog = createMDXBlog({
-  components: { Card, Slider, Button: { component: Button, events: { press: 'onClick' } } },
-  markdown: { hr: 'Divider', img: 'Image' } // route native --- / ![]() to bound components
+  components: { Card, Slider, Button: { component: Button, events: { press: 'onClick' } } }
 })
 
 export default function Page() {
@@ -76,15 +75,14 @@ export default function Page() {
 import { Stack, Row, Grid, Box, Spacer, Divider } from '@intelligent-md/vue/blog'
 </script>`
     }
-    return `// Nuxt Content / @nuxtjs/mdc (interactive bind/action + Prose* native routing)
+    return `// Nuxt Content / @nuxtjs/mdc (interactive bind/action)
 import { createMDCBlog } from '@intelligent-md/vue/blog'
 import Card from '~/components/Card.vue'
 import Slider from '~/components/Slider.vue'
 import Button from '~/components/Button.vue'
 
 export const mdcBlog = createMDCBlog({
-  components: { Card, Slider, Button },
-  markdown: { hr: 'Divider', img: 'Image' } // auto-generates ProseHr / ProseImg / ProseTable
+  components: { Card, Slider, Button }
 })
 
 // Register once in a Nuxt plugin: nuxtApp.vueApp.use(mdcBlog.plugin)
@@ -107,8 +105,7 @@ import Post from './posts/post.mdx'
 import { Card, Slider, Button } from './components/ui'
 
 const blog = createMDXBlog({
-  components: { Card, Slider, Button: { component: Button, events: { press: 'onClick' } } },
-  markdown: { hr: 'Divider', img: 'Image' } // 原生 --- / ![]() 直通已绑定组件
+  components: { Card, Slider, Button: { component: Button, events: { press: 'onClick' } } }
 })
 
 export default function Page() {
@@ -126,15 +123,14 @@ export default function Page() {
 import { Stack, Row, Grid, Box, Spacer, Divider } from '@intelligent-md/vue/blog'
 </script>`
   }
-  return `// Nuxt Content / @nuxtjs/mdc（保留 bind/action 交互与 Prose* 原生路由）
+  return `// Nuxt Content / @nuxtjs/mdc（保留 bind/action 交互）
 import { createMDCBlog } from '@intelligent-md/vue/blog'
 import Card from '~/components/Card.vue'
 import Slider from '~/components/Slider.vue'
 import Button from '~/components/Button.vue'
 
 export const mdcBlog = createMDCBlog({
-  components: { Card, Slider, Button },
-  markdown: { hr: 'Divider', img: 'Image' } // 自动生成 ProseHr / ProseImg / ProseTable
+  components: { Card, Slider, Button }
 })
 
 // nuxt plugin 中一键注册：nuxtApp.vueApp.use(mdcBlog.plugin)

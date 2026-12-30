@@ -4,23 +4,17 @@ import { IntelligentMarkdown } from '@intelligent-md/vue'
 import 'element-plus/theme-chalk/base.css'
 import 'element-plus/theme-chalk/el-slider.css'
 import 'element-plus/theme-chalk/el-tooltip.css'
-import { createRekaSliderRegistration } from '@intelligent-md/preset-reka'
 import { blurIn } from '../../../playground/blur-in.ts'
-import { elementSlider } from './scenario.ts'
+import { elementSlider, nativeSlider } from './scenario.ts'
 import mdx from '../../../docs/examples/hangzhou.mdx?raw'
 import mdc from '../../../docs/examples/hangzhou.mdc?raw'
 import layoutMDX from '../../../docs/examples/layout.mdx?raw'
 import layoutMDC from '../../../docs/examples/layout.mdc?raw'
 
-const rekaSlider = createRekaSliderRegistration('数值')
 const style = document.createElement('style')
 style.textContent = `
   body { margin: 0; padding: 16px; font: 14px/1.6 system-ui, sans-serif }
   pre { overflow-x: auto; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere }
-  .imd-rk-slider { position: relative; display: flex; align-items: center; height: 28px }
-  .imd-rk-slider-track { position: relative; flex: 1; height: 6px; background: #dce4e4 }
-  .imd-rk-slider-range { position: absolute; height: 100%; background: #0f766e }
-  .imd-rk-slider-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0f766e }
 `
 document.head.appendChild(style)
 
@@ -86,7 +80,7 @@ const session = shallowRef<Session>()
 const frame = shallowRef<Snapshot>()
 const format = ref<'mdx' | 'mdc'>('mdx')
 const example = ref<'tour' | 'stream' | 'recovery' | 'layout'>('tour')
-const reka = ref(false)
+const native = ref(false)
 const promptText = ref('')
 let slots: ReturnType<typeof blurIn>
 let chunks: string[] = []
@@ -130,8 +124,8 @@ function advance() {
 }
 
 function swap() {
-  reka.value = !reka.value
-  const Slider = reka.value ? rekaSlider : elementSlider
+  native.value = !native.value
+  const Slider = native.value ? nativeSlider : elementSlider
   runtime.replaceComponents({ ...common, Slider })
   streamRuntime.replaceComponents({ ...streamingComponents, Slider })
 }
@@ -171,7 +165,7 @@ const app = createApp({ render() {
       h('button', { id: 'stream', onClick: setExample('stream') }, 'stream'),
       h('button', { id: 'layout', onClick: setExample('layout') }, 'layout'),
       h('button', { id: 'recovery', onClick: setExample('recovery') }, 'recovery'),
-      h('button', { id: 'library', onClick: swap }, reka.value ? 'Reka UI' : 'Element Plus')
+      h('button', { id: 'library', onClick: swap }, native.value ? 'Native' : 'Element Plus')
     ]),
     h('output', { id: 'zoom', 'data-type': typeof snap.state.zoom }, String(snap.state.zoom)),
     h('div', { id: 'reader' }, [

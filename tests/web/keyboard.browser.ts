@@ -59,11 +59,11 @@ for (const format of ['mdx', 'mdc']) {
     assert.ok(await original!.evaluate(el => document.activeElement === el))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     await page.keyboard.press('Alt+l')
-    await layout('Slider').locator('.imd-rk-slider-thumb').waitFor()
+    await layout('Slider').locator('.native-slider').waitFor()
     await checkValue(page, 9)
   })
 
-  for (const first of ['element', 'reka']) {
+  for (const first of ['element', 'native']) {
     test(format + ' ' + first + ' U01/U02/S02: focus, swap, retry, stream and recovery', async t => {
       const page = await browser.newPage()
       t.after(() => page.close())
@@ -73,7 +73,7 @@ for (const format of ['mdx', 'mdc']) {
       await page.goto(server.resolvedUrls!.local[0])
       await page.locator('#zoom[data-type="number"]').waitFor()
       await page.locator('#' + format).click()
-      if (first === 'reka') await page.locator('#library').click()
+      if (first === 'native') await page.locator('#library').click()
       const reader = page.locator('article')
       assert.equal(await reader.locator(':scope > h2').textContent(), '杭州一日游')
       const button = reader.getByRole('button', { name: '查看西湖' })
@@ -81,14 +81,14 @@ for (const format of ['mdx', 'mdc']) {
       const original = await button.elementHandle()
       assert.match(await reader.innerText(), /杭州/)
       const sliders = reader.getByRole('slider')
-      const implementation = (reka: boolean) => reka ? '.imd-rk-slider-thumb' : '.el-slider__button-wrapper'
+      const implementation = (native: boolean) => native ? '.native-slider' : '.el-slider__button-wrapper'
       await checkValue(page, 8, 1, -1)
-      await reader.locator(implementation(first === 'reka')).waitFor()
+      await reader.locator(implementation(first === 'native')).waitFor()
       const host = page.locator('#library')
       await host.focus()
-      for (const reka of [first !== 'reka', first === 'reka']) {
+      for (const native of [first !== 'native', first === 'native']) {
         await page.keyboard.press('Alt+l')
-        await reader.locator(implementation(reka)).waitFor()
+        await reader.locator(implementation(native)).waitFor()
         await checkValue(page, 8, 1, -1)
         assert.ok(await host.evaluate(el => document.activeElement === el))
       }
@@ -96,7 +96,7 @@ for (const format of ['mdx', 'mdc']) {
       await page.keyboard.press('ArrowRight')
       await checkValue(page, 9)
       await page.keyboard.press('Alt+l')
-      await reader.locator(implementation(first !== 'reka')).waitFor()
+      await reader.locator(implementation(first !== 'native')).waitFor()
       await checkValue(page, 9)
       await page.keyboard.press('ArrowRight')
       await checkValue(page, 10)

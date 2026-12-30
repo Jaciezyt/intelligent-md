@@ -54,7 +54,7 @@ export const runtime = createIntelligentMD({
 
 - **Vue 3 SFC（`.vue`）**：支持 `<script setup lang="ts">` 的 `defineProps<T>()`、`withDefaults(...)`、解构默认值、`defineSlots<T>()`、`defineEmits<T>()`、`defineModel<T>()`、`<template>` 内 `<slot>` 扫描，以及 `<script lang="ts">` 的 `defineComponent(...)`。
 - **React TSX（`.tsx`）**：支持函数组件、`forwardRef`、`memo`、类组件；自动提取 `props`、受控回调（如 `onChange` / `onValueChange`）与 `children`（纯文本/数字推导为 `'inline'`，其余非空元素推导为 `'blocks'`，无 `children` 或 void 元素推导为 `'none'`），并过滤 `@types/react` / DOM 继承属性。
-- **第三方 `.d.ts` 声明**：支持 Element Plus、Reka UI（含 Volar 泛型 `.d.ts`）与 React 声明文件，自动过滤 Vue 内部属性（`class` / `style` / `key` / `ref` / `onVnode*`）与 DOM 继承属性。
+- **第三方 `.d.ts` 声明**：支持 Element Plus 与 React 声明文件，自动过滤 Vue 内部属性（`class` / `style` / `key` / `ref` / `onVnode*`）与 DOM 继承属性。
 - **JSDoc `@imd-*` 注解**：
   - 组件级：`@imd-content none | inline | blocks` 显式覆盖内容边界；摘要文本自动填入 `contract.description`。
   - 属性级：`@imd-integer`、`@imd-min <n>`、`@imd-max <n>`、`@imd-min-length <n>`、`@imd-max-length <n>`、`@imd-ignore`（属性默认值从 `withDefaults(...)` / 解构默认值读取，双向绑定 `model` 从 `defineModel` 或受控属性+事件推导）。

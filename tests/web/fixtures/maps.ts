@@ -12,19 +12,18 @@ const style = document.createElement('style')
 style.textContent = `
   body { margin: 0; font: 14px/1.5 system-ui, sans-serif; padding: 12px }
   .imd-map > div { height: 240px; width: 100%; border: 1px solid #cbd5e1 }
-  .imd-rk-slider { position: relative; display: flex; align-items: center; height: 28px }
-  .imd-rk-slider-track { position: relative; flex: 1; height: 6px; background: #dce4e4 }
-  .imd-rk-slider-range { position: absolute; height: 100%; background: #0f766e }
-  .imd-rk-slider-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #0f766e }
+  textarea[aria-label="文档源码"] { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 }
 `
 document.head.appendChild(style)
 
 const query = new URLSearchParams(location.search)
 const format = ref<Format>(query.has('mdc') ? 'mdc' : 'mdx')
 const provider = ref(query.has('leaflet') ? 'leaflet' : 'local')
+const basemap = ref<'offline' | 'osm'>(query.has('osm') ? 'osm' : 'offline')
 const capability = ref(['offline', 'null', 'fail'].find(name => query.has(name)) ?? 'normal')
 const strategy = ref(query.has('stream') ? 'preset' : 'once')
 const sample = ref('tour')
+const customSource = ref<string | null>(null)
 const hidden = ref(false)
 const playing = ref(false)
 const step = ref(0)
@@ -33,7 +32,8 @@ const selected = ref('')
 const highlight = ref<RangeInSource>()
 const previous = ref('')
 function createScenario(mode: string) {
-  return scenario(format.value, provider.value, capability.value, mode, sample.value === 'tour' ? 8 : 13)
+  const zoom = Number(query.get('zoom')) || (sample.value === 'tour' ? 8 : 13)
+  return scenario(format.value, provider.value, capability.value, mode, { zoom, osm: basemap.value === 'osm' })
 }
 const run = shallowRef(createScenario('normal'))
 const frame = shallowRef(run.value.session.getSnapshot())
@@ -65,17 +65,20 @@ function play() {
   playing.value = true
   timer = window.setInterval(next, strategy.value === 'character' ? 24 : 420)
 }
-function reset(first = false) {
+function reset(first = false, keepCustom = false) {
   if (!first) {
     close()
     previous.value = JSON.stringify(run.value.metrics())
     run.value = createScenario(run.value.fault.value)
   }
+  if (!keepCustom) customSource.value = null
   selected.value = ''
   highlight.value = undefined
   hidden.value = false
   step.value = offset.value = 0
-  data = playback(format.value, sample.value, strategy.value)
+  data = customSource.value !== null
+    ? { source: customSource.value, chunks: [customSource.value] }
+    : playback(format.value, sample.value, strategy.value)
   slots = strategy.value === 'once' ? undefined : blurIn()
   frame.value = run.value.session.getSnapshot()
   run.value.session.subscribe(value => {
@@ -138,7 +141,7 @@ function inspect() {
   if (node && entry) {
     const info = entry[1]
     const instance = session.instances().find(item => item.key === info.key)
-    const implementation = node.name === 'Slider' ? (swapped.value ? 'Reka UI' : 'Element Plus')
+    const implementation = node.name === 'Slider' ? (swapped.value ? 'Native' : 'Element Plus')
       : node.name === 'Map' ? provider.value : String(session.binding(node.name).component)
     details = dump({ name: node.name, implementation, bind: node.bind, value: node.bind && state[node.bind], mounts: instance?.generation, key: info.key, version: info.version })
   }
@@ -161,6 +164,33 @@ function track(e: Event) {
     record(index + ':' + key + ':' + controls.indexOf((e.target as Element).closest('button,a')!))
   }
 }
+function basemapPicker(r: ReturnType<typeof scenario>) {
+  if (provider.value !== 'leaflet') return null
+  return h('label', ['底图', h('select', {
+    'aria-label': '底图',
+    value: basemap.value,
+    onChange(e: Event) {
+      basemap.value = (e.target as HTMLSelectElement).value as 'offline' | 'osm'
+      r.online.value = basemap.value === 'osm'
+    }
+  }, [h('option', { value: 'offline' }, '离线示意图'), h('option', { value: 'osm' }, 'OpenStreetMap')])])
+}
+function editorControls(r: ReturnType<typeof scenario>) {
+  const items = []
+  if (r.tileFailed.value) items.push(h('p', { role: 'status', class: 'tile-error' }, '在线底图加载失败'))
+  if (query.has('editor')) {
+    items.push(h('textarea', {
+      'aria-label': '文档源码',
+      rows: 4,
+      value: customSource.value ?? data.source,
+      onInput(e: Event) {
+        customSource.value = (e.target as HTMLTextAreaElement).value
+        reset(false, true)
+      }
+    }))
+  }
+  return items
+}
 const app = createApp({ render() {
   const r = run.value
   const current = frame.value
@@ -174,6 +204,7 @@ const app = createApp({ render() {
       select('样例', sample, { tour: '杭州行程', 'missing-end': '漏闭合', 'unknown-wrapper': '未知组件', 'bad-action': '错误参数', 'code-only': '代码围栏', 'split-place': '地点截断', 'duplicate-id': '重复 ID' }),
       select('分包', strategy, { once: '整篇', preset: '预设断点', character: '逐字符', seeded: '随机 · 42' }),
       select('地图', provider, { local: '本地模拟', leaflet: 'Leaflet' }),
+      basemapPicker(r),
       select('能力', capability, { normal: '完整', offline: '无地名服务', null: '仅保留契约', fail: '首次挂载失败' }),
       select('查询模式', r.fault, { normal: '正常', slow: '慢响应', timeout: '超时', invalid: '非法坐标', empty: '查无结果', manual: '手动完成' }, false)
     ]),
@@ -186,8 +217,9 @@ const app = createApp({ render() {
     ]),
     h('div', { class: 'progress' }, [
       h('span', { id: 'position' }, (closed ? '已关闭' : ended ? '已结束' : '输入中') + ' · ' + offset.value + ' / ' + data.source.length),
-      h('span', { id: 'state' }, '缩放 ' + (current.state.zoom ?? '—') + ' · ' + (r.swapped.value ? 'Reka UI' : 'Element Plus'))
+      h('span', { id: 'state' }, '缩放 ' + (current.state.zoom ?? '—') + ' · ' + (r.swapped.value ? 'Native' : 'Element Plus'))
     ]),
+    ...editorControls(r),
     !closed ? h('section', { style: { display: hidden.value ? 'none' : '' }, onClick: track, onKeydown: track },
       [h(IntelligentMarkdown, { session: r.session }, slots)]) : null,
     h('details', [h('summary', '资源计数'), h('pre', { id: 'metrics' }, dump(metrics))]),

@@ -239,11 +239,10 @@ export const runtime = createIntelligentMD({
   }
 })
 
-test('extracts third-party Vue (Element Plus, Reka UI) and React (AstraFoundry) components from workspace', () => {
+test('extracts third-party Vue (Element Plus) and React (AstraFoundry) components from workspace', () => {
   const code = `
 import { createIntelligentMD } from '@intelligent-md/runtime'
 import { ElCard, ElAlert, ElTag } from 'element-plus'
-import { AccordionItem } from 'reka-ui'
 import { Badge } from '@astrafoundry/design/ui'
 
 export const runtime = createIntelligentMD({
@@ -251,7 +250,6 @@ export const runtime = createIntelligentMD({
     ElCard,
     ElAlert,
     ElTag,
-    AccordionItem,
     Badge
   }
 })
@@ -271,7 +269,5 @@ export const runtime = createIntelligentMD({
     values: ['primary', 'success', 'warning', 'error', 'info']
   })
   assert.equal(result.injected.ElTag.contract.content, 'blocks')
-  assert.deepEqual(result.injected.AccordionItem.contract.props.value, { type: 'string', required: true })
-  assert.equal(result.injected.AccordionItem.contract.content, 'blocks')
   assert.deepEqual(result.injected.Badge.contract.props.variant, { type: 'enum', values: ['soft', 'outline'] })
 })

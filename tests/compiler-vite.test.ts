@@ -87,7 +87,7 @@ test('preserves existing playground catalogs without false-positive unavailable 
     tsconfig: resolve('tsconfig.web.json')
   })
   try {
-    for (const rel of ['playground/element/catalog.ts', 'playground/reka/catalog.ts', 'playground/astra/catalog.tsx']) {
+    for (const rel of ['playground/element/catalog.ts', 'playground/astra/catalog.tsx']) {
       const full = resolve(rel)
       const res = extractor.transform(full, readFileSync(full, 'utf8'))
       assert.equal(res.changed, false, `expected ${rel} not to be rewritten`)

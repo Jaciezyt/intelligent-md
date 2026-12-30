@@ -109,7 +109,7 @@ test('Element Plus editor renders direct library controls, retains edits and rep
   await page.locator('.preview > .el-alert').first().waitFor()
   await button(page, '重置').click()
   assert.equal(await editor.inputValue(), example(0, 'mdx'))
-  assert.ok(requests.every(url => !/examples\/ui|packages\/react|astrafoundry|leaflet|reka-ui|\/api\/chat$/.test(url)))
+  assert.ok(requests.every(url => !/examples\/ui|packages\/react|astrafoundry|leaflet|\/api\/chat$/.test(url)))
   assert.deepEqual(errors, [])
 })
 
@@ -137,7 +137,9 @@ test('Element Plus chat exposes the per-turn prompt with actual history and a li
   assert.equal(schema.format, 'mdc')
   assert.ok(schema.components.slider && schema.components.image && schema.components['v-chart-bar'] && schema.components['progress-bar'])
   assert.equal(schema.components['v-chart-mean-value'], undefined)
-  assert.doesNotMatch(system, /function-plot|offline diagram|MeanValuePlot|media.resolve|\.jpg/)
+  assert.ok(schema.components['function-plot'].expressionSyntax.unary.includes('sin'))
+  assert.equal(schema.components['code-block'], undefined)
+  assert.doesNotMatch(system, /offline diagram|MeanValuePlot|media.resolve|\.jpg/)
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
   await page.keyboard.press('Escape')
   await button(page, '停止生成').click()
@@ -310,11 +312,13 @@ test('Element Plus streaming shows exact-size skeletons for forms, images and st
   const heightOf = (selector: string) => article.locator(selector).last().evaluate(el => el.getBoundingClientRect().height)
   await page.clock.install()
 
-  // Feedback: ElRate / ElInput(textarea) / ElSwitch skeletons match final heights inside ElCard.
+  // Feedback controls match their skeleton heights inside ElCard.
   await choose(page, '体验反馈')
   await button(page, '流式回放').click()
   await advanceUntil(page, 'article .imd-el-skel-rate')
   const rateSkelH = await heightOf('.imd-el-skel-rate')
+  await advanceUntil(page, 'article [data-imd-component=Select] .imd-el-skel-input')
+  const selectSkelH = await heightOf('.imd-el-skel-input')
   await advanceUntil(page, 'article .imd-el-skel-textarea')
   const taSkelH = await heightOf('.imd-el-skel-textarea')
   await advanceUntil(page, 'article .imd-el-skel-switch')
@@ -322,6 +326,7 @@ test('Element Plus streaming shows exact-size skeletons for forms, images and st
   await finishReplay(page)
   await article.locator('.el-switch').waitFor()
   assert.ok(Math.abs(await heightOf('.el-rate') - rateSkelH) <= 2)
+  assert.ok(Math.abs(await heightOf('.el-select') - selectSkelH) <= 2)
   assert.ok(Math.abs(await heightOf('.el-textarea') - taSkelH) <= 4)
   assert.ok(Math.abs(await heightOf('.el-switch') - swSkelH) <= 2)
 

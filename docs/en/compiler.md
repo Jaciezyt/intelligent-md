@@ -54,7 +54,7 @@ export const runtime = createIntelligentMD({
 
 - **Vue 3 SFCs (`.vue`)**: Supports `defineProps<T>()`, `withDefaults(...)`, destructured defaults, `defineSlots<T>()`, `defineEmits<T>()`, `defineModel<T>()`, `<slot>` scanning in `<template>` inside `<script setup lang="ts">`, and `defineComponent(...)` in `<script lang="ts">`.
 - **React TSX (`.tsx`)**: Supports function components, `forwardRef`, `memo`, and class components; extracts `props`, controlled callbacks (such as `onChange` / `onValueChange`), and `children` (string/number -> `'inline'`, other non-empty elements -> `'blocks'`, no `children` or void HTML elements -> `'none'`), filtering out inherited `@types/react` and DOM props.
-- **Third-Party `.d.ts` Declarations**: Supports Element Plus, Reka UI (including Volar generic `.d.ts` files), and React declarations, automatically stripping Vue internal props (`class` / `style` / `key` / `ref` / `onVnode*`) and DOM attributes.
+- **Third-Party `.d.ts` Declarations**: Supports Element Plus and React declarations, automatically stripping Vue internal props (`class` / `style` / `key` / `ref` / `onVnode*`) and DOM attributes.
 - **JSDoc `@imd-*` Annotations**:
   - Component-level: `@imd-content none | inline | blocks` explicitly overrides the content boundary; summary text populates `contract.description`.
   - Prop-level: `@imd-integer`, `@imd-min <n>`, `@imd-max <n>`, `@imd-min-length <n>`, `@imd-max-length <n>`, `@imd-ignore` (prop defaults are extracted from `withDefaults(...)` / destructuring, and `model` is inferred from `defineModel` or paired prop/event contracts).

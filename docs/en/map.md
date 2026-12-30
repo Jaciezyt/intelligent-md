@@ -98,7 +98,7 @@ You can pass a second argument `{ tileUrl, attribution }` to configure your own 
 
 Existing Leaflet instances can call `addOpenStreetMap(map, options)` to add the layer, returning a removable `L.TileLayer`. For custom layers, continue using `createLeafletMap(center, (map, L) => { ... })`.
 
-After running `pnpm dev`, open `?reka&example=map` to load online OSM tiles by default. You can switch to the offline schematic map under "Basemap" while keeping the current position and zoom level. For SSR apps, import `@intelligent-md/map/leaflet` only in the browser.
+For SSR apps, import `@intelligent-md/map/leaflet` only in the browser.
 
 ### Other Map SDKs
 

@@ -27,7 +27,7 @@ export function heroSourceZh(preset: HeroPresetId, format: 'mdx' | 'mdc') {
       tag('Card', { title: '阅读进度' }, [
         tag('ProgressBar', { label: '已完成', bind: 'reading', value: 65, tone: 'result' }),
         tag('Slider', { label: '阅读进度', bind: 'reading' }),
-        tag('Button', { bind: 'reading', target: 100 }, '标为读完')
+        tag('SetValueButton', { bind: 'reading', target: 100 }, '标为读完')
       ].join('\n')),
       tag('Checkbox', { checked: true }, '读完第十五章'),
       tag('Checkbox', {}, '摘录一段喜欢的对话')
@@ -121,17 +121,6 @@ export const siteContentZh: SiteContent = {
         highlights: ['18 个覆盖表单、图表、相册、博客与地图的示例', '零跳动骨架占位与部分属性流式渲染', '支持本机代理与浏览器自定义凭据对话'],
         examplesCount: '18 个示例',
         emphasis: 'plain'
-      },
-      {
-        id: 'reka',
-        name: 'Reka UI',
-        subtitle: 'Vue 3 无头原语 + Leaflet + 热换库',
-        framework: 'Vue 3',
-        stack: ['Reka UI', 'Leaflet', '内置布局', '热换库'],
-        description: '基于无头组件库 Reka UI，演示数组型滑块编解码映射、内置响应式网格布局、OpenStreetMap 地图定位与缩放与运行时热切换 Element Plus。',
-        highlights: ['8 个涵盖地图动作、函数图与内置布局的示例', '一键热切换 Reka UI / Element Plus 滑块不丢状态', '完整演示 geocode 服务与 action 实例路由'],
-        examplesCount: '8 个示例',
-        emphasis: 'plain'
       }
     ]
   },
@@ -142,7 +131,7 @@ export const siteContentZh: SiteContent = {
       {
         icon: 'blocks',
         title: '只接你的现成 UI 库',
-        body: '不绑定任何内置样式或组件库。通过 props、events、encode、decode 声明式映射，直接接入 Element Plus、Reka UI、AstraFoundry 等任意 Vue / React 库。'
+        body: '不绑定任何内置样式或组件库。通过 props、events、encode、decode 声明式映射，直接接入 Element Plus、AstraFoundry 等任意 Vue / React 库。'
       },
       {
         icon: 'zap',
@@ -234,30 +223,6 @@ createApp({
 }).mount('#app')`
       },
       {
-        id: 'vue-reka',
-        label: 'Reka UI',
-        lang: 'ts',
-        code: `import { createApp, h } from 'vue'
-import { createIntelligentMD } from '@intelligent-md/runtime'
-import { IntelligentMarkdown } from '@intelligent-md/vue'
-import { presetReka } from '@intelligent-md/preset-reka'
-import '@intelligent-md/vue/math.css'
-import '@intelligent-md/preset-reka/style.css' // 可省略以保持完全无头
-
-const runtime = createIntelligentMD({
-  presets: [presetReka()]
-})
-
-const session = runtime.open({ format: 'mdx', documentId: 'doc-1' })
-session.append('<ProgressBar bind="p" label="进度" value={65} />\\n')
-session.append('<Slider bind="p" label="进度" />')
-session.finish()
-
-createApp({
-  render: () => h(IntelligentMarkdown, { session })
-}).mount('#app')`
-      },
-      {
         id: 'prompt',
         label: 'Prompt 契约',
         lang: 'ts',
@@ -311,7 +276,7 @@ const mdcBlog = createMDCBlog({ presets: [presetElementPlus()] })
     tagline: '面向 Vue 3 与 React 18/19 的流式 Markdown 交互式组件引擎。',
     demosTitle: 'UI 库 Demo',
     chatTitle: '对话联调',
-    chatNames: { astra: 'AstraFoundry 对话', element: 'Element Plus 对话', reka: 'Reka UI 对话' },
+    chatNames: { astra: 'AstraFoundry 对话', element: 'Element Plus 对话' },
     docsTitle: '使用文档',
     docsLinks: [
       { id: 'getting-started', label: '快速上手' },

@@ -11,7 +11,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [快速上手](docs/getting-started.md) | 包架构、Vue 3 / React 18+ 预设与自定义接入、MDX / MDC 切换、流式会话与数学公式 |
-| [UI 预设指南（Presets）](docs/presets.md) | `definePreset` / `presets` 组合机制与 AstraFoundry / Element Plus / Reka UI 官方预设 |
+| [UI 预设指南（Presets）](docs/presets.md) | `definePreset` / `presets` 组合机制与 AstraFoundry / Element Plus 的预设契约与可选功能 |
 | [组件注册与 UI 库适配](docs/components.md) | `ComponentContract`、`Shape` 校验、第三方库映射、内置布局、`useComponents` 与热换库 |
 | [编译期契约提取（Compiler）](docs/compiler.md) | `@intelligent-md/compiler` 与 Vite 插件从 TypeScript 类型自动提取组件契约 |
 | [Markdown 方言与原生元素路由](docs/markdown.md) | GFM、数学公式、提示块（Callout）方言、代码块与原生 Markdown 元素路由 |
@@ -36,11 +36,10 @@ pnpm run dev
 
 | 地址后缀 | 可以验证的行为 |
 | --- | --- |
-| `/` | 官网首页（React 19 + `@astrafoundry/design`）：内置实时交互式预览舞台、3 个现成 UI 库入口、快速接入代码与包架构总览 |
+| `/` | 官网首页（React 19 + `@astrafoundry/design`）：内置实时交互式预览舞台、2 个现成 UI 库入口、快速接入代码与包架构总览 |
 | `?docs` 或 `?docs=<slug>` | 在线文档中心（由 `@intelligent-md/react` 渲染中英文双语文档，支持 `?lang=en`/`?lang=zh`）：内置全文检索（`⌘K`）、目录大纲、内联 `mdx live` / `mdc live` 交互沙盒、Markdown 提示块方言与样例源码预览 |
 | `?element` 或 `?element&chat` | [Element Plus Playground](docs/chat.md#element-plus-playground-element)：Vue 3 + Element Plus + Vue ECharts，18 个可编辑示例（含博客移植）、精准骨架占位与多轮对话 |
 | `?astra` 或 `?astra&chat` | [AstraFoundry Playground](docs/chat.md#astrafoundry-playground-astra)：React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`，10 个可编辑示例（含博客移植）、明暗主题与多轮对话 |
-| `?reka` 或 `?reka&chat` | [Reka UI Playground](docs/chat.md#reka-ui-playground-reka)：Vue 3 + `reka-ui` + `@intelligent-md/function-plot` + Leaflet 默认加载 OpenStreetMap，支持[模型绘制 POI 和路线](docs/map.md#让模型标记地点和绘制路线)与离线示意图切换，8 个可编辑示例、内置响应式布局与运行时热换库 |
 
 ## 最小接入
 
@@ -98,9 +97,9 @@ createRoot(document.querySelector('main')!).render(
 | `packages/react` | React 18/19 渲染器（`@intelligent-md/react`） |
 | `kits/map` | 可选地图套件（`@intelligent-md/map`，Vue 与 React 共用 [Google、Mapbox、OSM、高德与 Apple 地图适配器](docs/map.md#接入第三方地图)） |
 | `kits/function-plot` | 可选通用函数图套件（`@intelligent-md/function-plot`，提供 Vue 与 React 入口） |
-| `presets/astra`、`presets/element-plus`、`presets/reka` | 官方 UI 预设包（`@intelligent-md/preset-astra`、`@intelligent-md/preset-element-plus`、`@intelligent-md/preset-reka`） |
+| `presets/contract`、`presets/astra`、`presets/element-plus` | 预设契约（Preset Contract）及 AstraFoundry、Element Plus 官方适配 |
 | `docs/examples` | 双格式标准输入、期望语义树与故障恢复样例（[说明](docs/examples/README.md)） |
-| `playground/`、`tests/` | 官网与三套现成 UI 库演示（Element Plus / AstraFoundry / Reka UI）、单元测试与 Playwright 浏览器验收 |
+| `playground/`、`tests/` | 官网与两套现成 UI 库演示（Element Plus / AstraFoundry）、单元测试与 Playwright 浏览器验收 |
 
 ## 检查与构建
 

@@ -5,6 +5,7 @@ import { compileExpression } from './expression.ts'
 import { formatNumber, samplePlot, ticks } from './plot.ts'
 
 const colors = ['#62abff', '#41d5a0', '#f6b554', '#ce92ff']
+  .map((fallback, i) => `var(--imd-plot-curve-${i + 1}, ${fallback})`)
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 const LEFT = 46
 const RIGHT = 19
@@ -22,7 +23,8 @@ function curveLabel(curve: Curve): string {
 }
 
 function renderGridLine(x1: number, y1: number, x2: number, y2: number, axis: boolean) {
-  return h('line', { x1, y1, x2, y2, stroke: axis ? '#858d9b' : '#ffffff19' })
+  const stroke = axis ? 'var(--imd-plot-axis, #858d9b)' : 'var(--imd-plot-grid, #ffffff19)'
+  return h('line', { x1, y1, x2, y2, stroke })
 }
 
 type SvgRenderInput = {
@@ -72,12 +74,12 @@ function renderSvgPlot({ width, plotWidth: w, height: hgt, props: p, data, compi
         'stroke-linejoin': 'round',
         'stroke-linecap': 'round'
       })),
-      h('line', { x1: X(x), x2: X(x), y1: 0, y2: hgt, stroke: '#e2e7ef97', 'stroke-dasharray': '4 4' }),
+      h('line', { x1: X(x), x2: X(x), y1: 0, y2: hgt, stroke: 'var(--imd-plot-cursor, #e2e7ef97)', 'stroke-dasharray': '4 4' }),
       ...ys.map((y, i) => y >= yMin && y <= yMax && h('circle', {
         cx: X(x),
         cy: Y(y),
         r: 5.5,
-        stroke: '#191b1e',
+        stroke: 'var(--imd-plot-surface, #191b1e)',
         'stroke-width': 2.5,
         fill: colors[i]
       }))

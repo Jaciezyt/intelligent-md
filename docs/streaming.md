@@ -86,7 +86,7 @@ const FeatureCard: Registration = {
 ```mdx live title="流式预览与骨架占位"
 <Card title="流式渲染演示">
 <Alert title="部分属性流式就绪" tone="info">开标签闭合前即展示骨架，字段齐备后原地过渡为真组件。</Alert>
-<ProgressBar label="加载进度" bind="streamDemo" value={76} tone="result" />
+<ProgressBar label="加载进度" bind="streamDemo" value={76} />
 <Slider label="实时拖动" bind="streamDemo" />
 </Card>
 ```

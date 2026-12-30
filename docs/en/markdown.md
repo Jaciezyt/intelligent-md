@@ -24,7 +24,7 @@ Spacing enum values for `gap` / `padding` / `size` are `'none' | 'xs' | 'sm' | '
 ```mdx live title="Live Built-in Responsive Layout"
 <Grid columns={2} gap="md">
 <Card title="Progress & Slider">
-<ProgressBar label="Completion" bind="layoutDemo" value={68} tone="result" />
+<ProgressBar label="Completion" bind="layoutDemo" value={68} />
 <Slider label="Adjust progress" bind="layoutDemo" />
 </Card>
 <Card title="Form Primitives">

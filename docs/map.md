@@ -98,7 +98,7 @@ session.finish()
 
 已有 Leaflet 实例可调用 `addOpenStreetMap(map, options)` 添加图层，返回值是可移除的 `L.TileLayer`。需要自定义图层时可继续使用 `createLeafletMap(center, (map, L) => { ... })`。
 
-运行 `pnpm dev` 后打开 `?reka&example=map`，默认加载 OSM 在线瓦片。可在「底图」中切换到离线示意图，保留当前位置和缩放级别。服务端渲染项目请在浏览器中再导入 `@intelligent-md/map/leaflet`。
+服务端渲染项目请在浏览器中再导入 `@intelligent-md/map/leaflet`。
 
 ### 其他地图 SDK
 

@@ -27,7 +27,7 @@ export function heroSourceEn(preset: HeroPresetId, format: 'mdx' | 'mdc') {
       tag('Card', { title: 'Reading Progress' }, [
         tag('ProgressBar', { label: 'Completed', bind: 'reading', value: 65, tone: 'result' }),
         tag('Slider', { label: 'Reading Progress', bind: 'reading' }),
-        tag('Button', { bind: 'reading', target: 100 }, 'Mark Finished')
+        tag('SetValueButton', { bind: 'reading', target: 100 }, 'Mark Finished')
       ].join('\n')),
       tag('Checkbox', { checked: true }, 'Finish Chapter 15'),
       tag('Checkbox', {}, 'Save a favorite quote')
@@ -121,17 +121,6 @@ export const siteContentEn: SiteContent = {
         highlights: ['18 examples covering forms, charts, galleries, blog, and maps', 'Zero-jump skeleton placeholders and partial prop streaming', 'Local proxy and browser BYOK chat debugging'],
         examplesCount: '18 examples',
         emphasis: 'plain'
-      },
-      {
-        id: 'reka',
-        name: 'Reka UI',
-        subtitle: 'Vue 3 Headless Primitives + Leaflet + Hot-Swap',
-        framework: 'Vue 3',
-        stack: ['Reka UI', 'Leaflet', 'Built-in Layouts', 'Hot-Swap'],
-        description: 'Showcases headless Reka UI with array-valued slider codecs, built-in responsive grid layouts, OpenStreetMap geocoding and zoom actions, and live hot-swapping to Element Plus.',
-        highlights: ['8 examples with map actions, function plots, and layouts', 'Hot-swap Reka UI / Element Plus sliders without losing state', 'End-to-end geocode service and instance action routing'],
-        examplesCount: '8 examples',
-        emphasis: 'plain'
       }
     ]
   },
@@ -142,7 +131,7 @@ export const siteContentEn: SiteContent = {
       {
         icon: 'blocks',
         title: 'Bring Your Own UI Library',
-        body: 'Zero lock-in to built-in styles or widgets. Map props, events, encode, and decode declaratively to connect Element Plus, Reka UI, AstraFoundry, or any Vue / React library.'
+        body: 'Zero lock-in to built-in styles or widgets. Map props, events, encode, and decode declaratively to connect Element Plus, AstraFoundry, or any Vue / React library.'
       },
       {
         icon: 'zap',
@@ -234,30 +223,6 @@ createApp({
 }).mount('#app')`
       },
       {
-        id: 'vue-reka',
-        label: 'Reka UI',
-        lang: 'ts',
-        code: `import { createApp, h } from 'vue'
-import { createIntelligentMD } from '@intelligent-md/runtime'
-import { IntelligentMarkdown } from '@intelligent-md/vue'
-import { presetReka } from '@intelligent-md/preset-reka'
-import '@intelligent-md/vue/math.css'
-import '@intelligent-md/preset-reka/style.css' // omit to stay fully headless
-
-const runtime = createIntelligentMD({
-  presets: [presetReka()]
-})
-
-const session = runtime.open({ format: 'mdx', documentId: 'doc-1' })
-session.append('<ProgressBar bind="p" label="Progress" value={65} />\\n')
-session.append('<Slider bind="p" label="Progress" />')
-session.finish()
-
-createApp({
-  render: () => h(IntelligentMarkdown, { session })
-}).mount('#app')`
-      },
-      {
         id: 'prompt',
         label: 'Prompt Contract',
         lang: 'ts',
@@ -311,7 +276,7 @@ const mdcBlog = createMDCBlog({ presets: [presetElementPlus()] })
     tagline: 'Streaming interactive Markdown component engine for Vue 3 and React 18/19.',
     demosTitle: 'UI Library Demos',
     chatTitle: 'Chat Debugging',
-    chatNames: { astra: 'AstraFoundry Chat', element: 'Element Plus Chat', reka: 'Reka UI Chat' },
+    chatNames: { astra: 'AstraFoundry Chat', element: 'Element Plus Chat' },
     docsTitle: 'Documentation',
     docsLinks: [
       { id: 'getting-started', label: 'Getting Started' },

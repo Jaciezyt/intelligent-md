@@ -2,7 +2,6 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { basics, example as elementExample, topics as elementTopics } from '../element/examples.ts'
 import { example as astraExample, topics as astraTopics } from '../astra/examples.ts'
-import { example as rekaExample, topics as rekaTopics } from '../reka/examples.ts'
 import { libraryFor, requestsMeanValue } from './prompt.ts'
 import { simulateStream } from './stream.ts'
 
@@ -34,21 +33,9 @@ export function astraTopic(question: string) {
   return [/阅读|读书|滑块/, /发布|周报|上线/, /反馈|问卷|评分/, /杭州|行程|西湖/].findIndex(p => p.test(question))
 }
 
-export function rekaTopic(question: string) {
-  const preset = rekaTopics.findIndex(([name, prompt]) => name === question || prompt === question)
-  if (preset >= 0) return preset
-  if (/正弦|余弦|三角函数|函数对比|\b(?:sin|cos)/i.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'functions')
-  if (/二次函数|抛物线|函数图像?|quadratic|parabola|x(?:\^2|²)/i.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'quadratic')
-  if (/杭州|西湖|地图|路线|标记|POI/i.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'map')
-  if (/布局|网格|路线/.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'layout')
-  if (/开关|手风琴|折叠|原语/.test(question)) return rekaTopics.findIndex(([, , id]) => id === 'controls')
-  return /阅读|读书|滑块/.test(question) ? 0 : -1
-}
-
 const replies = {
   astra: { topic: astraTopic, render: astraExample },
-  element: { topic: elementTopic, render: elementExample },
-  reka: { topic: rekaTopic, render: rekaExample }
+  element: { topic: elementTopic, render: elementExample }
 }
 
 // The fixture exercises the real HTTP path, including aborts. It never invokes a model.

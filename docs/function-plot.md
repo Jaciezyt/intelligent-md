@@ -14,7 +14,7 @@
 | `@intelligent-md/function-plot/react` | React 18/19 | `functionPlotView`、`Plot`、`functionPlotContract`、`expressionSyntax`、`parameterNames` |
 | `@intelligent-md/function-plot/view` | Vue 3（不含默认画布） | `functionPlotView`、`Curve`、`Parameter`、`PlotProps` |
 | `@intelligent-md/function-plot/canvas` | Vue 3 | `Plot` |
-| `@intelligent-md/function-plot/contract` | 无框架 / 服务端 | `functionPlotContract`、`expressionSyntax`、`parameterNames` |
+| `@intelligent-md/function-plot/contract` | 无框架 / 服务端 | `functionPlotContract`、`expressionSyntax`、`parameterNames`、`functionPlotPreview` |
 | `@intelligent-md/function-plot/expression` | 无框架 / 服务端 | `compileExpression` |
 | `@intelligent-md/function-plot/plot` | 无框架 / 服务端 | `samplePlot`、`ticks`、`formatNumber` |
 
@@ -24,7 +24,9 @@
 
 ### 使用官方预设（推荐）
 
-搭配 `@intelligent-md/preset-astra` 时，只需一行 `presetAstraFunctionPlot()` 即可自动完成 `FunctionPlot` 组件、参数滑块/数字微调器、按钮与流式 `preview` 的全部配置：
+两个官方 UI 预设都提供可选的 `FunctionPlot` 套件，包含参数滑块、数字输入、复位按钮和流式预览。按框架选择对应的入口即可。
+
+**React · AstraFoundry**
 
 ```tsx
 import { createIntelligentMD } from '@intelligent-md/runtime'
@@ -34,6 +36,20 @@ import '@intelligent-md/preset-astra/style.css'
 
 const runtime = createIntelligentMD({
   presets: [presetAstra(), presetAstraFunctionPlot()]
+})
+```
+
+**Vue 3 · Element Plus**
+
+```ts
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import { presetElementPlusFunctionPlot } from '@intelligent-md/preset-element-plus/function-plot'
+import 'element-plus/dist/index.css'
+import '@intelligent-md/preset-element-plus/style.css'
+
+const runtime = createIntelligentMD({
+  presets: [presetElementPlus(), presetElementPlusFunctionPlot()]
 })
 ```
 
@@ -97,9 +113,9 @@ const runtime = createIntelligentMD({
 
 ---
 
-## React `Plot` SVG CSS 主题变量
+## React / Vue `Plot` SVG CSS 主题变量
 
-React 版 `Plot` 支持通过 CSS 变量定制配色：
+React 与 Vue 的 `Plot` 共用以下配色变量。
 
 | CSS 变量 | 作用 |
 | --- | --- |

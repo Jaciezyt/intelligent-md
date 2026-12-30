@@ -99,7 +99,7 @@ test('local proxy streams before EOF, cancels upstream on stop, hides API key an
   const clientData: string[] = []
   page.on('request', r => clientData.push(r.postData() ?? '', JSON.stringify(r.headers())))
 
-  await page.goto(base + '?reka&chat')
+  await page.goto(base + '?astra&chat')
   await send(page, '暂停')
   await page.getByRole('heading', { name: '先到达' }).waitFor()
   await page.getByRole('slider', { name: '音量' }).press('ArrowRight')
@@ -125,7 +125,7 @@ test('local proxy streams before EOF, cancels upstream on stop, hides API key an
   assert.ok(!(await page.content()).includes(key))
 
   // MDC display prop recovery while streaming
-  await page.getByRole('tab', { name: 'MDC', exact: true }).click()
+  await page.getByRole('radio', { name: 'MDC', exact: true }).click()
   await send(page, '展示属性容错')
   await page.locator('article').last().locator('.if-values .katex').waitFor()
   assert.equal(await page.locator('article').last().locator('.if-values output').textContent(), '0')
@@ -137,7 +137,7 @@ test('grapheme blur-in staggers incoming characters, respects reducedMotion and 
   const page = await browser.newPage({ reducedMotion: 'no-preference' })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
-  await page.goto(vite.resolvedUrls!.local[0] + '?reka&chat')
+  await page.goto(vite.resolvedUrls!.local[0] + '?astra&chat')
   const pause = await page.addStyleTag({ content: '.stream-char { animation-play-state: paused !important }' })
   await send(page, '逐字')
   const paragraph = page.locator('article p').last()

@@ -11,7 +11,7 @@ This repository is currently a private pnpm workspace (package entry points reso
 | Document | Contents |
 | --- | --- |
 | [Getting Started](docs/en/getting-started.md) | Package architecture, preset & custom integration for Vue 3 / React 18+, MDX / MDC switching, streaming sessions, and math formulas |
-| [UI Presets Guide](docs/en/presets.md) | `definePreset` / `presets` composition and official presets for AstraFoundry, Element Plus, and Reka UI |
+| [UI Presets Guide](docs/en/presets.md) | `definePreset` / `presets` composition and official presets for AstraFoundry and Element Plus with shared preset contracts and library-specific options |
 | [Component Registration & UI Library Adaptation](docs/en/components.md) | `ComponentContract`, `Shape` validation, third-party library mapping, built-in layouts, `useComponents`, and runtime library hot-swapping |
 | [Compile-Time Contract Extraction](docs/en/compiler.md) | `@intelligent-md/compiler` and Vite plugin for extracting contracts directly from TypeScript props & components |
 | [Markdown Dialects & Native Routing](docs/en/markdown.md) | GFM, math formulas, callout dialects, fenced code blocks, and routing native Markdown elements to UI components |
@@ -36,11 +36,10 @@ pnpm run dev
 
 | URL Suffix | What You Can Verify |
 | --- | --- |
-| `/` | Landing site (React 19 + `@astrafoundry/design`): built-in live interactive preview stage, entry points for 3 ready-to-use UI libraries, quick-start snippets, and package architecture overview |
+| `/` | Landing site (React 19 + `@astrafoundry/design`): built-in live interactive preview stage, entry points for 2 ready-to-use UI libraries, quick-start snippets, and package architecture overview |
 | `?docs` or `?docs=<slug>` | Online docs hub (rendered by `@intelligent-md/react` across bilingual English & Chinese docs via `?lang=en`/`?lang=zh`): full-text search (`⌘K`), table of contents outline, inline `mdx live` / `mdc live` sandboxes, Markdown callout dialects, and example source preview |
 | `?element` or `?element&chat` | [Element Plus Playground](docs/en/chat.md#element-plus-playground-element): Vue 3 + Element Plus + Vue ECharts, 18 editable examples (including blog), accurate skeleton placeholders, and multi-turn chat |
 | `?astra` or `?astra&chat` | [AstraFoundry Playground](docs/en/chat.md#astrafoundry-playground-astra): React 19 + `@astrafoundry/design/ui` + `@intelligent-md/function-plot/react`, 10 editable examples (including blog), light/dark themes, and multi-turn chat |
-| `?reka` or `?reka&chat` | [Reka UI Playground](docs/en/chat.md#reka-ui-playground-reka): Vue 3 + `reka-ui` + `@intelligent-md/function-plot` + Leaflet loading OpenStreetMap by default, supporting [model-drawn POIs and routes](docs/en/map.md#letting-the-model-mark-places-and-draw-routes) and offline schematic switching, 8 editable examples, built-in responsive layouts, and runtime library hot-swapping |
 
 ## Minimal Integration
 
@@ -98,9 +97,9 @@ createRoot(document.querySelector('main')!).render(
 | `packages/react` | React 18/19 renderer (`@intelligent-md/react`) |
 | `kits/map` | Optional map kit (`@intelligent-md/map`, shared by Vue and React with [Google, Mapbox, OSM, AMap, and Apple Maps adapters](docs/en/map.md#integrating-third-party-maps)) |
 | `kits/function-plot` | Optional general-purpose function plot kit (`@intelligent-md/function-plot`, with Vue and React entry points) |
-| `presets/astra`, `presets/element-plus`, `presets/reka` | Official UI preset packages (`@intelligent-md/preset-astra`, `@intelligent-md/preset-element-plus`, `@intelligent-md/preset-reka`) |
+| `presets/contract`, `presets/astra`, `presets/element-plus` | Preset Contract and the official AstraFoundry and Element Plus adapters |
 | `docs/examples` | Dual-format canonical inputs, expected semantic trees, and fault-recovery examples ([guide](docs/en/examples/README.md)) |
-| `playground/`, `tests/` | Landing site and three ready-to-use UI library demos (Element Plus / AstraFoundry / Reka UI), unit tests, and Playwright browser tests |
+| `playground/`, `tests/` | Landing site and two ready-to-use UI library demos (Element Plus / AstraFoundry), unit tests, and Playwright browser tests |
 
 ## Checks & Build
 

@@ -158,7 +158,7 @@ test('AstraFoundry uses only its own controls and keeps separate edits across MD
   await article.getByText('38%').waitFor()
   await button(page, '重置').click()
   assert.equal(await source.inputValue(), example(0, 'mdx'))
-  assert.doesNotMatch(loaded.join('\n'), /examples\/ui|packages\/vue|element-plus|reka-ui|echarts|leaflet|kits\/(?!function-plot\/)|chat\/catalog|\/api\/chat$/)
+  assert.doesNotMatch(loaded.join('\n'), /examples\/ui|packages\/vue|element-plus|echarts|leaflet|kits\/(?!function-plot\/)|chat\/catalog|\/api\/chat$/)
   assert.deepEqual(errors, [])
 })
 
@@ -272,8 +272,8 @@ test('AstraFoundry chat preserves previous controls and only sends the library s
   const dialog = page.getByRole('dialog')
   const expected = JSON.parse(await dialog.locator('pre').innerText())
   assert.deepEqual(Object.keys(expected.components), [
-    'alert', 'badge', 'button', 'card', 'checkbox', 'divider', 'function-plot', 'meter',
-    'number-field', 'progress-bar', 'slider', 'switch', 'text-field', 'toggle'
+    'alert', 'badge', 'button', 'card', 'checkbox', 'code-block', 'divider', 'function-plot', 'meter',
+    'number-field', 'progress-bar', 'select', 'set-value-button', 'slider', 'switch', 'text-field', 'toggle'
   ])
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })

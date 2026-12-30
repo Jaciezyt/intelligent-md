@@ -11,7 +11,7 @@ const { document, Element, HTMLElement, SVGElement, Node, Event } = window
 Object.assign(globalThis, { window, document, Element, HTMLElement, SVGElement, Node, Event })
 const guard = registerHooks({
   resolve(specifier, context, next) {
-    if (/^(?:@intelligent-md\/components|element-plus|reka-ui|leaflet)(?:\/|$)/.test(specifier)
+    if (/^(?:@intelligent-md\/components|element-plus|leaflet)(?:\/|$)/.test(specifier)
       || /\/(?:canvas|leaflet)\.ts$/.test(specifier)) {
       throw new Error('View depends on an example or SDK bridge: ' + specifier)
     }

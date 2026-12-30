@@ -10,7 +10,7 @@
 
 ```mdx live title="双向状态联动（bind）"
 <Card title="阅读进度联动">
-<ProgressBar label="已读" bind="reading" value={65} tone="result" />
+<ProgressBar label="已读" bind="reading" value={65} />
 <Slider label="阅读进度" bind="reading" min={0} max={100} />
 <Row gap="sm">
 <Button bind="reading" target={25}>设为 25%</Button>

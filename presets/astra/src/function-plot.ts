@@ -1,10 +1,11 @@
 import { createElement as h, type ComponentProps } from 'react'
 import { Button, NumberField, Slider } from '@astrafoundry/design/ui'
 import { functionPlotView, Plot } from '@intelligent-md/function-plot/react'
-import { definePreset, type Preset } from '@intelligent-md/runtime'
+import { functionPlotPreview } from '@intelligent-md/function-plot/contract'
+import { definePreset, scopePreset, type ExplicitRegistration, type Preset, type PresetScopeOptions } from '@intelligent-md/runtime'
 import { defaultAstraLabels, type AstraLabels } from './components.ts'
 
-export type AstraFunctionPlotOptions = {
+export type AstraFunctionPlotOptions = PresetScopeOptions<'FunctionPlot'> & {
   labels?: Partial<Pick<AstraLabels, 'increment' | 'decrement' | 'parameter' | 'parameterInput'>>
 }
 
@@ -46,10 +47,10 @@ export function AstraPlotButton(props: ComponentProps<typeof Button>) {
   return h(Button, { ...props, variant: 'secondary', size: 'sm' })
 }
 
-export const presetAstraFunctionPlot = definePreset<AstraFunctionPlotOptions>((options = {}): Preset => {
+export const presetAstraFunctionPlot = definePreset((options: AstraFunctionPlotOptions = {}): Preset<Record<string, ExplicitRegistration>> => {
   const labels = { ...defaultAstraLabels, ...options.labels }
   const PlotParameter = createAstraPlotParameter(labels)
-  return {
+  return scopePreset({
     name: '@intelligent-md/preset-astra/function-plot',
     components: {
       FunctionPlot: {
@@ -59,8 +60,8 @@ export const presetAstraFunctionPlot = definePreset<AstraFunctionPlotOptions>((o
           Button: { component: AstraPlotButton, events: { press: 'click' } },
           Text: 'strong'
         }),
-        preview: { partial: true, atomic: ['curves.expression', 'parameters'] }
+        preview: functionPlotPreview
       }
     }
-  }
+  }, options)
 })

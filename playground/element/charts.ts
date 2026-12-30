@@ -1,14 +1,11 @@
-import { defineAsyncComponent, defineComponent, h } from 'vue'
+import { defineAsyncComponent } from 'vue'
 import type { EChartsOption, LineSeriesOption } from 'echarts'
 import type { Shape } from '@intelligent-md/core'
 import type { Registration } from '@intelligent-md/runtime'
-import type { Bars } from '../shared/topics.ts'
+import { createChartSkeleton } from '@intelligent-md/preset-element-plus/charts'
 import { places } from '../places.ts'
 
-const ChartSkeleton = defineComponent({
-  name: 'ElementChartSkeleton',
-  setup: () => () => h('div', { class: 'imd-el-skel imd-el-skel-chart', role: 'status', 'aria-busy': 'true', 'aria-label': '图表加载中' })
-})
+const ChartSkeleton = createChartSkeleton('图表加载中')
 
 // Load the library only when a document actually includes a chart.
 const VChart = defineAsyncComponent({ loader: () => import('./echarts.ts'), loadingComponent: ChartSkeleton, delay: 0 })
@@ -23,27 +20,6 @@ const plot = {
   tooltip: { trigger: 'axis', renderMode: 'richText', confine: true },
   legend: { top: 4, itemGap: 14, itemWidth: 16, itemHeight: 10 }
 } satisfies EChartsOption
-
-type PartialBars = {
-  unit?: string
-  labels?: string[]
-  series?: Array<{ name?: string; values?: number[] }>
-}
-
-function bars({ labels = [], series = [], unit = '' }: PartialBars | Omit<Bars, 'title'>): EChartsOption {
-  return {
-    ...plot,
-    xAxis: { type: 'category', data: labels },
-    yAxis: { type: 'value', name: unit, nameGap: 8 },
-    series: series.filter(Boolean).map(({ name = '', values = [] }) => ({
-      type: 'bar',
-      name,
-      data: values,
-      barMaxWidth: 36,
-      itemStyle: { borderRadius: [4, 4, 0, 0] }
-    }))
-  }
-}
 
 const round = (n: number) => Number(n.toFixed(3))
 function curve(name: string, start: number, end: number, f: (x: number) => number): LineSeriesOption {
@@ -156,25 +132,6 @@ function westLake({ zoom, locate }: Viewport): EChartsOption {
   }
 }
 
-const label = { type: 'string', required: true, maxLength: 64 } as const
-const data: Shape = {
-  type: 'object',
-  required: true,
-  fields: {
-    unit: label,
-    labels: { type: 'array', required: true, items: label, minLength: 1, maxLength: 48 },
-    series: {
-      type: 'array',
-      required: true,
-      minLength: 1,
-      maxLength: 8,
-      items: { type: 'object', fields: {
-        name: label,
-        values: { type: 'array', required: true, items: { type: 'number' }, minLength: 1, maxLength: 48 }
-      } }
-    }
-  }
-}
 export const interval: Shape = {
   type: 'array',
   items: { type: 'number', min: 0, max: 8 },
@@ -200,10 +157,6 @@ function chart<T>(prop: string, shape: Shape, toOption: (value: T) => EChartsOpt
 }
 
 export const charts = {
-  VChartBar: {
-    ...chart('data', data, bars, false),
-    preview: { partial: true as const, require: ['data.labels', 'data.series.values'] }
-  },
   VChartTrig: {
     ...chart('functions', { type: 'enum', values: ['sin-cos'], default: 'sin-cos' }, trig, false),
     preview: true as const

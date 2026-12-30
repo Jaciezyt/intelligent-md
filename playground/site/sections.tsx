@@ -51,7 +51,7 @@ export function LibrariesSection({ locale }: { locale: Locale }) {
         </p>
       </div>
 
-      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {section.items.map(lib => (
           <Card key={lib.id} emphasis={lib.emphasis} className="flex flex-col justify-between gap-6 p-6 sm:p-7">
             <div className="flex flex-col gap-4">
@@ -197,16 +197,14 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         title: footer.demosTitle,
         links: [
           { label: 'AstraFoundry (React 19)', href: demoHref('astra') },
-          { label: 'Element Plus (Vue 3)', href: demoHref('element') },
-          { label: 'Reka UI (Vue 3)', href: demoHref('reka') }
+          { label: 'Element Plus (Vue 3)', href: demoHref('element') }
         ]
       },
       {
         title: footer.chatTitle,
         links: [
           { label: footer.chatNames.astra, href: demoHref('astra', { chat: true }) },
-          { label: footer.chatNames.element, href: demoHref('element', { chat: true }) },
-          { label: footer.chatNames.reka, href: demoHref('reka', { chat: true }) }
+          { label: footer.chatNames.element, href: demoHref('element', { chat: true }) }
         ]
       },
       {
@@ -218,8 +216,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         links: [
           { label: 'GitHub', href: githubHref },
           { label: 'AstraFoundry · MDC', href: demoHref('astra', { format: 'mdc' }) },
-          { label: 'Element Plus · MDC', href: demoHref('element', { format: 'mdc' }) },
-          { label: 'Reka UI · MDC', href: demoHref('reka', { format: 'mdc' }) }
+          { label: 'Element Plus · MDC', href: demoHref('element', { format: 'mdc' }) }
         ]
       }
     ]}

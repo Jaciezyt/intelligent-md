@@ -5,8 +5,10 @@ import {
   type CodeBlockStatus
 } from '@astrafoundry/design/beui/agents/code-block'
 import type { AgentCodeLanguage } from '@astrafoundry/design/beui/agents/agent-code'
+import { useStreaming } from '@intelligent-md/react'
 import { definePreset, type Preset } from '@intelligent-md/runtime'
 
+type CodeBlockData = { code?: unknown; lang?: unknown; meta?: unknown }
 export type AstraCodeBlockOptions = {
   labels?: Partial<CodeBlockLabels>
   showLineNumbers?: boolean
@@ -14,22 +16,6 @@ export type AstraCodeBlockOptions = {
   maxHeight?: number
   wrap?: boolean
   copyable?: boolean
-}
-
-export type AstraCodeBlockProps = {
-  code?: unknown
-  lang?: unknown
-  meta?: unknown
-  filename?: ReactNode
-  status?: CodeBlockStatus
-  showLineNumbers?: boolean
-  showStatus?: boolean
-  highlightLines?: number[]
-  maxHeight?: number
-  wrap?: boolean
-  copyable?: boolean
-  labels?: Partial<CodeBlockLabels>
-  className?: string
 }
 
 export type ParsedCodeMeta = {
@@ -41,35 +27,39 @@ export type ParsedCodeMeta = {
   showLineNumbers?: boolean
 }
 
-function parseLineRanges(raw: string): number[] {
-  const lines = new Set<number>()
+// Expand overlapping ranges only once and never beyond the rendered code.
+function parseLineRanges(raw: string, lineCount: number): number[] {
+  const ranges: [number, number][] = []
   for (const part of raw.split(',')) {
-    const trimmed = part.trim()
-    const range = /^(\d+)\s*-\s*(\d+)$/.exec(trimmed)
-    if (range) {
-      const start = Number(range[1])
-      const end = Number(range[2])
-      for (let i = Math.min(start, end); i <= Math.max(start, end); i++) {
-        if (i > 0) lines.add(i)
-      }
-      continue
+    const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(part.trim())
+    if (!match) continue
+    const a = Number(match[1])
+    const b = Number(match[2] ?? match[1])
+    if (Number.isSafeInteger(a) && Number.isSafeInteger(b)) {
+      ranges.push([Math.min(a, b), Math.min(lineCount, Math.max(a, b))])
     }
-    const single = Number(trimmed)
-    if (Number.isInteger(single) && single > 0) lines.add(single)
   }
-  return [...lines].sort((a, b) => a - b)
+  const lines: number[] = []
+  for (const [start, end] of ranges.sort(([a], [b]) => a - b)) {
+    for (let i = Math.max(start, (lines.at(-1) ?? 0) + 1); i <= end; i++) lines.push(i)
+  }
+  return lines
 }
 
-export function parseCodeMeta(raw?: unknown): ParsedCodeMeta {
-  if (typeof raw !== 'string' || !raw.trim()) return {}
-  const result: ParsedCodeMeta = {}
+function parseFilename(raw: string) {
   const titleMatch = /(?:^|\s)(?:title|filename)=(?:"([^"]+)"|'([^']+)'|(\S+))/i.exec(raw)
   const bracketMatch = /(?:^|\s)\[([^\]]+)\](?=\s|$)/.exec(raw)
-  const filename = titleMatch?.[1] ?? titleMatch?.[2] ?? titleMatch?.[3] ?? bracketMatch?.[1]
+  return titleMatch?.[1] ?? titleMatch?.[2] ?? titleMatch?.[3] ?? bracketMatch?.[1]
+}
+
+export function parseCodeMeta(raw?: unknown, lineCount = 10000): ParsedCodeMeta {
+  if (typeof raw !== 'string' || !raw.trim()) return {}
+  const result: ParsedCodeMeta = {}
+  const filename = parseFilename(raw)
   if (filename) result.filename = filename.trim()
   const linesMatch = /\{([0-9,\s-]+)\}/.exec(raw)
   if (linesMatch) {
-    const parsed = parseLineRanges(linesMatch[1])
+    const parsed = parseLineRanges(linesMatch[1], Math.min(lineCount, 10000))
     if (parsed.length) result.highlightLines = parsed
   }
   const tokens = new Set(
@@ -97,6 +87,7 @@ export const defaultAstraCodeLabels: CodeBlockLabels = {
 }
 
 const LANGUAGE_MAP: Record<string, AgentCodeLanguage> = {
+  text: 'text',
   ts: 'typescript',
   typescript: 'typescript',
   mts: 'typescript',
@@ -122,72 +113,58 @@ const LANGUAGE_MAP: Record<string, AgentCodeLanguage> = {
 
 export function resolveAstraCodeLanguage(raw?: unknown): { language: AgentCodeLanguage; fallbackLabel?: string } {
   const cleaned = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
-  if (!cleaned) return { language: 'bash' }
-  const mapped = LANGUAGE_MAP[cleaned]
+  if (!cleaned) return { language: 'text' }
+  const mapped = Object.hasOwn(LANGUAGE_MAP, cleaned) ? LANGUAGE_MAP[cleaned] : undefined
   if (mapped) {
     const needsLabel = cleaned !== mapped && cleaned !== 'ts' && cleaned !== 'sh'
     return { language: mapped, ...(needsLabel ? { fallbackLabel: cleaned } : {}) }
   }
-  return { language: 'bash', fallbackLabel: cleaned }
+  return { language: 'text', fallbackLabel: cleaned }
 }
 
-export function AstraCodeBlock({
-  code,
-  lang,
-  meta,
-  filename,
-  status = 'complete',
-  showLineNumbers,
-  showStatus = false,
-  highlightLines,
-  maxHeight = 640,
-  wrap,
-  copyable = true,
-  labels,
-  className
-}: AstraCodeBlockProps) {
-  const text = typeof code === 'string' ? code : ''
-  const resolved = resolveAstraCodeLanguage(lang)
-  const parsedMeta = parseCodeMeta(meta)
-  const mergedLabels: CodeBlockLabels = labels
-    ? { ...defaultAstraCodeLabels, ...labels }
-    : defaultAstraCodeLabels
-  const classes = ['imd-astra-code-block', !showStatus && 'imd-astra-code-no-ready', className]
-    .filter(Boolean)
-    .join(' ')
+export type AstraCodeBlockProps = CodeBlockData & AstraCodeBlockOptions & {
+  filename?: ReactNode
+  status?: CodeBlockStatus
+  highlightLines?: number[]
+  className?: string
+}
+
+export function AstraCodeBlock(props: AstraCodeBlockProps) {
+  const streaming = useStreaming()
+  const code = typeof props.code === 'string' ? props.code : ''
+  const { language, fallbackLabel } = resolveAstraCodeLanguage(props.lang)
+  const meta = parseCodeMeta(props.meta, code.split('\n').length)
+  const wrap = props.wrap ?? meta.wrap ?? false
+  const classes = [
+    'imd-astra-code-block',
+    wrap && 'imd-astra-code-wrap',
+    !props.showStatus && 'imd-astra-code-no-ready',
+    props.className
+  ].filter(Boolean).join(' ')
   return h(CodeBlock, {
-    code: text,
-    language: resolved.language,
-    filename: filename ?? parsedMeta.filename ?? resolved.fallbackLabel,
-    status,
-    showLineNumbers: showLineNumbers ?? parsedMeta.showLineNumbers ?? true,
-    highlightLines: highlightLines ?? parsedMeta.highlightLines,
-    maxHeight,
-    wrap: wrap ?? parsedMeta.wrap ?? false,
-    copyable,
-    labels: mergedLabels,
+    code,
+    language,
+    filename: props.filename ?? meta.filename ?? fallbackLabel,
+    highlightLines: props.highlightLines ?? meta.highlightLines,
+    showLineNumbers: props.showLineNumbers ?? meta.showLineNumbers ?? true,
+    wrap,
+    maxHeight: props.maxHeight ?? 640,
+    copyable: props.copyable ?? true,
+    labels: { ...defaultAstraCodeLabels, ...props.labels },
+    status: props.status ?? (streaming ? 'streaming' : undefined),
     className: classes
   })
 }
 
-export const presetAstraCodeBlock = definePreset((options: AstraCodeBlockOptions = {}): Preset => {
-  const MarkdownCodeBlock = ({ code, lang, meta }: { code?: unknown; lang?: unknown; meta?: unknown }) => h(AstraCodeBlock, {
-    code,
-    lang,
-    meta,
-    labels: options.labels,
-    showLineNumbers: options.showLineNumbers,
-    showStatus: options.showStatus,
-    maxHeight: options.maxHeight,
-    wrap: options.wrap,
-    copyable: options.copyable
-  })
-  return {
-    name: '@intelligent-md/preset-astra/code-block',
-    markdown: {
-      code: MarkdownCodeBlock
-    }
+export function createAstraCodeBlock(options: AstraCodeBlockOptions = {}) {
+  return function MarkdownCodeBlock({ code, lang, meta }: CodeBlockData) {
+    return h(AstraCodeBlock, { ...options, code, lang, meta })
   }
-})
+}
+
+export const presetAstraCodeBlock = definePreset((options: AstraCodeBlockOptions = {}): Preset => ({
+  name: '@intelligent-md/preset-astra/code-block',
+  markdown: { code: createAstraCodeBlock(options) }
+}))
 
 export { CodeBlock, type CodeBlockLabels, type CodeBlockStatus }

@@ -1,8 +1,8 @@
 # Playground 官网与多轮对话联调
 
-[项目入口](../README.zh-CN.md) · [官网首页](../playground/site/main.tsx) · [Element Plus](../playground/element/main.ts) · [AstraFoundry](../playground/astra/main.tsx) · [Reka UI](../playground/reka/main.ts) · [服务端代理](../playground/shared/server.ts)
+[项目入口](../README.zh-CN.md) · [官网首页](../playground/site/main.tsx) · [Element Plus](../playground/element/main.ts) · [AstraFoundry](../playground/astra/main.tsx) · [服务端代理](../playground/shared/server.ts)
 
-全部 3 个 Playground 均直接接入官方 UI 预设（`@intelligent-md/preset-element-plus`、`@intelligent-md/preset-astra`、`@intelligent-md/preset-reka`），并搭配真实 UI 库（Vue 3：`element-plus` + `vue-echarts` / `reka-ui`；React 19：`@astrafoundry/design`）。
+两个 Playground 均使用[官方 UI 预设](presets.md)，开启 `optional: true` 并单独接入 `FunctionPlot`。Vue 示例还接入了 Vue ECharts，React 示例提供阅读计划专用的 `SetValueButton`。
 
 ## 启动方式与模型对话模式
 
@@ -12,14 +12,14 @@
 | --- | --- | --- |
 | `pnpm dev:chat` | 临时回环端口上的 HTTP 兼容端点，按话题返回预设 SSE，标有「本地模拟」 | 否，忽略外部模型配置 |
 | `pnpm dev`（已配置 `.env.local`） | 通过 Vite 本机开发代理 `/api/chat` 请求所配置模型（密钥不进入浏览器） | 会在点击发送后调用配置的接口 |
-| `pnpm dev`（未配置模型）或静态构建 `pnpm preview` | 1. 全部 3 套 UI 库示例均可本地编辑与流式回放<br>2. 切换到「模型对话」时可填写自己的 OpenAI 兼容接口凭据（BYOK），从浏览器直连 | 仅在用户主动填写并发送时直连目标地址 |
+| `pnpm dev`（未配置模型）或静态构建 `pnpm preview` | 1. 两套 UI 库示例均可本地编辑与流式回放<br>2. 切换到「模型对话」时可填写自己的 OpenAI 兼容接口凭据（BYOK），从浏览器直连 | 仅在用户主动填写并发送时直连目标地址 |
 
 ## 官网首页 (`/`)
 
 访问根路径 `/` 进入官网首页（[playground/site/main.tsx](../playground/site/main.tsx)），基于 `@astrafoundry/design` 构建，提供：
 
 - **交互式实时预览舞台**：可切换「交互函数图」「双向状态联动」「局部容错恢复」与 `MDX / MDC`，直接编辑源码或流式回放。
-- **三套现成 UI 库入口卡片**：一键进入 Element Plus、AstraFoundry 或 Reka UI 的编辑模式与对话模式。
+- **两套现成 UI 库入口卡片**：一键进入 Element Plus 或 AstraFoundry 的编辑模式与对话模式。
 - **核心能力、快速接入代码与包架构表**：内置代码一键复制与明暗主题切换。
 
 ## 在线文档中心 (`?docs`)
@@ -45,17 +45,9 @@
 - 交互与布局：`reading`、`dashboard`、`feedback`、`tour`、`layout`、`stream`、`recovery`、`blog`
 - 参数化通用函数图：`quadratic`、`functions`
 
-## Reka UI Playground (`?reka`)
-
-[Reka UI Playground](../playground/reka/main.ts) 使用 Vue 3、`@intelligent-md/preset-reka`、`reka-ui` 无头原语、`@intelligent-md/function-plot` 与 `@intelligent-md/map`（默认使用 OpenStreetMap 底图），并保持运行时内置布局开启：
-
-- 8 个可编辑示例：`reading`、`map`、`quadratic`、`functions`、`layout`、`controls`、`stream`、`recovery`
-- 打开 `?reka&example=map` 可编辑[景点标记和路线](map.md#让模型标记地点和绘制路线)。底图加载在线瓦片，地点查询仍使用本地数据。无网络时可在「底图」中选择离线示意图。其他地图 SDK 见[接入第三方地图](map.md#接入第三方地图)。
-- 演示数组值滑块的 `encode` / `decode` 映射、`geocode` 服务调度、`action` 实例路由，以及工具栏一键热换滑块库（`Reka UI ⇄ Element Plus`，调用 `runtime.replaceComponents()` 且不丢失共享状态）。
-
 ## 对话模型接入：本机代理 vs 浏览器 BYOK
 
-三套 UI 库 Playground 均共用 [playground/shared/prompt.ts](../playground/shared/prompt.ts) 构建系统提示与组件契约 JSON：
+两个 Playground 共用 [playground/shared/prompt.ts](../playground/shared/prompt.ts) 构建系统提示与组件契约 JSON：
 
 1. **本机代理（本地开发推荐）**：将根目录 [.env.example](../.env.example) 复制为 `.env.local`，填写 `OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_KEY` 后重启 `pnpm dev`。密钥只在 Vite 开发服务端读取，绝不下发至浏览器。
    ```dotenv

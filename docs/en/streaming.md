@@ -86,7 +86,7 @@ Click **Stream** in the card below to watch height-matched skeleton placeholders
 ```mdx live title="Streaming Preview & Skeletons"
 <Card title="Streaming Demo">
 <Alert title="Partial prop readiness" tone="info">Skeletons hold layout height before required props arrive, then swap in-place into real controls.</Alert>
-<ProgressBar label="Loading progress" bind="streamDemo" value={76} tone="result" />
+<ProgressBar label="Loading progress" bind="streamDemo" value={76} />
 <Slider label="Drag live" bind="streamDemo" />
 </Card>
 ```

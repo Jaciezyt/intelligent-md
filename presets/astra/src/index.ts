@@ -1,19 +1,21 @@
-import type { ChangeEvent } from 'react'
-import type { DialectsConfig, Shape } from '@intelligent-md/core'
+import { createElement, type ChangeEvent, type ComponentProps } from 'react'
+import { bindPresetContracts, enabled, type OptionalFeatures } from '@intelligent-md/preset-contract'
+import { createAstraCodeBlock, type AstraCodeBlockOptions } from './code-block.ts'
+import type { DialectsConfig } from '@intelligent-md/core'
 import {
   definePreset,
   scopePreset,
   type ExplicitRegistration,
   type MarkdownRoutes,
   type Preset,
-  type PresetScopeOptions,
-  type Registration
+  type PresetScopeOptions
 } from '@intelligent-md/runtime'
 import {
   AstraAlert,
   AstraCard,
   AstraCheckbox,
   AstraNumberField,
+  AstraSelect,
   AstraSwitch,
   AstraTableCard,
   AstraTableCell,
@@ -42,155 +44,72 @@ import {
   AstraSliderSkeleton
 } from './skeletons.ts'
 
-export type AstraComponentName =
-  | 'Card'
-  | 'Alert'
-  | 'Badge'
-  | 'Divider'
-  | 'ProgressBar'
-  | 'Meter'
-  | 'Slider'
-  | 'NumberField'
-  | 'Checkbox'
-  | 'Switch'
-  | 'Toggle'
-  | 'TextField'
-  | 'Button'
+export type AstraComponentName = keyof ReturnType<typeof buildComponents>
+export type AstraOptionalFeature = 'nativeProps'
 
-export type AstraPresetOptions = PresetScopeOptions<AstraComponentName> & {
+type AstraComponentOptions = {
+  optional?: OptionalFeatures<AstraOptionalFeature>
+  codeBlock?: AstraCodeBlockOptions
+  skeletons?: boolean
+}
+
+export type AstraPresetOptions = PresetScopeOptions<AstraComponentName> & AstraComponentOptions & {
   layouts?: boolean
   markdown?: boolean | MarkdownRoutes
   dialects?: DialectsConfig
-  skeletons?: boolean
   tableCard?: boolean
   labels?: Partial<AstraLabels>
 }
 
-const text = { type: 'string' } as const
-const tone = { type: 'enum', values: ['neutral', 'success', 'danger', 'info'] } as const
-const flag = { type: 'boolean', default: false } as const
-const number = { type: 'number', default: 0 } as const
-const percentage = { ...number, min: 0, max: 100 }
-const range = {
-  label: text,
-  min: number,
-  max: { ...number, default: 100 },
-  step: { ...number, min: 0.001, default: 1 }
-}
+function buildComponents(labels: AstraLabels, { skeletons, optional, codeBlock }: AstraComponentOptions) {
+  const progress = skeletons ? AstraProgressSkeleton : undefined
+  const field = skeletons ? AstraFieldSkeleton : undefined
+  const choice = skeletons ? AstraChoiceSkeleton : undefined
+  const checked = { props: { label: 'aria-label' }, events: { change: 'checkedChange' }, skeleton: choice }
+  const value = { change: 'valueChange' }
+  const text = { type: 'string' } as const
 
-function model(
-  prop: string,
-  shape: Shape,
-  props: Record<string, Shape>,
-  content: 'none' | 'inline' = 'none',
-  preview?: Registration['preview']
-) {
-  return {
-    ...(preview !== undefined ? { preview } : {}),
-    contract: {
-      content,
-      props: { [prop]: shape, ...props },
-      model: { prop, event: 'change' },
-      events: { change: shape }
-    },
-    events: { change: prop + 'Change' }
+  function NumberField(props: Partial<ComponentProps<typeof AstraNumberField>>) {
+    return createElement(AstraNumberField, {
+      ...props,
+      incrementLabel: props.incrementLabel ?? labels.increment,
+      decrementLabel: props.decrementLabel ?? labels.decrement
+    })
   }
-}
 
-function buildDisplayComponents(labels: AstraLabels, skeletons: boolean) {
-  const progressSkel = skeletons ? AstraProgressSkeleton : undefined
-  return {
-    Card: {
-      component: AstraCard,
-      preview: { partial: true, require: ['title'] },
-      skeleton: false,
-      contract: {
-        content: 'blocks',
-        props: { title: text, emphasis: { type: 'enum', values: ['plain', 'quiet', 'focus'] } }
-      }
-    },
-    Alert: {
-      component: AstraAlert,
-      preview: { partial: true, require: ['title'] },
-      ...(skeletons ? { skeleton: AstraAlertSkeleton } : {}),
-      contract: { content: 'inline', props: { title: text, tone } }
-    },
-    Badge: {
-      component: Badge,
-      skeleton: false,
-      contract: { content: 'inline', props: { tone, variant: { type: 'enum', values: ['soft', 'outline'] } } }
-    },
-    Divider: {
-      component: Separator,
-      skeleton: false,
-      contract: { content: 'none', props: {} }
-    },
-    ProgressBar: {
-      component: createAstraProgressBar(labels.progress),
-      ...(progressSkel ? { skeleton: progressSkel } : {}),
-      ...model(
-        'value',
-        percentage,
-        { label: text, tone: { type: 'enum', values: ['ink', 'result'] } },
-        'none',
-        { partial: true, require: ['label'] }
-      )
-    },
-    Meter: {
-      component: createAstraMeter(labels.meter),
-      ...(progressSkel ? { skeleton: progressSkel } : {}),
-      ...model('value', percentage, { label: text }, 'none', { partial: true, require: ['label'] })
-    }
-  } satisfies Record<string, ExplicitRegistration>
-}
-
-function buildInputComponents(labels: AstraLabels, skeletons: boolean) {
-  const check = model('checked', flag, {}, 'inline')
-  const sliderSkel = skeletons ? AstraSliderSkeleton : undefined
-  const fieldSkel = skeletons ? AstraFieldSkeleton : undefined
-  const choiceSkel = skeletons ? AstraChoiceSkeleton : undefined
-  return {
-    Slider: {
-      component: createAstraSlider(labels.value),
-      ...(sliderSkel ? { skeleton: sliderSkel } : {}),
-      ...model('value', number, range, 'none', { partial: true, require: ['label'] })
-    },
-    NumberField: {
-      component: AstraNumberField,
-      ...(fieldSkel ? { skeleton: fieldSkel } : {}),
-      ...model('value', number, {
-        ...range,
-        incrementLabel: { ...text, default: labels.increment },
-        decrementLabel: { ...text, default: labels.decrement }
-      }, 'none', { partial: true, require: ['label'] }),
-      props: { label: 'aria-label' }
-    },
-    Checkbox: { ...check, ...(choiceSkel ? { skeleton: choiceSkel } : {}), component: AstraCheckbox },
-    Switch: { ...check, ...(choiceSkel ? { skeleton: choiceSkel } : {}), component: AstraSwitch },
-    Toggle: { component: Toggle, ...(choiceSkel ? { skeleton: choiceSkel } : {}), ...model('pressed', flag, {}, 'inline') },
+  return bindPresetContracts({
+    Card: { component: AstraCard, skeleton: false },
+    CodeBlock: { component: createAstraCodeBlock(codeBlock), skeleton: false },
+    Divider: { component: Separator, skeleton: false },
+    Alert: { component: AstraAlert, skeleton: skeletons ? AstraAlertSkeleton : undefined },
+    Badge: { component: Badge, skeleton: false },
+    ProgressBar: { component: createAstraProgressBar(labels.progress), skeleton: progress, events: value },
+    Meter: { component: createAstraMeter(labels.meter), skeleton: progress, events: value },
+    Slider: { component: createAstraSlider(labels.value), skeleton: skeletons ? AstraSliderSkeleton : undefined, events: value },
+    NumberField: { component: NumberField, skeleton: field, props: { label: 'aria-label' }, events: value },
+    Select: { component: AstraSelect, skeleton: field, events: value },
+    Checkbox: { component: AstraCheckbox, ...checked },
+    Switch: { component: AstraSwitch, ...checked },
+    Toggle: { component: Toggle, skeleton: choice, events: { change: 'pressedChange' } },
     TextField: {
       component: AstraTextField,
-      ...(fieldSkel ? { skeleton: fieldSkel } : {}),
-      ...model('value', { ...text, default: '' }, { label: text, placeholder: text, multiline: flag }, 'none', 'partial'),
+      skeleton: field,
       props: { label: 'aria-label' },
       events: { change: 'onChange' },
       decode: { change: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => event.target.value }
     },
-    Button: {
-      component: Button,
-      contract: {
-        content: 'inline',
-        props: { variant: { type: 'enum', values: ['primary', 'secondary', 'ghost'], default: 'secondary' } },
-        events: { press: { type: 'object', fields: {} } }
-      },
-      events: { press: 'onClick' }
-    }
-  } satisfies Record<string, ExplicitRegistration>
+    Button: { component: Button, events: { press: 'onClick' } }
+  }, enabled(optional, 'nativeProps') ? {
+    Card: { emphasis: { type: 'enum', values: ['plain', 'quiet', 'focus'] } },
+    ProgressBar: { tone: { type: 'enum', values: ['ink', 'result'] } },
+    NumberField: { incrementLabel: text, decrementLabel: text }
+  } : {})
 }
 
 export function createAstraMarkdownRoutes(tableCard = true): MarkdownRoutes {
   return {
     hr: 'Divider',
+    code: 'CodeBlock',
     checkbox: AstraTaskCheckbox,
     table: tableCard ? AstraTableCard : Table,
     thead: TableHeader,
@@ -203,11 +122,7 @@ export function createAstraMarkdownRoutes(tableCard = true): MarkdownRoutes {
 
 export const presetAstra = definePreset((options: AstraPresetOptions = {}): Preset<Record<string, ExplicitRegistration>> => {
   const labels: AstraLabels = { ...defaultAstraLabels, ...options.labels }
-  const skeletons = options.skeletons ?? false
-  const components: Record<string, ExplicitRegistration> = {
-    ...buildDisplayComponents(labels, skeletons),
-    ...buildInputComponents(labels, skeletons)
-  }
+  const components = buildComponents(labels, options)
   const baseMarkdown = options.markdown === false
     ? undefined
     : {
@@ -230,6 +145,7 @@ export {
   AstraCard,
   AstraCheckbox,
   AstraNumberField,
+  AstraSelect,
   AstraSwitch,
   AstraTableCard,
   AstraTableCell,

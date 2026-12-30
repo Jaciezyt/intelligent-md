@@ -85,7 +85,6 @@ function playgroundTarget(repoPath: string): string | undefined {
   if (repoPath === 'playground/site/main.tsx') return homeHref()
   if (repoPath === 'playground/element/main.ts') return demoHref('element')
   if (repoPath === 'playground/astra/main.tsx') return demoHref('astra')
-  if (repoPath === 'playground/reka/main.ts') return demoHref('reka')
   return undefined
 }
 

@@ -2,7 +2,7 @@
 
 [Quick Start](getting-started.md) · [UI Presets](presets.md) · [Compiler](compiler.md) · [Layouts & Markdown](markdown.md) · [Streaming & Fault Tolerance](streaming.md) · [API Reference](api.md)
 
-`intelligent-md` maps declarative tags in a document to real host components through a `components` registry. Native HTML tags, third-party UI libraries (such as Element Plus, Reka UI, AstraFoundry, Radix, and Ant Design), and custom composite views all integrate through the same contract system.
+`intelligent-md` maps declarative tags in a document to real host components through a `components` registry. Native HTML tags, third-party UI libraries (such as Element Plus, AstraFoundry, Radix, and Ant Design), and custom composite views all integrate through the same contract system.
 
 > [!TIP]
 > Built-in responsive layouts (`layouts`) and native Markdown element routing (`markdown`) are documented in [Built-in Layouts, Markdown Dialects & Element Routing](markdown.md).
@@ -100,14 +100,14 @@ All types support the optional common fields `required?: boolean`, `nullable?: b
 
 When a target UI library's prop names, event names, or value formats differ from the document contract, map them directly via `props`, `events`, `encode`, and `decode` without wrapper components (common libraries are also available pre-wrapped in the [Official Presets](presets.md)).
 
-### Adapter Examples (Vue 3 Reka Slider & React `TextField`)
+### Adapter Examples (Vue 3 Array Slider & React `TextField`)
 
 `@intelligent-md/react` supports both logical event names and React callback names in `events` mappings (unmapped logical event `foo` automatically maps to `onFoo`):
 
 ```ts
-// Vue 3: Reka UI single-thumb slider uses a [number] array
-const rekaSlider = {
-  component: RekaSliderRoot,
+// Vue 3: A single-thumb slider uses a [number] array
+const arraySlider = {
+  component: ArraySliderRoot,
   props: { value: 'modelValue' },
   events: { change: 'update:modelValue' },
   encode: { value: (n: number) => [n] },

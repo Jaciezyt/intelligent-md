@@ -1,12 +1,30 @@
-import { reactive, ref } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { ElSlider } from 'element-plus'
 import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
 import { createMapView, mapContract, mapFallback, point, placeInput } from '@intelligent-md/map'
-import { createRekaSliderRegistration } from '@intelligent-md/preset-reka'
 import { localMap, places } from './adapters.ts'
 import type { Format } from './playback.ts'
 
-const rekaSlider = createRekaSliderRegistration('数值')
+export const nativeSlider = {
+  component: defineComponent({
+    props: { label: String, value: Number, min: Number, max: Number, step: Number },
+    emits: ['change'],
+    setup(props, { emit }) {
+      return () => h('input', {
+        type: 'range',
+        role: 'slider',
+        class: 'native-slider',
+        'aria-label': props.label,
+        'aria-valuenow': props.value,
+        min: props.min,
+        max: props.max,
+        step: props.step,
+        value: props.value,
+        onInput: (event: Event) => emit('change', (event.target as HTMLInputElement).valueAsNumber)
+      })
+    }
+  })
+} satisfies Registration
 
 export const elementSlider = {
   component: ElSlider,
@@ -14,11 +32,13 @@ export const elementSlider = {
   events: { change: 'update:modelValue' }
 } satisfies Registration
 
-export function scenario(format: Format, provider: string, capability: string, initialFault: string, initialZoom: number) {
+export function scenario(format: Format, provider: string, capability: string, initialFault: string, initial: { zoom: number; osm?: boolean }) {
   const counts = reactive({ mounts: 0, destroyed: 0, listeners: 0, queries: 0, cancelled: 0, pans: 0, resizes: 0, settled: 0 })
   const events = reactive<string[]>([])
   const interactions: string[] = []
   const fault = ref(initialFault)
+  const online = ref(Boolean(initial.osm))
+  const tileFailed = ref(false)
   const swapped = ref(false)
   const pulse = ref(0)
   const waiting = reactive(new Map<number, () => void>())
@@ -29,7 +49,9 @@ export function scenario(format: Format, provider: string, capability: string, i
       fail = false
       throw new Error('SDK unavailable')
     }
-    const factory = provider === 'leaflet' ? (await import('../../../playground/leaflet.ts')).leafletMap : localMap
+    const factory = provider === 'leaflet'
+      ? (await import('../../../playground/leaflet.ts')).createTourMap({ online, failed: tileFailed })
+      : localMap
     const adapter = factory(el, zoom)
     const id = ++counts.mounts
     events.push('地图 ' + id + ' 挂载 · ' + zoom)
@@ -102,7 +124,7 @@ export function scenario(format: Format, provider: string, capability: string, i
       }
     }
   })
-  const session = runtime.open({ documentId: 'tour', format, initialState: { zoom: initialZoom, second: 12 } })
+  const session = runtime.open({ documentId: 'tour', format, initialState: { zoom: initial.zoom, second: 12 } })
   let old = ''
   session.subscribe(frame => {
     const state = JSON.stringify(frame.state)
@@ -113,7 +135,7 @@ export function scenario(format: Format, provider: string, capability: string, i
   })
   function swap() {
     swapped.value = !swapped.value
-    runtime.replaceComponents({ ...common, Slider: swapped.value ? rekaSlider : elementSlider })
+    runtime.replaceComponents({ ...common, Slider: swapped.value ? nativeSlider : elementSlider })
   }
   function metrics() {
     const instances = session.instances()
@@ -127,5 +149,5 @@ export function scenario(format: Format, provider: string, capability: string, i
     session.dispose()
     for (const n of waiting.keys()) complete(n)
   }
-  return { session, runtime, counts, metrics, fault, interactions, events, swapped, swap, pulse, waiting, complete, dispose }
+  return { session, runtime, counts, metrics, fault, online, tileFailed, interactions, events, swapped, swap, pulse, waiting, complete, dispose }
 }

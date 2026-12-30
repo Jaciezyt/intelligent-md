@@ -24,7 +24,7 @@
 ```mdx live title="内置响应式布局实时预览"
 <Grid columns={2} gap="md">
 <Card title="进度与滑块">
-<ProgressBar label="完成度" bind="layoutDemo" value={68} tone="result" />
+<ProgressBar label="完成度" bind="layoutDemo" value={68} />
 <Slider label="拖动调节" bind="layoutDemo" />
 </Card>
 <Card title="表单原语">

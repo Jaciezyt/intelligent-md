@@ -14,7 +14,7 @@ const { createApp, defineComponent, h, nextTick, onMounted, shallowRef } = await
 const { IntelligentMarkdown, useInstanceContext } = await import('../../packages/vue/src/index.ts')
 const { createIntelligentMD } = await import('../../packages/runtime/src/index.ts')
 
-const rekaSlider = {
+const arraySlider = {
   component: null,
   props: { value: 'modelValue' },
   events: { change: 'update:modelValue' },
@@ -75,7 +75,7 @@ function probe() {
       return () => h('output', attrs, JSON.stringify(attrs.modelValue))
     }
   })
-  return { registration: { ...rekaSlider, component }, listeners, slotsSeen, disposed }
+  return { registration: { ...arraySlider, component }, listeners, slotsSeen, disposed }
 }
 
 test('blocks share state; inline and none slots enforce content and attribute boundaries', async t => {
@@ -172,7 +172,7 @@ test('layout override: missing or failed views retain child order and working co
   }
 })
 
-test('Reka conversion, atomic replacement, stale callbacks and host-owned sessions', async t => {
+test('array slider conversion, atomic replacement, stale callbacks and host-owned sessions', async t => {
   const p = probe()
   const replacement = probe()
   const mounted = t.mock.fn()
@@ -237,7 +237,7 @@ for (const code of ['INVALID_CONVERSION', 'RENDER_FAILED']) {
       return () => h('input', { value: String(attrs.modelValue) })
     } })
     const runtime = createIntelligentMD({
-      components: { Slider: { ...rekaSlider, component, encode: { value(n: number) {
+      components: { Slider: { ...arraySlider, component, encode: { value(n: number) {
         if (broken && n === 5 && code === 'INVALID_CONVERSION') throw Error('encode')
         return [n]
       } } } },

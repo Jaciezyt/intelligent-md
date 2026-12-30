@@ -1,4 +1,5 @@
 import { createTag } from '../tag.ts'
+import { feedbackDevice } from '../shared/topics.ts'
 
 export const topics = [
   ['阅读计划', '做一份阅读计划，用滑块更新阅读进度，列出今天的任务。', 'reading'],
@@ -51,6 +52,17 @@ function plotExample(tag: ReturnType<typeof createTag>, kind: 'quadratic' | 'fun
   ].join('\n\n')
 }
 
+function feedbackFields(tag: ReturnType<typeof createTag>) {
+  return [
+    '整体评分（1–5 分）',
+    tag('NumberField', { label: '整体评分', min: 1, max: 5, value: 4 }),
+    tag('Select', feedbackDevice),
+    tag('TextField', { label: '称呼', placeholder: '怎么称呼你？' }),
+    tag('TextField', { label: '建议', placeholder: '哪一步还可以改进？', multiline: true }),
+    tag('Switch', {}, '愿意参加后续访谈')
+  ]
+}
+
 export function example(index: number, format: 'mdx' | 'mdc') {
   const tag = createTag(format)
   const card = (title: string, items: string[]) => tag('Card', { title }, items.join('\n'))
@@ -63,7 +75,7 @@ export function example(index: number, format: 'mdx' | 'mdc') {
       card('阅读进度', [
         tag('ProgressBar', { label: '已读', bind: 'reading', value: 65, tone: 'result' }),
         tag('Slider', { label: '阅读进度', bind: 'reading' }),
-        tag('Button', { bind: 'reading', target: 100 }, '标为读完')
+        tag('SetValueButton', { bind: 'reading', target: 100 }, '标为读完')
       ]),
       '### 今日任务',
       task('读完第十五章', true),
@@ -83,13 +95,7 @@ export function example(index: number, format: 'mdx' | 'mdc') {
     ].join('\n\n')
     case 'feedback': return [
       '## 这次体验怎么样？',
-      card('体验反馈', [
-        '整体评分（1–5 分）',
-        tag('NumberField', { label: '整体评分', min: 1, max: 5, value: 4 }),
-        tag('TextField', { label: '称呼', placeholder: '怎么称呼你？' }),
-        tag('TextField', { label: '建议', placeholder: '哪一步还可以改进？', multiline: true }),
-        tag('Switch', {}, '愿意参加后续访谈')
-      ]),
+      card('体验反馈', feedbackFields(tag)),
       tag('Alert', { tone: 'info' }, '填写内容只保留在当前预览中。')
     ].join('\n\n')
     case 'quadratic': case 'functions': return plotExample(tag, kind)

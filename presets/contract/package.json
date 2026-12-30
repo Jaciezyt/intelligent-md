@@ -1,0 +1,13 @@
+{
+  "name": "@intelligent-md/preset-contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@intelligent-md/core": "workspace:*",
+    "@intelligent-md/runtime": "workspace:*"
+  }
+}
