@@ -37,8 +37,24 @@ function createTurn(id: number, question: string, session: Session, format: Open
   return turn
 }
 
-export function createConversation(runtime: Runtime, scrollElement: () => HTMLElement | undefined,
-  initialState?: OpenOptions['initialState']) {
+type ConversationMessages = {
+  stoppedChat: string
+  stoppedReplay: string
+  failed: string
+}
+
+const defaultMessages: ConversationMessages = {
+  stoppedChat: '已停止生成',
+  stoppedReplay: '已停止回放',
+  failed: '请求失败，请重试。'
+}
+
+export function createConversation(
+  runtime: Runtime | (() => Runtime),
+  scrollElement: () => HTMLElement | undefined,
+  initialState?: OpenOptions['initialState'],
+  getMessages: () => ConversationMessages = () => defaultMessages
+) {
   const format = ref<OpenOptions['format']>(new URLSearchParams(location.search).has('mdc') ? 'mdc' : 'mdx')
   const proxyModel = ref<string | null>()
   const byok = ref<ByokConfig | null>(loadByok())
@@ -83,8 +99,9 @@ export function createConversation(runtime: Runtime, scrollElement: () => HTMLEl
     const live = source === undefined
     if (loading.value || (live && !canSend(question))) return
     if (!live) clear()
+    const activeRuntime = typeof runtime === 'function' ? runtime() : runtime
     const options = { documentId: 'chat-' + ++serial, format: format.value }
-    const session = runtime.open({ ...options, recoverDisplayProps: live, initialState })
+    const session = activeRuntime.open({ ...options, recoverDisplayProps: live, initialState })
     const turn = createTurn(serial, question, session, format.value, instant)
     turns.push(turn)
     draft.value = ''
@@ -107,7 +124,7 @@ export function createConversation(runtime: Runtime, scrollElement: () => HTMLEl
     }
     try {
       const input = source ?? {
-        contract: runtime.generatePrompt(options),
+        contract: activeRuntime.generatePrompt(options),
         turns,
         question,
         byok: proxyModel.value ? null : byok.value
@@ -117,9 +134,12 @@ export function createConversation(runtime: Runtime, scrollElement: () => HTMLEl
       })
       turn.completed = live && !request.signal.aborted
     } catch (error) {
-      turn.error = error instanceof Error ? error.message : '请求失败，请重试。'
+      turn.error = error instanceof Error ? error.message : getMessages().failed
     } finally {
-      if (request.signal.aborted) turn.error = '已停止生成'
+      if (request.signal.aborted) {
+        const msg = getMessages()
+        turn.error = live ? msg.stoppedChat : msg.stoppedReplay
+      }
       session.finish()
       if (loading.value === request) {
         loading.value = undefined

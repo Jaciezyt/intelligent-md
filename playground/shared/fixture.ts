@@ -2,17 +2,15 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { basics, example as elementExample, topics as elementTopics } from '../element/examples.ts'
 import { example as astraExample, topics as astraTopics } from '../astra/examples.ts'
-import { libraryFor, requestsMeanValue } from './prompt.ts'
+import { libraryFor } from './prompt.ts'
 import { simulateStream } from './stream.ts'
 
-const richPatterns = [/柱状|线程|python/i, /财务|指标|现金流/, /747|翼尖|飞机/, /机场|航站楼|T3/i, /数学|证明|黎曼|lean/i, /杭州|西湖|地图/]
+const richPatterns = [/财务|指标|现金流/, /747|翼尖|飞机/, /机场|航站楼|T3/i, /数学|证明|黎曼|lean/i]
 
 export function richTopic(question: string) {
-  if (requestsMeanValue(question)) return 0
-  if (/二次函数|抛物线|quadratic|parabola/i.test(question)) return 7
-  if (/正弦|余弦|三角函数|函数对比|\b(?:sin|cos)/i.test(question)) return 8
-  const hit = richPatterns.findIndex(pattern => pattern.test(question))
-  return hit < 0 ? -1 : hit + 1
+  if (/二次函数|抛物线|quadratic|parabola/i.test(question)) return 4
+  if (/正弦|余弦|三角函数|函数对比|\b(?:sin|cos)/i.test(question)) return 5
+  return richPatterns.findIndex(pattern => pattern.test(question))
 }
 
 export function elementTopic(question: string) {
@@ -30,6 +28,9 @@ export function astraTopic(question: string) {
   if (preset >= 0) return preset
   if (/正弦|余弦|三角函数|函数对比|\b(?:sin|cos)/i.test(question)) return astraTopics.findIndex(([, , id]) => id === 'functions')
   if (/二次函数|抛物线|函数图像?|quadratic|parabola|x(?:\^2|²)/i.test(question)) return astraTopics.findIndex(([, , id]) => id === 'quadratic')
+  if (/747|翼尖|飞机/.test(question)) return astraTopics.findIndex(([, , id]) => id === 'aircraft')
+  if (/机场|航站楼|T3/i.test(question)) return astraTopics.findIndex(([, , id]) => id === 'terminal')
+  if (/数学|证明|黎曼|lean/i.test(question)) return astraTopics.findIndex(([, , id]) => id === 'proof')
   return [/阅读|读书|滑块/, /发布|周报|上线/, /反馈|问卷|评分/, /杭州|行程|西湖/].findIndex(p => p.test(question))
 }
 

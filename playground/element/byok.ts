@@ -10,12 +10,82 @@ import {
   ElSwitch,
   ElText
 } from 'element-plus'
-import { byokPresets, validateByok, type ByokConfig } from '../shared/byok.ts'
+import { getByokPresets, validateByok, type ByokConfig } from '../shared/byok.ts'
+import type { Locale } from '../shared/i18n.ts'
+import { playgroundCopy } from '../shared/playground-i18n.ts'
+
+function renderByokBody(options: {
+  form: ByokConfig
+  locale: Locale
+  error: string
+  hasInitial: boolean
+  onClearError: () => void
+  onSubmit: () => void
+  onClear: () => void
+}) {
+  const { form, locale, error, hasInitial, onClearError, onSubmit, onClear } = options
+  const copy = playgroundCopy[locale]
+  const presets = getByokPresets(locale)
+  return [
+    h(ElSpace, { wrap: true, class: 'byok-presets' }, () => presets.map(preset =>
+      h(ElButton, {
+        size: 'small',
+        round: true,
+        onClick() {
+          form.baseUrl = preset.baseUrl
+          form.model = preset.model
+          onClearError()
+        }
+      }, () => preset.label))),
+    h(ElForm, {
+      labelPosition: 'top',
+      onSubmit(e: Event) {
+        e.preventDefault()
+        onSubmit()
+      }
+    }, () => [
+      h(ElFormItem, { label: copy.byokUrlLabel }, () =>
+        h(ElInput, {
+          modelValue: form.baseUrl,
+          placeholder: 'https://api.openai.com/v1',
+          'onUpdate:modelValue': (v: string) => { form.baseUrl = v }
+        })),
+      h(ElFormItem, { label: copy.byokModelLabel }, () =>
+        h(ElInput, {
+          modelValue: form.model,
+          placeholder: 'gpt-4o-mini',
+          'onUpdate:modelValue': (v: string) => { form.model = v }
+        })),
+      h(ElFormItem, { label: copy.byokKeyLabel }, () =>
+        h(ElInput, {
+          type: 'password',
+          showPassword: true,
+          autocomplete: 'off',
+          modelValue: form.apiKey,
+          placeholder: 'sk-...',
+          'onUpdate:modelValue': (v: string) => { form.apiKey = v }
+        })),
+      h(ElFormItem, null, () =>
+        h(ElSwitch, {
+          modelValue: form.persist,
+          activeText: copy.byokPersist,
+          'onUpdate:modelValue': (v: string | number | boolean) => { form.persist = Boolean(v) }
+        })),
+      error && h(ElAlert, { title: error, type: 'error', showIcon: true, closable: false, class: 'byok-error' }),
+      h('div', { class: 'byok-actions' }, [
+        hasInitial && h(ElButton, { onClick: onClear }, () => copy.byokClear),
+        h(ElButton, { type: 'primary', nativeType: 'submit' }, () => copy.byokSave)
+      ])
+    ]),
+    h(ElText, { size: 'small', type: 'info' }, () => copy.byokSecurity)
+  ]
+}
 
 export const ElementByokForm = defineComponent({
   name: 'ElementByokForm',
   props: {
     initial: { type: Object as PropType<ByokConfig | null>, default: null },
+    locale: { type: String as PropType<Locale>, default: 'zh' },
     inline: Boolean
   },
   emits: ['save', 'clear'],
@@ -29,7 +99,7 @@ export const ElementByokForm = defineComponent({
     const error = ref('')
 
     function submit() {
-      const problem = validateByok(form)
+      const problem = validateByok(form, props.locale)
       if (problem) {
         error.value = problem
         return
@@ -38,68 +108,26 @@ export const ElementByokForm = defineComponent({
       emit('save', { ...form })
     }
 
-    const body = () => [
-      h(ElSpace, { wrap: true, class: 'byok-presets' }, () => byokPresets.map(preset =>
-        h(ElButton, {
-          size: 'small',
-          round: true,
-          onClick() {
-            form.baseUrl = preset.baseUrl
-            form.model = preset.model
-            error.value = ''
-          }
-        }, () => preset.label))),
-      h(ElForm, {
-        labelPosition: 'top',
-        onSubmit(e: Event) {
-          e.preventDefault()
-          submit()
-        }
-      }, () => [
-        h(ElFormItem, { label: '接口地址（Base URL）' }, () =>
-          h(ElInput, {
-            modelValue: form.baseUrl,
-            placeholder: 'https://api.openai.com/v1',
-            'onUpdate:modelValue': (v: string) => { form.baseUrl = v }
-          })),
-        h(ElFormItem, { label: '模型名称（Model）' }, () =>
-          h(ElInput, {
-            modelValue: form.model,
-            placeholder: 'gpt-4o-mini',
-            'onUpdate:modelValue': (v: string) => { form.model = v }
-          })),
-        h(ElFormItem, { label: 'API Key（本机 Ollama 可留空）' }, () =>
-          h(ElInput, {
-            type: 'password',
-            showPassword: true,
-            autocomplete: 'off',
-            modelValue: form.apiKey,
-            placeholder: 'sk-...',
-            'onUpdate:modelValue': (v: string) => { form.apiKey = v }
-          })),
-        h(ElFormItem, null, () =>
-          h(ElSwitch, {
-            modelValue: form.persist,
-            activeText: '在当前标签页保留凭据（sessionStorage）',
-            'onUpdate:modelValue': (v: string | number | boolean) => { form.persist = Boolean(v) }
-          })),
-        error.value && h(ElAlert, { title: error.value, type: 'error', showIcon: true, closable: false, class: 'byok-error' }),
-        h('div', { class: 'byok-actions' }, [
-          props.initial && h(ElButton, { onClick: () => emit('clear') }, () => '清除凭据'),
-          h(ElButton, { type: 'primary', nativeType: 'submit' }, () => '保存并连接')
-        ])
-      ]),
-      h(ElText, { size: 'small', type: 'info' }, () =>
-        '安全提示：密钥仅在浏览器内用于直连你填写的接口地址。本地开发也可运行 pnpm dev:chat 或配置 .env.local 启用代理。')
-    ]
+    const body = () => renderByokBody({
+      form,
+      locale: props.locale,
+      error: error.value,
+      hasInitial: !!props.initial,
+      onClearError: () => { error.value = '' },
+      onSubmit: submit,
+      onClear: () => emit('clear')
+    })
 
-    return () => props.inline
-      ? h('div', { class: 'byok-wrap' }, [
-        h(ElCard, null, {
-          header: () => h(ElText, { tag: 'strong' }, () => '连接 OpenAI 兼容模型'),
-          default: body
-        })
-      ])
-      : h('div', { class: 'byok-modal-body' }, body())
+    return () => {
+      const copy = playgroundCopy[props.locale]
+      return props.inline
+        ? h('div', { class: 'byok-wrap' }, [
+          h(ElCard, null, {
+            header: () => h(ElText, { tag: 'strong' }, () => copy.byokInlineTitle),
+            default: body
+          })
+        ])
+        : h('div', { class: 'byok-modal-body' }, body())
+    }
   }
 })

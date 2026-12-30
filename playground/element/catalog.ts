@@ -1,16 +1,9 @@
-import { ElButton, ElSlider } from 'element-plus'
-import type { Shape } from '@intelligent-md/core'
 import { presetFunctionPlot } from '@intelligent-md/function-plot'
 import { presetElementPlus } from '@intelligent-md/preset-element-plus'
-import { createElementSkeletons } from '@intelligent-md/preset-element-plus/skeletons'
-import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
-import { zhPlotLabels } from '../shared/preset-labels.ts'
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import type { Locale } from '../shared/i18n.ts'
 import { assets } from '../shared/media.ts'
-import { charts, interval, viewport } from './charts.ts'
-
-const text = { type: 'string' } as const
-const flag = { type: 'boolean', default: false } as const
-const tone = { type: 'enum', values: ['primary', 'success', 'warning', 'danger', 'info'] } as const
+import { zhPlotLabels } from '../shared/preset-labels.ts'
 
 const zhLabels = {
   image: '图片加载中',
@@ -25,73 +18,33 @@ const zhLabels = {
   button: '按钮加载中'
 }
 
-const skeletons = createElementSkeletons(zhLabels)
-
-function input(component: object, modelValue: Shape, props: Record<string, Shape>, content: 'none' | 'inline' = 'none'): Registration {
-  return {
-    component,
-    contract: {
-      content,
-      props: { modelValue, ariaLabel: text, ...props },
-      model: { prop: 'modelValue', event: 'change' },
-      events: { change: modelValue }
-    },
-    events: { change: 'update:modelValue' }
-  }
+export function createElementRuntime(locale: Locale = 'zh') {
+  const isZh = locale === 'zh'
+  return createIntelligentMD({
+    presets: [
+      presetElementPlus({
+        optional: true,
+        layouts: true,
+        images: {
+          keys: Object.keys(assets),
+          resolve: key => assets[key].src
+        },
+        ...(isZh ? { labels: zhLabels } : {})
+      }),
+      presetFunctionPlot(isZh ? { labels: zhPlotLabels } : {})
+    ]
+  })
 }
 
-const demoComponents = {
-  ...charts,
-  ElMapSlider: {
-    ...input(ElSlider, viewport, {
-      min: { type: 'enum', values: [0], default: 0 },
-      max: { type: 'enum', values: [18], default: 18 },
-      showInput: flag
-    }),
-    skeleton: skeletons.SliderSkeleton,
-    encode: { modelValue: (view: { zoom: number }) => view.zoom },
-    decode: { change: (zoom: number) => ({ zoom }) }
-  },
-  ElLocateButton: {
-    component: ElButton,
-    skeleton: skeletons.ButtonSkeleton,
-    contract: {
-      content: 'inline',
-      props: { type: tone, value: { type: 'integer', min: 0, max: 18, default: 14 }, view: viewport },
-      model: { prop: 'view', event: 'change' },
-      events: { change: viewport }
-    },
-    props: { view: 'data-zoom' },
-    encode: { view: (view: { zoom: number }) => view.zoom },
-    events: { change: 'click' },
-    // A new locate request should recenter even after panning at the same zoom.
-    decode: { change: (event: MouseEvent) => ({ zoom: Number((event.currentTarget as HTMLButtonElement).value), locate: event.timeStamp }) }
-  },
-  ElRangeSlider: {
-    ...input(ElSlider, interval, {
-      range: { type: 'enum', values: [true], default: true },
-      min: { type: 'enum', values: [0], default: 0 },
-      max: { type: 'enum', values: [8], default: 8 },
-      step: { type: 'number', min: 0.01, max: 1, default: 0.1 },
-      rangeStartLabel: text,
-      rangeEndLabel: text
-    }),
-    skeleton: skeletons.SliderSkeleton
-  }
-} satisfies Record<string, Registration>
+const runtimes: Partial<Record<Locale, ReturnType<typeof createElementRuntime>>> = {}
 
-export const runtime = createIntelligentMD({
-  presets: [
-    presetElementPlus({
-      optional: true,
-      layouts: true,
-      images: {
-        keys: Object.keys(assets),
-        resolve: key => assets[key].src
-      },
-      labels: zhLabels
-    }),
-    presetFunctionPlot({ labels: zhPlotLabels })
-  ],
-  components: demoComponents
-})
+export function getElementRuntime(locale: Locale = 'zh') {
+  let cached = runtimes[locale]
+  if (!cached) {
+    cached = createElementRuntime(locale)
+    runtimes[locale] = cached
+  }
+  return cached
+}
+
+export const runtime = getElementRuntime('zh')

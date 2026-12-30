@@ -7,13 +7,10 @@ export type PromptMessage = { role: 'system' | ChatMessage['role']; content: str
 
 // Identify the active UI library catalog from its serialized contract components.
 export function libraryFor(components: Record<string, unknown>): LibraryId {
-  const element = ['Image', 'Timeline', 'VChartBar'].some(name => components[name] || components[kebab(name)])
-  return element ? 'element' : 'astra'
-}
-
-// The specialized mean-value chart uses a fixed polynomial. Expose it only when requested.
-export function requestsMeanValue(question: string) {
-  return /中值定理|mean[ -]?value[ -]?(?:theorem|plot)|\bmvt\b|割线.*切线|切线.*割线/i.test(question)
+  const has = (name: string) => Boolean(components[name] || components[kebab(name)])
+  if (['Timeline', 'Statistic', 'Rate'].some(has)) return 'element'
+  if (has('CodeBlock') || has('SetValueButton')) return 'astra'
+  return has('Image') ? 'element' : 'astra'
 }
 
 const componentHints = {
@@ -28,12 +25,7 @@ const componentHints = {
   NumberField: 'NumberField sets a numeric value.',
   SetValueButton: 'SetValueButton sets its numeric target.',
   TextField: 'Use TextField with multiline enabled for multi-line inputs.',
-  Timeline: 'Wrap flows in Timeline. Only put TimelineItem inside Timeline.',
-  VChartQuadratic: 'Quadratic shows y=a(x-2)^2-1. Bind a to a Slider from -3 to 3 with step 0.1.',
-  VChartTrig: 'Trig compares sin(x) and cos(x).',
-  VChartBar: 'For bars give one value per label in each series.',
-  VChartMap: 'Map is a schematic of Hangzhou and West Lake only. Share a bind key across ElMapSlider, VChartMap and ElLocateButton. The slider modelValue is {"zoom":12}.',
-  VChartMeanValue: 'The mean value chart uses f(x)=6-0.17x^2. Bind its interval [a,b] to ElRangeSlider, 0 <= a < b <= 8.'
+  Timeline: 'Wrap flows in Timeline. Only put TimelineItem inside Timeline.'
 }
 
 function imageHint(props?: { src?: { type: string }; previewSrcList?: unknown }) {
@@ -48,9 +40,6 @@ export function buildPromptMessages(contract: string, history: readonly ChatMess
   const mdx = schema.format === 'mdx'
   const componentName = (name: string) => mdx ? name : kebab(name)
   const library = libraryFor(schema.components)
-  const latest = history.at(-1)?.content ?? ''
-  const theorem = requestsMeanValue(latest)
-  if (!theorem) delete schema.components[componentName('VChartMeanValue')]
   const image = schema.components[componentName('Image')]?.props
   const plot = componentName('FunctionPlot')
   if (schema.components[plot]) schema.components[plot].expressionSyntax = expressionSyntax

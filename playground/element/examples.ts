@@ -11,7 +11,6 @@ export const basics = [
 
 export const topics = [...basics, ...chatTopics] as const
 const documents = [
-  ['杭州一日游', '杭州行程与西湖定位', 'tour'],
   ['流式行程', '流式回放杭州行程', 'stream'],
   ['内置布局', '用内置布局展示西湖漫游路线', 'layout'],
   ['局部容错', '属性错误和后续控件的恢复', 'recovery'],
@@ -56,11 +55,7 @@ export function example(index: number, format: Format) {
         tag('Slider', { bind: 'reading', label: '阅读进度', showInput: true })
       ].join('\n'))
     ].join('\n\n')
-    case 'stream': return [
-      '## 杭州一日游', '上午从断桥出发，沿白堤步行至孤山。', ui.map(),
-      '### 下午行程', '乘船游湖，在曲院风荷下船。'
-    ].join('\n\n')
-    default: return ['## 杭州一日游', ui.map()].join('\n\n')
+    default: return basicExample(2, format)
   }
 }
 

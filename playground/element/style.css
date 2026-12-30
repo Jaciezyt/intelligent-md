@@ -13,10 +13,10 @@
 .element-page .el-header { padding: 0 }
 .element-page .brand { font-size: 18px; font-weight: 650; letter-spacing: -.5px }
 .element-page .brand .el-icon { margin-right: 8px }
-.element-page .lib-nav { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--el-fill-color-light) }
-.element-page .lib-link { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--el-text-color-secondary); text-decoration: none; transition: background .15s, color .15s }
-.element-page .lib-link:hover { color: var(--el-text-color-primary) }
-.element-page .lib-link.is-active { background: var(--el-bg-color); color: var(--el-color-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, .06) }
+.element-page .top-nav { display: inline-flex; align-items: center; gap: 16px }
+.element-page .nav-link { font-size: 14px; font-weight: 500; color: var(--el-text-color-secondary); text-decoration: none; transition: color .15s }
+.element-page .nav-link:hover { color: var(--el-text-color-primary) }
+.element-page .locale-btn { font-weight: 600; min-width: 34px; padding-inline: 8px }
 .element-page .byok-wrap { max-width: 560px; width: 100%; margin: 16px auto }
 .element-page .byok-presets { margin-bottom: 16px }
 .element-page .byok-error { margin-bottom: 14px }
@@ -57,8 +57,6 @@
 .element-page article :is(p, li) { color: var(--el-text-color-regular) }
 .element-page article li > p { margin: 0 }
 .element-page article ul { padding-inline-start: 1.3em }
-.element-page article x-vue-echarts,
-.element-page article .imd-el-skel-chart { height: 290px; border-radius: 8px }
 .element-page .conversation { max-width: 880px; min-height: 0 }
 .element-page .thread { flex: 1; min-height: 0 }
 .element-page .thread .el-scrollbar__view > .el-card + .el-card { margin-top: 16px }
@@ -73,7 +71,7 @@
   .element-page .el-header { padding-inline: 12px }
   .element-page .bar { min-height: 54px; padding: 6px 0; gap: 8px }
   .element-page .brand { font-size: 15px }
-  .element-page .lib-link { padding: 3px 8px; font-size: 12px }
+  .element-page .nav-link { font-size: 13px }
   .element-page .library, .element-page .model { display: none }
   .element-page .toolbar { margin-bottom: 12px }
   .element-page .samples { width: 100% }

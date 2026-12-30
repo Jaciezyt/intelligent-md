@@ -71,23 +71,14 @@ export function DocsHeader({
           <span>intelligent-md</span>
         </a>
 
-        <nav aria-label={copy.siteSwitchAria} className="hidden items-center gap-1 rounded-full bg-secondary p-1 md:flex">
+        <nav aria-label={copy.siteSwitchAria} className="hidden items-center gap-5 md:flex">
           <a
             href={docsHref()}
             aria-current="page"
-            className="rounded-full bg-card px-3 py-1 text-xs font-medium text-foreground shadow-1"
+            className="text-sm font-medium text-foreground"
           >
             {copy.docsNavLabel}
           </a>
-          {libraries.map(lib => (
-            <a
-              key={lib.id}
-              href={demoHref(lib.id)}
-              className="rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {lib.label}
-            </a>
-          ))}
         </nav>
       </div>
 

@@ -1,4 +1,4 @@
-import { computed, createApp, h, nextTick, ref, shallowRef } from 'vue'
+import { computed, createApp, h, nextTick, ref, shallowRef, watchEffect } from 'vue'
 import {
   ElAlert,
   ElButton,
@@ -6,8 +6,6 @@ import {
   ElCol,
   ElConfigProvider,
   ElContainer,
-  ElDialog,
-  ElDrawer,
   ElEmpty,
   ElFooter,
   ElHeader,
@@ -24,16 +22,19 @@ import {
   ElText,
   type ScrollbarInstance
 } from 'element-plus'
+import enLocale from 'element-plus/es/locale/lang/en.mjs'
 import zhCn from 'element-plus/es/locale/lang/zh-cn.mjs'
 import {
   CopyDocument,
   Document,
   EditPen,
   Key,
+  Moon,
   Plus,
   Position,
   Refresh,
   RefreshLeft,
+  Sunny,
   Tickets,
   VideoPause,
   VideoPlay,
@@ -43,24 +44,33 @@ import { IntelligentMarkdown } from '@intelligent-md/vue'
 import '@intelligent-md/vue/math.css'
 import type { ByokConfig } from '../shared/byok.ts'
 import { createConversation, localModel, type Turn } from '../shared/conversation.ts'
-import type { BlogExportTarget } from '../shared/export.ts'
+import { buildLocaleHref, setLocale, syncLocaleFromLocation, type Locale } from '../shared/i18n.ts'
 import { BrandLogo } from '../shared/logo-vue.ts'
-import { createSamples, demoHref, docsHref, libraries } from '../shared/playground.ts'
-import type { PromptMessage } from '../shared/stream.ts'
-import { VueBlogExportPanel } from '../shared/vue-export-panel.ts'
+import { playgroundCopy, sampleTitle } from '../shared/playground-i18n.ts'
+import { createSamples, docsHref, homeHref } from '../shared/playground.ts'
+import { applyTheme, initTheme, type Theme } from '../shared/theme.ts'
 import { ElementByokForm } from './byok.ts'
-import { runtime } from './catalog.ts'
+import { getElementRuntime } from './catalog.ts'
 import { example, samples, topics } from './examples.ts'
+import { renderInspector, type ElementPanel } from './inspector.ts'
 import { samplePicker } from './picker.ts'
 import 'element-plus/dist/index.css'
+import 'element-plus/theme-chalk/dark/css-vars.css'
 import '@intelligent-md/preset-element-plus/style.css'
 import './style.css'
 
-document.title = 'Element Plus Playground · intelligent-md'
 document.body.className = 'element-page'
 const fixture = import.meta.env.MODE === 'chat-fixture'
 const focusComposer = () => document.getElementById('composer')?.focus()
 const thread = shallowRef<ScrollbarInstance>()
+const locale = ref<Locale>(syncLocaleFromLocation())
+const theme = ref<Theme>(initTheme())
+const copyText = computed(() => playgroundCopy[locale.value])
+
+watchEffect(() => {
+  document.title = copyText.value.elementTitle
+})
+
 const {
   format,
   proxyModel,
@@ -76,18 +86,40 @@ const {
   clear,
   send,
   regenerate
-} = createConversation(runtime, () => thread.value?.wrapRef)
+} = createConversation(
+  () => getElementRuntime(locale.value),
+  () => thread.value?.wrapRef,
+  undefined,
+  () => ({
+    stoppedChat: copyText.value.stoppedChat,
+    stoppedReplay: copyText.value.stoppedReplay,
+    failed: copyText.value.requestFailed
+  })
+)
+
 const documents = createSamples(samples, example)
 const sample = ref(Math.max(0, documents.preset))
 const documentKey = computed(() => format.value + sample.value)
 const source = ref('')
-const panel = shallowRef<{ title: string; content: string; messages?: PromptMessage[]; blogExport?: BlogExportTarget }>()
+const panel = shallowRef<ElementPanel>()
 const byokOpen = ref(false)
 const row = { justify: 'space-between', align: 'middle' } as const
 
 function preview(value = documents.read(sample.value, format.value), stream = false) {
   source.value = value
   void send(samples[sample.value][1], value, !stream)
+}
+
+function switchLocale(next: Locale) {
+  if (next === locale.value) return
+  history.replaceState(null, '', buildLocaleHref(next))
+  setLocale(next)
+  locale.value = next
+  if (!connected.value && !loading.value) preview(source.value)
+}
+
+function toggleTheme() {
+  theme.value = applyTheme(theme.value === 'dark' ? 'light' : 'dark')
 }
 
 function switchMode(live: boolean) {
@@ -117,92 +149,65 @@ function changeFormat(value: 'mdx' | 'mdc') {
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
-    ElMessage.success('已复制')
+    ElMessage.success(copyText.value.copied)
   } catch {
-    ElMessage.warning('无法访问剪贴板，请手动复制。')
+    ElMessage.warning(copyText.value.copyWarning)
   }
 }
 
-function inspector() {
-  const data = panel.value
-  return [
-    h(ElDrawer, {
-      title: data?.title,
-      modelValue: !!data,
-      size: 'min(680px, 100%)',
-      destroyOnClose: true,
-      onClose() { panel.value = undefined }
-    }, {
-      default: () => {
-        if (data?.blogExport) return h(VueBlogExportPanel, { target: data.blogExport, onCopy: copy })
-        if (data?.messages) {
-          return data.messages.flatMap(({ role, content }) => [
-            h(ElTag, { type: role === 'system' ? 'info' : 'primary' }, () => role),
-            h(ElText, { tag: 'pre', class: 'code' }, () => content)
-          ])
-        }
-        return h(ElText, { tag: 'pre', class: 'code' }, () => data?.content)
-      },
-      footer: () => data && !data.blogExport && h(ElButton, { icon: CopyDocument, onClick: () => copy(data.content) },
-        () => data.messages ? '复制消息 JSON' : '复制')
-    }),
-    h(ElDialog, {
-      title: '模型凭据配置',
-      modelValue: byokOpen.value,
-      width: 'min(520px, 92vw)',
-      destroyOnClose: true,
-      'onUpdate:modelValue': (v: boolean) => { byokOpen.value = v }
-    }, () => h(ElementByokForm, {
-      initial: byok.value,
-      onSave(config: ByokConfig) {
-        setCredentials(config)
-        byokOpen.value = false
-        void nextTick(focusComposer)
-      },
-      onClear() {
-        removeCredentials()
-        byokOpen.value = false
-      }
-    }))
-  ]
-}
-
 function header() {
+  const currentLocale = locale.value
+  const text = copyText.value
   return h(ElHeader, { height: 'auto' }, () => h(ElRow, { ...row, class: 'bar' }, () => [
     h(ElSpace, { size: 16, wrap: true }, () => [
-      h(ElLink, { href: './', underline: 'never', class: 'brand' }, () => [
+      h(ElLink, { href: homeHref(), underline: 'never', class: 'brand' }, () => [
         h(ElIcon, { size: 22, color: 'var(--el-text-color-primary)' }, () => h(BrandLogo, { size: 22 })), 'intelligent-md'
       ]),
-      h('nav', { class: 'lib-nav', 'aria-label': 'UI 库切换' }, [
-        ...libraries.map(lib =>
-          h('a', {
-            href: demoHref(lib.id, { chat: connected.value, format: format.value }),
-            class: ['lib-link', lib.id === 'element' && 'is-active'],
-            'aria-current': lib.id === 'element' ? 'page' : undefined
-          }, lib.label)),
-        h('a', { href: docsHref(), class: 'lib-link' }, '文档')
+      h('nav', { class: 'top-nav', 'aria-label': text.navAria }, [
+        h('a', { href: docsHref(), class: 'nav-link' }, text.docs)
       ])
     ]),
-    h(ElSegmented, {
-      ariaLabel: '模式',
-      modelValue: connected.value,
-      options: [{ label: '示例编辑', value: false }, { label: fixture ? '本地对话' : '模型对话', value: true }],
-      'onUpdate:modelValue': (value: unknown) => switchMode(value === true)
-    })
+    h(ElSpace, { size: 8, wrap: true }, () => [
+      h(ElButton, {
+        text: true,
+        size: 'small',
+        class: 'locale-btn',
+        'aria-label': text.localeLabel,
+        onClick: () => switchLocale(currentLocale === 'zh' ? 'en' : 'zh')
+      }, () => currentLocale === 'zh' ? 'EN' : '中文'),
+      h(ElButton, {
+        text: true,
+        circle: true,
+        icon: theme.value === 'dark' ? Sunny : Moon,
+        'aria-label': theme.value === 'dark' ? text.toLight : text.toDark,
+        onClick: toggleTheme
+      }),
+      h(ElSegmented, {
+        ariaLabel: text.modeLabel,
+        modelValue: connected.value,
+        options: [
+          { label: text.modeEditor, value: false },
+          { label: fixture ? text.modeChatProxy : text.modeChatLive, value: true }
+        ],
+        'onUpdate:modelValue': (value: unknown) => switchMode(value === true)
+      })
+    ])
   ]))
 }
 
 function toolbar() {
+  const text = copyText.value
+  const currentTitle = sampleTitle('element', samples[sample.value][2], samples[sample.value][0], locale.value)
   return h(ElRow, { ...row, class: 'toolbar' }, () => [
     connected.value
       ? h(ElSpace, () => [
-        h(ElButton, { icon: Plus, onClick: clear }, () => '新对话'),
+        h(ElButton, { icon: Plus, onClick: clear }, () => text.newChat),
         sourceMode.value !== 'proxy' && h(ElButton, { icon: Key, onClick: () => { byokOpen.value = true } },
-          () => byok.value ? '模型凭据' : '配置凭据'),
+          () => byok.value ? text.credentials : text.setCredentials),
         model.value && h(ElText, { type: 'info', class: 'model' },
           () => (sourceMode.value === 'byok' ? 'BYOK · ' : '') + model.value)
       ])
-      : samplePicker(sample.value, !!loading.value, selectSample),
+      : samplePicker(sample.value, !!loading.value, selectSample, locale.value),
     h(ElSpace, { size: 12 }, () => [
       turns.length > 0 && h(ElButton, {
         icon: Document,
@@ -212,22 +217,22 @@ function toolbar() {
         onClick() {
           const activeTurn = connected.value ? turns.at(-1)! : turns[0]
           panel.value = {
-            title: '导出博客 MDX / MDC',
+            title: text.exportTitle,
             content: '',
             blogExport: {
               session: activeTurn.session,
               format: activeTurn.format,
-              title: connected.value ? activeTurn.question : samples[sample.value][0]
+              title: connected.value ? activeTurn.question : currentTitle
             }
           }
         }
-      }, () => '导出博客'),
+      }, () => text.exportBlog),
       h(ElButton, { icon: Tickets, text: true, onClick() {
-        const schema = JSON.parse(runtime.generatePrompt({ format: format.value }))
-        panel.value = { title: format.value.toUpperCase() + ' 组件契约', content: JSON.stringify(schema, null, 2) }
-      } }, () => '组件契约'),
+        const schema = JSON.parse(getElementRuntime(locale.value).generatePrompt({ format: format.value }))
+        panel.value = { title: text.contractTitle(format.value.toUpperCase()), content: JSON.stringify(schema, null, 2) }
+      } }, () => text.contract),
       h(ElSegmented, {
-        ariaLabel: '文档格式',
+        ariaLabel: text.formatLabel,
         options: ['MDX', 'MDC'],
         modelValue: format.value.toUpperCase(),
         disabled: !!loading.value,
@@ -247,10 +252,12 @@ function documentView(turn: Turn) {
 
 function editor() {
   const busy = !!loading.value
+  const text = copyText.value
+  const currentTitle = sampleTitle('element', samples[sample.value][2], samples[sample.value][0], locale.value)
   return h(ElRow, { key: documentKey.value, gutter: 20, class: 'panes' }, () => [
     h(ElCol, { xs: 24, sm: 12 }, () => h(ElCard, { class: 'pane', bodyClass: 'editor' }, {
       header: () => h(ElRow, row, () => [
-        h(ElSpace, () => [h(ElIcon, () => h(EditPen)), h(ElText, { tag: 'strong' }, () => '源码')]),
+        h(ElSpace, () => [h(ElIcon, () => h(EditPen)), h(ElText, { tag: 'strong' }, () => text.sourceHeading)]),
         h(ElSpace, { size: 16 }, () => [
           h(ElButton, {
             link: true,
@@ -260,25 +267,25 @@ function editor() {
               documents.write(sample.value, format.value)
               preview()
             }
-          }, () => '重置'),
-          h(ElButton, { link: true, icon: CopyDocument, onClick: () => copy(source.value) }, () => '复制'),
+          }, () => text.reset),
+          h(ElButton, { link: true, icon: CopyDocument, onClick: () => copy(source.value) }, () => text.copy),
           turns[0] && h(ElButton, {
             link: true,
             icon: Document,
             disabled: busy || !source.value.trim(),
             onClick() {
               panel.value = {
-                title: '导出博客 MDX / MDC',
+                title: text.exportTitle,
                 content: '',
-                blogExport: { session: turns[0].session, format: format.value, title: samples[sample.value][0] }
+                blogExport: { session: turns[0].session, format: format.value, title: currentTitle }
               }
             }
-          }, () => '导出博客')
+          }, () => text.exportBlog)
         ])
       ]),
       default: () => h(ElInput, {
         type: 'textarea',
-        ariaLabel: '文档源码',
+        ariaLabel: text.sourceAria,
         modelValue: source.value,
         readonly: busy,
         resize: 'none',
@@ -291,69 +298,76 @@ function editor() {
     })),
     h(ElCol, { xs: 24, sm: 12 }, () => h(ElCard, { class: 'pane', bodyClass: 'preview' }, {
       header: () => h(ElRow, row, () => [
-        h(ElSpace, () => [h(ElIcon, () => h(View)), h(ElText, { tag: 'strong' }, () => '实时预览')]),
-        busy ? h(ElButton, { icon: VideoPause, onClick: () => loading.value?.abort() }, () => '停止回放')
-          : h(ElButton, { icon: VideoPlay, type: 'primary', disabled: !source.value.trim(), onClick: () => preview(source.value, true) }, () => '流式回放')
+        h(ElSpace, () => [h(ElIcon, () => h(View)), h(ElText, { tag: 'strong' }, () => text.previewHeading)]),
+        busy ? h(ElButton, { icon: VideoPause, onClick: () => loading.value?.abort() }, () => text.stopReplay)
+          : h(ElButton, { icon: VideoPlay, type: 'primary', disabled: !source.value.trim(), onClick: () => preview(source.value, true) }, () => text.replay)
       ]),
-      default: () => source.value.trim() ? documentView(turns[0]) : h(ElEmpty, { description: '输入源码开始预览' })
+      default: () => source.value.trim() ? documentView(turns[0]) : h(ElEmpty, { description: text.emptyPreview })
     }))
   ])
 }
 
 function reply(turn: Turn, last: boolean) {
   const busy = last && !!loading.value
-  const title = turn.format.toUpperCase() + ' 原文'
+  const text = copyText.value
+  const title = text.rawSource(turn.format.toUpperCase())
   return h(ElCard, { key: turn.id }, {
     header: () => h(ElText, { tag: 'strong', class: 'question' }, () => turn.question),
     default: () => [
-      busy && h(ElTag, { role: 'status' }, () => turn.source ? '生成中…' : '等待响应…'),
+      busy && h(ElTag, { role: 'status' }, () => turn.source ? text.generating : text.waiting),
       ...documentView(turn)
     ],
     footer: () => h(ElSpace, { size: 16, wrap: true }, () => [
       turn.prompt && h(ElButton, { link: true, type: 'primary', icon: Tickets, onClick() {
-        panel.value = { title: '实际 Prompt', content: JSON.stringify(turn.prompt, null, 2), messages: turn.prompt }
-      } }, () => '实际 Prompt'),
+        panel.value = { title: text.actualPrompt, content: JSON.stringify(turn.prompt, null, 2), messages: turn.prompt }
+      } }, () => text.actualPrompt),
       !busy && h(ElButton, { link: true, icon: Document, onClick() { panel.value = { title, content: turn.source } } }, () => title),
       !busy && h(ElButton, {
         link: true,
         icon: CopyDocument,
         onClick() {
           panel.value = {
-            title: '导出博客 MDX / MDC',
+            title: text.exportTitle,
             content: '',
             blogExport: { session: turn.session, format: turn.format, title: turn.question }
           }
         }
-      }, () => '导出博客'),
-      last && !busy && h(ElButton, { link: true, icon: Refresh, onClick: regenerate }, () => '重新生成')
+      }, () => text.exportBlog),
+      last && !busy && h(ElButton, { link: true, icon: Refresh, onClick: regenerate }, () => text.regenerate)
     ])
   })
 }
 
 function chatView() {
+  const text = copyText.value
   if (!model.value) {
     return h(ElementByokForm, {
       inline: true,
       initial: byok.value,
+      locale: locale.value,
       onSave(config: ByokConfig) {
         setCredentials(config)
         void nextTick(focusComposer)
       }
     })
   }
+  let hint: string = text.hintProxy
+  if (sourceMode.value === 'byok') hint = text.hintByok
+  else if (fixture) hint = text.hintFixture
+
   return [
     h(ElScrollbar, { ref: thread, class: 'thread' }, () => turns.length
       ? turns.map((turn, i) => reply(turn, i === turns.length - 1))
-      : h(ElEmpty, { description: '选择下方话题，或写下你的问题', imageSize: 108 })),
+      : h(ElEmpty, { description: text.chatEmptyDesc, imageSize: 108 })),
     h(ElFooter, { height: 'auto' }, () => [
-      h(ElSpace, { wrap: true }, () => topics.map(([label, question]) =>
+      h(ElSpace, { wrap: true }, () => topics.map(([label, question, id]) =>
         h(ElButton, {
           size: 'small',
           onClick() {
             draft.value = question
             focusComposer()
           }
-        }, () => label))),
+        }, () => sampleTitle('element', id, label, locale.value)))),
       h(ElRow, { align: 'middle' }, () => [
         h(ElInput, {
           id: 'composer',
@@ -361,8 +375,8 @@ function chatView() {
           autosize: { minRows: 2, maxRows: 6 },
           resize: 'none',
           maxlength: 8000,
-          ariaLabel: '消息',
-          placeholder: '输入问题，Shift + Enter 换行',
+          ariaLabel: text.messageAria,
+          placeholder: text.messagePlaceholder,
           modelValue: draft.value,
           'onUpdate:modelValue': (value: string) => { draft.value = value },
           onKeydown(event: Event) {
@@ -373,25 +387,38 @@ function chatView() {
           }
         }),
         loading.value
-          ? h(ElButton, { icon: VideoPause, onClick: () => loading.value?.abort() }, () => '停止生成')
-          : h(ElButton, { type: 'primary', icon: Position, disabled: !draft.value.trim(), onClick: () => send(draft.value) }, () => '发送')
+          ? h(ElButton, { icon: VideoPause, onClick: () => loading.value?.abort() }, () => text.stopGenerate)
+          : h(ElButton, { type: 'primary', icon: Position, disabled: !draft.value.trim(), onClick: () => send(draft.value) }, () => text.send)
       ]),
-      h(ElText, { size: 'small', type: 'info' }, () => sourceMode.value === 'byok'
-        ? '当前使用你的浏览器自定义凭据直连模型接口'
-        : fixture ? '本地模拟仅返回预设内容' : '问题和当前对话历史将发送给本机代理配置的模型')
+      h(ElText, { size: 'small', type: 'info' }, () => hint)
     ])
   ]
 }
 
 const app = createApp({
-  render: () => h(ElConfigProvider, { locale: zhCn, card: { shadow: 'never' } }, () => [
+  render: () => h(ElConfigProvider, { locale: locale.value === 'zh' ? zhCn : enLocale, card: { shadow: 'never' } }, () => [
     h(ElContainer, { direction: 'vertical' }, () => [
       header(),
       h(ElMain, { class: { conversation: connected.value } }, () => [
         toolbar(), connected.value ? chatView() : editor()
       ])
     ]),
-    ...inspector()
+    ...renderInspector({
+      panel,
+      byokOpen,
+      byok,
+      locale,
+      copy,
+      onSaveByok(config: ByokConfig) {
+        setCredentials(config)
+        byokOpen.value = false
+        void nextTick(focusComposer)
+      },
+      onClearByok() {
+        removeCredentials()
+        byokOpen.value = false
+      }
+    })
   ])
 })
 
