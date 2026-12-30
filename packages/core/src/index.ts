@@ -1,5 +1,55 @@
-import type { ComponentContract, Json, Shape } from './types.ts'
+import type { ComponentContract, DialectsConfig, Json, ResolvedDialects, Shape } from './types.ts'
 export type * from './types.ts'
+
+const ALL_DIALECTS_OFF: ResolvedDialects = Object.freeze({
+  githubAlerts: false,
+  obsidianCallouts: false,
+  containers: false,
+  mkdocs: false,
+  boldCallouts: false,
+  kbd: false,
+  mark: false,
+  codeMeta: false
+})
+
+const DEFAULT_DIALECTS: ResolvedDialects = Object.freeze({
+  ...ALL_DIALECTS_OFF,
+  codeMeta: true
+})
+
+const ALL_DIALECTS_ON: ResolvedDialects = Object.freeze({
+  githubAlerts: true,
+  obsidianCallouts: true,
+  containers: true,
+  mkdocs: true,
+  boldCallouts: true,
+  kbd: true,
+  mark: true,
+  codeMeta: true
+})
+
+export function resolveDialects(config?: DialectsConfig): ResolvedDialects {
+  if (config === undefined) return DEFAULT_DIALECTS
+  if (config === false) return ALL_DIALECTS_OFF
+  if (config === true) return ALL_DIALECTS_ON
+  return {
+    githubAlerts: Boolean(config.githubAlerts),
+    obsidianCallouts: Boolean(config.obsidianCallouts),
+    containers: Boolean(config.containers),
+    mkdocs: Boolean(config.mkdocs),
+    boldCallouts: Boolean(config.boldCallouts),
+    kbd: Boolean(config.kbd),
+    mark: Boolean(config.mark),
+    codeMeta: config.codeMeta !== false
+  }
+}
+
+export function mergeDialects(base?: DialectsConfig, override?: DialectsConfig): DialectsConfig | undefined {
+  if (override === undefined) return base
+  if (typeof override === 'boolean' || base === undefined) return override
+  const resolvedBase = resolveDialects(base)
+  return { ...resolvedBase, ...override }
+}
 
 export function isJson(v: unknown, depth = 0): v is Json {
   if (depth > 100) return false

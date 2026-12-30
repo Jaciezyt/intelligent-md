@@ -12,7 +12,9 @@ export {
   type BlogStore,
   type BlogStoreOptions
 } from './blog.ts'
-import type { ComponentContract, DiagnosticEvent } from '@intelligent-md/core'
+import { mergeDialects, resolveDialects, type ComponentContract, type DiagnosticEvent, type DialectsConfig } from '@intelligent-md/core'
+export { resolveDialects }
+export type { CalloutDialect, CalloutKind, CalloutNode, DialectOptions, DialectsConfig, ResolvedDialects } from '@intelligent-md/core'
 import type { ConvertResult, ImagePolicy } from '@intelligent-md/parser'
 export type { ImageInfo, ImagePolicy, ImageResolver } from '@intelligent-md/parser'
 import { exportDocumentWithContracts, type ExportDocumentOptions } from './export.ts'
@@ -80,16 +82,17 @@ export type Runtime = {
   replaceComponents(next: ComponentRegistry): void
 }
 
-export function createIntelligentMD({ presets, components, markdown, ui, layouts, images, onDiagnostic, services: hostServices, ...policy }: Policy & {
+export function createIntelligentMD({ presets, components, markdown, ui, layouts, images, dialects, onDiagnostic, services: hostServices, ...policy }: Policy & {
   presets?: readonly PresetInput[]
   components?: ComponentRegistry
   markdown?: MarkdownRoutes
   ui?: PresetUI
   layouts?: boolean
   images?: ImagePolicy
+  dialects?: DialectsConfig
   onDiagnostic?: (event: DiagnosticEvent) => void
 } = {}): Runtime {
-  const resolved = resolvePresets(presets, { components, markdown, ui, services: hostServices, layouts })
+  const resolved = resolvePresets(presets, { components, markdown, ui, services: hostServices, layouts, dialects })
   const services = scheduler({ ...policy, ...(resolved.services !== undefined ? { services: resolved.services } : {}) })
   let table = register(resolved.components, undefined, resolved.layouts)
   validateMarkdownRoutes(resolved.markdown, table)
@@ -106,7 +109,7 @@ export function createIntelligentMD({ presets, components, markdown, ui, layouts
     ...(resolved.ui !== undefined ? { ui: resolved.ui } : {}),
     generatePrompt(options: PromptOptions) { return generatePrompt(table, services, options) },
     exportDocument(options: ExportDocumentOptions) {
-      return exportDocumentWithContracts(contracts, options, images)
+      return exportDocumentWithContracts(contracts, options, images, resolved.dialects)
     },
     activeRequests: services.active,
     refreshPermissions() {
@@ -114,8 +117,14 @@ export function createIntelligentMD({ presets, components, markdown, ui, layouts
       for (const refresh of [...sessions]) refresh()
     },
     open(options: OpenOptions) {
+      const mergedDialects = mergeDialects(resolved.dialects, options.dialects)
+      const sessionOptions: OpenOptions = {
+        ...options,
+        ...(options.images === undefined && images !== undefined ? { images } : {}),
+        ...(mergedDialects !== undefined ? { dialects: mergedDialects } : {})
+      }
       const { session, refresh } = openSession({
-        options: options.images === undefined && images !== undefined ? { ...options, images } : options,
+        options: sessionOptions,
         services,
         contracts,
         ui: resolved.ui,

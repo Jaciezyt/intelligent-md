@@ -1,5 +1,5 @@
 import type { Scheduler } from './services.ts'
-import { isJson, isKey, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DocumentTree, type Json, type PendingPlaceholder, type RangeInSource } from '@intelligent-md/core'
+import { isJson, isKey, type ComponentContract, type Diagnostic, type DiagnosticEvent, type DialectsConfig, type DocumentTree, type Json, type PendingPlaceholder, type RangeInSource } from '@intelligent-md/core'
 import { parse, parseLimits, type ImagePolicy, type ParseLimits } from '@intelligent-md/parser'
 import { exportSnapshot, type SessionExportOptions } from './export.ts'
 import type { MarkdownElement, ResolvedMarkdownRoute } from './markdown-routes.ts'
@@ -19,6 +19,7 @@ export type OpenOptions = {
   limits?: ParseLimits
   recoverDisplayProps?: boolean
   images?: ImagePolicy
+  dialects?: DialectsConfig
 }
 export type Snapshot = Readonly<{
   revision: number
@@ -176,8 +177,8 @@ function publishSession(rt: SessionRuntime, final: boolean) {
   if (final) rt.phase = 'finished'
   rt.inputVersion++
   try {
-    const { format, recoverDisplayProps, images } = rt.env.options
-    const result = parse({ source: rt.source, format, catalog: rt.env.contracts, final, limits: rt.budget, recoverDisplayProps, images })
+    const { format, recoverDisplayProps, images, dialects } = rt.env.options
+    const result = parse({ source: rt.source, format, catalog: rt.env.contracts, final, limits: rt.budget, recoverDisplayProps, images, dialects })
     reconcileControls(rt.host, indexControls(result, rt.prefix, rt.env.binding))
     for (const [id, d] of rt.host.reports) {
       if (d.stage === 'parse' || d.stage === 'validate') rt.host.reports.delete(id)

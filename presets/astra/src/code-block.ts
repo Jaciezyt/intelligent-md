@@ -19,6 +19,7 @@ export type AstraCodeBlockOptions = {
 export type AstraCodeBlockProps = {
   code?: unknown
   lang?: unknown
+  meta?: unknown
   filename?: ReactNode
   status?: CodeBlockStatus
   showLineNumbers?: boolean
@@ -29,6 +30,63 @@ export type AstraCodeBlockProps = {
   copyable?: boolean
   labels?: Partial<CodeBlockLabels>
   className?: string
+}
+
+export type ParsedCodeMeta = {
+  filename?: string
+  highlightLines?: number[]
+  wrap?: boolean
+  live?: boolean
+  stream?: boolean
+  showLineNumbers?: boolean
+}
+
+function parseLineRanges(raw: string): number[] {
+  const lines = new Set<number>()
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim()
+    const range = /^(\d+)\s*-\s*(\d+)$/.exec(trimmed)
+    if (range) {
+      const start = Number(range[1])
+      const end = Number(range[2])
+      for (let i = Math.min(start, end); i <= Math.max(start, end); i++) {
+        if (i > 0) lines.add(i)
+      }
+      continue
+    }
+    const single = Number(trimmed)
+    if (Number.isInteger(single) && single > 0) lines.add(single)
+  }
+  return [...lines].sort((a, b) => a - b)
+}
+
+export function parseCodeMeta(raw?: unknown): ParsedCodeMeta {
+  if (typeof raw !== 'string' || !raw.trim()) return {}
+  const result: ParsedCodeMeta = {}
+  const titleMatch = /(?:^|\s)(?:title|filename)=(?:"([^"]+)"|'([^']+)'|(\S+))/i.exec(raw)
+  const bracketMatch = /(?:^|\s)\[([^\]]+)\](?=\s|$)/.exec(raw)
+  const filename = titleMatch?.[1] ?? titleMatch?.[2] ?? titleMatch?.[3] ?? bracketMatch?.[1]
+  if (filename) result.filename = filename.trim()
+  const linesMatch = /\{([0-9,\s-]+)\}/.exec(raw)
+  if (linesMatch) {
+    const parsed = parseLineRanges(linesMatch[1])
+    if (parsed.length) result.highlightLines = parsed
+  }
+  const tokens = new Set(
+    raw
+      .replace(/(?:title|filename)=(?:"[^"]*"|'[^']*'|\S+)/gi, ' ')
+      .replace(/\[[^\]]+\]/g, ' ')
+      .replace(/\{[^}]+\}/g, ' ')
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+  )
+  if (tokens.has('live')) result.live = true
+  if (tokens.has('stream')) result.stream = true
+  if (tokens.has('wrap')) result.wrap = true
+  if (tokens.has('no-line-numbers') || tokens.has('nolinenumbers')) result.showLineNumbers = false
+  return result
 }
 
 export const defaultAstraCodeLabels: CodeBlockLabels = {
@@ -76,19 +134,21 @@ export function resolveAstraCodeLanguage(raw?: unknown): { language: AgentCodeLa
 export function AstraCodeBlock({
   code,
   lang,
+  meta,
   filename,
   status = 'complete',
-  showLineNumbers = true,
+  showLineNumbers,
   showStatus = false,
   highlightLines,
   maxHeight = 640,
-  wrap = false,
+  wrap,
   copyable = true,
   labels,
   className
 }: AstraCodeBlockProps) {
   const text = typeof code === 'string' ? code : ''
   const resolved = resolveAstraCodeLanguage(lang)
+  const parsedMeta = parseCodeMeta(meta)
   const mergedLabels: CodeBlockLabels = labels
     ? { ...defaultAstraCodeLabels, ...labels }
     : defaultAstraCodeLabels
@@ -98,12 +158,12 @@ export function AstraCodeBlock({
   return h(CodeBlock, {
     code: text,
     language: resolved.language,
-    filename: filename ?? resolved.fallbackLabel,
+    filename: filename ?? parsedMeta.filename ?? resolved.fallbackLabel,
     status,
-    showLineNumbers,
-    highlightLines,
+    showLineNumbers: showLineNumbers ?? parsedMeta.showLineNumbers ?? true,
+    highlightLines: highlightLines ?? parsedMeta.highlightLines,
     maxHeight,
-    wrap,
+    wrap: wrap ?? parsedMeta.wrap ?? false,
     copyable,
     labels: mergedLabels,
     className: classes
@@ -111,9 +171,10 @@ export function AstraCodeBlock({
 }
 
 export const presetAstraCodeBlock = definePreset((options: AstraCodeBlockOptions = {}): Preset => {
-  const MarkdownCodeBlock = ({ code, lang }: { code?: unknown; lang?: unknown }) => h(AstraCodeBlock, {
+  const MarkdownCodeBlock = ({ code, lang, meta }: { code?: unknown; lang?: unknown; meta?: unknown }) => h(AstraCodeBlock, {
     code,
     lang,
+    meta,
     labels: options.labels,
     showLineNumbers: options.showLineNumbers,
     showStatus: options.showStatus,

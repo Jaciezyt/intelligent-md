@@ -29,12 +29,64 @@ export type TableCellNode = { type: 'tableCell'; children: DocNode[] }
 export type TableRowNode = { type: 'tableRow'; children: TableCellNode[] }
 export type TableNode = { type: 'table'; align?: readonly TableAlign[]; children: TableRowNode[] }
 
+export type CalloutKind =
+  | 'note'
+  | 'abstract'
+  | 'info'
+  | 'todo'
+  | 'tip'
+  | 'important'
+  | 'success'
+  | 'question'
+  | 'warning'
+  | 'caution'
+  | 'failure'
+  | 'danger'
+  | 'bug'
+  | 'example'
+  | 'quote'
+
+export type CalloutDialect = 'github' | 'obsidian' | 'container' | 'mkdocs' | 'bold'
+
+export type CalloutNode = {
+  type: 'callout'
+  kind: CalloutKind
+  dialect: CalloutDialect
+  title?: string
+  titleNodes?: DocNode[]
+  foldable?: 'expanded' | 'collapsed'
+  children: DocNode[]
+}
+
+export type DialectOptions = {
+  /** GitHub Alerts: > [!NOTE], > [!TIP], > [!IMPORTANT], > [!WARNING], > [!CAUTION]. */
+  githubAlerts?: boolean
+  /** Obsidian Callouts: 15 kinds, 30+ aliases, custom titles, and foldable +/- toggles. */
+  obsidianCallouts?: boolean
+  /** Docusaurus / VitePress / VuePress :::type containers (active in MDX format only). */
+  containers?: boolean
+  /** MkDocs / Python-Markdown !!! / ??? / ???+ admonitions. */
+  mkdocs?: boolean
+  /** Classic bold-prefix callouts: > **Note:** / > **提示：**. */
+  boldCallouts?: boolean
+  /** Inline keyboard keys: <kbd>⌘K</kbd>. */
+  kbd?: boolean
+  /** Inline highlights: ==text== and <mark>text</mark>. */
+  mark?: boolean
+  /** Fenced code block meta info string (title="...", [file], {1,3-5}, live). Defaults to true. */
+  codeMeta?: boolean
+}
+
+export type DialectsConfig = boolean | DialectOptions
+export type ResolvedDialects = Required<DialectOptions>
+
 type Leaf<T extends string> = { [K in T]: { type: K } }[T]
 export type DocNode =
-  | (Leaf<'text' | 'inlineCode' | 'inlineMath' | 'math'> & { value: string })
-  | { type: 'code'; value: string; lang?: string }
+  | (Leaf<'text' | 'inlineCode' | 'inlineMath' | 'math' | 'kbd'> & { value: string })
+  | { type: 'code'; value: string; lang?: string; meta?: string }
   | { type: 'heading'; depth: 1 | 2 | 3 | 4 | 5 | 6; children: DocNode[] }
-  | (Leaf<'paragraph' | 'strong' | 'emphasis' | 'delete' | 'blockquote'> & { children: DocNode[] })
+  | (Leaf<'paragraph' | 'strong' | 'emphasis' | 'delete' | 'blockquote' | 'mark'> & { children: DocNode[] })
+  | CalloutNode
   | { type: 'list'; ordered: boolean; start?: number; children: DocNode[] }
   | { type: 'listItem'; checked?: boolean; children: DocNode[] }
   | { type: 'link'; url: string; children: DocNode[] }

@@ -58,7 +58,11 @@ export function cellDataOf(align: TableAlign | undefined): Record<string, unknow
 }
 
 export function codeDataOf(node: Extract<DocNode, { type: 'code' }>): Record<string, unknown> {
-  return { code: node.value, ...(node.lang ? { lang: node.lang } : {}) }
+  return {
+    code: node.value,
+    ...(node.lang ? { lang: node.lang } : {}),
+    ...(node.meta ? { meta: node.meta } : {})
+  }
 }
 
 const nativeTag: Record<MarkdownElement, string> = {
@@ -72,6 +76,9 @@ const nativeTag: Record<MarkdownElement, string> = {
   td: 'td',
   a: 'a',
   blockquote: 'blockquote',
+  callout: 'aside',
+  kbd: 'kbd',
+  mark: 'mark',
   code: 'pre'
 }
 

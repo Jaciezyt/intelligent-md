@@ -1,4 +1,4 @@
-import type { ComponentContract, Json } from '@intelligent-md/core'
+import type { ComponentContract, DialectsConfig, Json } from '@intelligent-md/core'
 import { convert, serialize, type ConvertResult, type ImagePolicy, type ParseLimits, type SerializeOptions } from '@intelligent-md/parser'
 import type { Snapshot } from './session.ts'
 
@@ -13,6 +13,7 @@ export type ExportDocumentOptions = Omit<SerializeOptions, 'format' | 'catalog'>
   to?: 'mdx' | 'mdc'
   recoverDisplayProps?: boolean
   images?: ImagePolicy
+  dialects?: DialectsConfig
   limits?: ParseLimits
 }
 
@@ -42,8 +43,9 @@ export function exportSnapshot(
 export function exportDocumentWithContracts(
   contracts: readonly ComponentContract[],
   options: ExportDocumentOptions,
-  defaultImages?: ImagePolicy
+  defaultImages?: ImagePolicy,
+  defaultDialects?: DialectsConfig
 ): ConvertResult {
-  const { to = options.from, images = defaultImages, ...rest } = options
-  return convert({ ...rest, to, images, catalog: contracts })
+  const { to = options.from, images = defaultImages, dialects = defaultDialects, ...rest } = options
+  return convert({ ...rest, to, images, dialects, catalog: contracts })
 }

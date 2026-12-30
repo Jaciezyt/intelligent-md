@@ -1,8 +1,10 @@
 import {
   createCatalog,
   matches,
+  resolveDialects,
   type ComponentContract,
   type Diagnostic,
+  type DialectsConfig,
   type DocNode,
   type DocumentTree,
   type PendingPlaceholder,
@@ -35,6 +37,8 @@ export type ParseInput = {
   recoverDisplayProps?: boolean
   /** Control or resolve Markdown `![alt](url)` images. Defaults to true (safe HTTP(S) & relative URLs). */
   images?: ImagePolicy
+  /** Opt-in Markdown dialect extensions (GitHub alerts, Obsidian callouts, containers, MkDocs, kbd, mark, codeMeta). */
+  dialects?: DialectsConfig
   source: string;
   format: 'mdx' | 'mdc';
   final: boolean;
@@ -86,6 +90,7 @@ function parsePrefix(input: ParseInput, budget: Required<ParseLimits>, truncated
     truncated,
     recoverDisplayProps: input.recoverDisplayProps ?? false,
     images: input.images,
+    dialects: resolveDialects(input.dialects),
     budget,
     contracts,
     markers: fm.pending

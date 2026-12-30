@@ -4,6 +4,7 @@ import {
   type ComponentContract,
   type ComponentNode,
   type Diagnostic,
+  type DialectsConfig,
   type DocNode,
   type DocumentTree,
   type Json
@@ -37,6 +38,7 @@ export type ConvertInput = Omit<SerializeOptions, 'format' | 'catalog'> & {
   catalog: readonly ComponentContract[]
   recoverDisplayProps?: boolean
   images?: ImagePolicy
+  dialects?: DialectsConfig
   limits?: ParseLimits
 }
 
@@ -261,8 +263,8 @@ export function serialize(tree: DocumentTree, options: SerializeOptions): string
 }
 
 export function convert(input: ConvertInput): ConvertResult {
-  const { source, from, to, catalog, recoverDisplayProps, images, limits, ...rest } = input
-  const parsed = parse({ source, format: from, catalog, final: true, recoverDisplayProps, images, limits })
+  const { source, from, to, catalog, recoverDisplayProps, images, dialects, limits, ...rest } = input
+  const parsed = parse({ source, format: from, catalog, final: true, recoverDisplayProps, images, dialects, limits })
   const content = serialize(parsed.tree, { ...rest, format: to, catalog })
   return { content, tree: parsed.tree, diagnostics: parsed.diagnostics }
 }

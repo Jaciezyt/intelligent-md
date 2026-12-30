@@ -94,6 +94,8 @@ function inline(node: DocNode, key: string, renderers?: InlineRenderers): ReactN
     case 'strong': return h('strong', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
     case 'emphasis': return h('em', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
     case 'delete': return h('del', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
+    case 'kbd': return h('kbd', { key }, node.value)
+    case 'mark': return h('mark', { key }, node.children.map((child, i) => inline(child, key + '.' + i)))
     default: return text([node])
   }
 }
@@ -215,6 +217,41 @@ function renderRoutableBlock(ctx: RenderContext, node: DocNode, path: string, ch
     const kids = children()
     const route = lookupReactMarkdownRoute('blockquote', ctx.session, ctx.markdown)
     return renderRoutedReactElement(route, 'blockquote', {}, path, kids) ?? h('blockquote', { key: path }, kids)
+  }
+  if (node.type === 'callout') {
+    const kids = children()
+    const titleContent = node.titleNodes?.length
+      ? blocks(ctx, node.titleNodes, path + '.title')
+      : node.title
+    const data: Record<string, unknown> = {
+      kind: node.kind,
+      dialect: node.dialect,
+      ...(node.title ? { title: node.title } : {}),
+      ...(titleContent !== undefined ? { titleContent } : {}),
+      ...(node.foldable ? { foldable: node.foldable } : {})
+    }
+    const route = lookupReactMarkdownRoute('callout', ctx.session, ctx.markdown)
+    const routed = renderRoutedReactElement(route, 'callout', data, path, kids)
+    if (routed) return routed
+    if (node.foldable) {
+      return h('details', { key: path, 'data-callout': node.kind, open: node.foldable !== 'collapsed' },
+        h('summary', null, titleContent ?? node.kind),
+        ...kids)
+    }
+    return h('aside', { key: path, 'data-callout': node.kind },
+      h('p', null, h('strong', null, titleContent ?? node.kind)),
+      ...kids)
+  }
+  if (node.type === 'kbd') {
+    const route = lookupReactMarkdownRoute('kbd', ctx.session, ctx.markdown)
+    return renderRoutedReactElement(route, 'kbd', { value: node.value }, path, node.value)
+      ?? h('kbd', { key: path }, node.value)
+  }
+  if (node.type === 'mark') {
+    const kids = children()
+    const route = lookupReactMarkdownRoute('mark', ctx.session, ctx.markdown)
+    return renderRoutedReactElement(route, 'mark', {}, path, kids)
+      ?? h('mark', { key: path }, kids)
   }
   if (node.type === 'link') {
     const kids = children()

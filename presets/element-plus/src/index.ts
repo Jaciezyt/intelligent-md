@@ -1,6 +1,7 @@
 import {
   definePreset,
   scopePreset,
+  type DialectsConfig,
   type ExplicitRegistration,
   type MarkdownRoutes,
   type Preset,
@@ -32,6 +33,7 @@ export type ElementComponentName =
 export type ElementPresetOptions = PresetScopeOptions<ElementComponentName> & {
   layouts?: boolean
   markdown?: boolean | MarkdownRoutes
+  dialects?: DialectsConfig
   skeletons?: boolean
   table?: 'el-table' | 'styled' | false
   images?: ElementImageOptions
@@ -64,6 +66,7 @@ export const presetElementPlus = definePreset((options: ElementPresetOptions = {
     name: '@intelligent-md/preset-element-plus',
     components,
     ...(baseMarkdown ? { markdown: baseMarkdown } : {}),
+    ...(options.dialects !== undefined ? { dialects: options.dialects } : {}),
     ui: { Text: 'span' },
     layouts: options.layouts ?? false
   }, options)

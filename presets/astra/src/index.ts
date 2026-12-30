@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react'
-import type { Shape } from '@intelligent-md/core'
+import type { DialectsConfig, Shape } from '@intelligent-md/core'
 import {
   definePreset,
   scopePreset,
@@ -59,6 +59,7 @@ export type AstraComponentName =
 export type AstraPresetOptions = PresetScopeOptions<AstraComponentName> & {
   layouts?: boolean
   markdown?: boolean | MarkdownRoutes
+  dialects?: DialectsConfig
   skeletons?: boolean
   tableCard?: boolean
   labels?: Partial<AstraLabels>
@@ -216,6 +217,7 @@ export const presetAstra = definePreset((options: AstraPresetOptions = {}): Pres
     name: '@intelligent-md/preset-astra',
     components,
     ...(baseMarkdown ? { markdown: baseMarkdown } : {}),
+    ...(options.dialects !== undefined ? { dialects: options.dialects } : {}),
     ui: { Text: 'strong' },
     layouts: options.layouts ?? false
   }, options)

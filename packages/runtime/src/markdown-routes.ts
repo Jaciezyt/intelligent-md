@@ -20,6 +20,9 @@ export type MarkdownElement =
   | 'td'
   | 'a'
   | 'blockquote'
+  | 'callout'
+  | 'kbd'
+  | 'mark'
   | 'code'
 
 export type MarkdownTableData = {
@@ -54,7 +57,7 @@ export type ProjectedMarkdownRender =
   | { ok: false }
 
 const MARKDOWN_ELEMENTS = new Set<string>([
-  'hr', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'blockquote', 'code'
+  'hr', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'blockquote', 'callout', 'kbd', 'mark', 'code'
 ])
 
 function isSpec(value: unknown): value is MarkdownElementSpec {

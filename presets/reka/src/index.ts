@@ -1,6 +1,7 @@
 import {
   definePreset,
   scopePreset,
+  type DialectsConfig,
   type ExplicitRegistration,
   type MarkdownRoutes,
   type Preset,
@@ -37,6 +38,7 @@ export type RekaComponentName =
 export type RekaPresetOptions = PresetScopeOptions<RekaComponentName> & {
   layouts?: boolean
   markdown?: boolean | MarkdownRoutes
+  dialects?: DialectsConfig
   labels?: Partial<RekaLabels>
 }
 
@@ -164,6 +166,7 @@ export const presetReka = definePreset((options: RekaPresetOptions = {}): Preset
     name: '@intelligent-md/preset-reka',
     components,
     ...(baseMarkdown ? { markdown: baseMarkdown } : {}),
+    ...(options.dialects !== undefined ? { dialects: options.dialects } : {}),
     ui: { Text: 'span' },
     layouts: options.layouts ?? true
   }, options)

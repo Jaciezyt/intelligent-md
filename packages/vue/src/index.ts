@@ -67,6 +67,8 @@ function inline(node: DocNode, slots?: InlineSlots): VNodeChild {
     case 'strong': return h('strong', node.children.map(child => inline(child)))
     case 'emphasis': return h('em', node.children.map(child => inline(child)))
     case 'delete': return h('del', node.children.map(child => inline(child)))
+    case 'kbd': return h('kbd', node.value)
+    case 'mark': return h('mark', node.children.map(child => inline(child)))
     default: return text([node])
   }
 }
@@ -178,6 +180,39 @@ function renderRoutableBlock(ctx: RenderContext, node: DocNode, children: () => 
   if (node.type === 'blockquote') {
     const route = lookupVueMarkdownRoute('blockquote', ctx.session, ctx.markdown)
     return renderRoutedVueElement(route, 'blockquote', {}, children) ?? h('blockquote', children())
+  }
+  if (node.type === 'callout') {
+    const titleContent = node.titleNodes?.length
+      ? blocks(ctx, node.titleNodes, 'callout-title')
+      : node.title
+    const data: Record<string, unknown> = {
+      kind: node.kind,
+      dialect: node.dialect,
+      ...(node.title ? { title: node.title } : {}),
+      ...(titleContent !== undefined ? { titleContent } : {}),
+      ...(node.foldable ? { foldable: node.foldable } : {})
+    }
+    const route = lookupVueMarkdownRoute('callout', ctx.session, ctx.markdown)
+    const routed = renderRoutedVueElement(route, 'callout', data, children)
+    if (routed) return routed
+    if (node.foldable) {
+      return h('details', { 'data-callout': node.kind, open: node.foldable !== 'collapsed' }, [
+        h('summary', titleContent ?? node.kind),
+        ...children()
+      ])
+    }
+    return h('aside', { 'data-callout': node.kind }, [
+      h('p', [h('strong', titleContent ?? node.kind)]),
+      ...children()
+    ])
+  }
+  if (node.type === 'kbd') {
+    const route = lookupVueMarkdownRoute('kbd', ctx.session, ctx.markdown)
+    return renderRoutedVueElement(route, 'kbd', { value: node.value }, () => [node.value]) ?? h('kbd', node.value)
+  }
+  if (node.type === 'mark') {
+    const route = lookupVueMarkdownRoute('mark', ctx.session, ctx.markdown)
+    return renderRoutedVueElement(route, 'mark', {}, children) ?? h('mark', children())
   }
   if (node.type === 'link') {
     const route = lookupVueMarkdownRoute('a', ctx.session, ctx.markdown)

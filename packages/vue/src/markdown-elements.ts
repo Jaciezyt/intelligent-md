@@ -58,10 +58,14 @@ export function cellDataOf(align: TableAlign | undefined): Record<string, unknow
 }
 
 export function codeDataOf(node: Extract<DocNode, { type: 'code' }>): Record<string, unknown> {
-  return { code: node.value, ...(node.lang ? { lang: node.lang } : {}) }
+  return {
+    code: node.value,
+    ...(node.lang ? { lang: node.lang } : {}),
+    ...(node.meta ? { meta: node.meta } : {})
+  }
 }
 
-const proseNames: Record<Exclude<MarkdownElement, 'code'>, [string, string]> = {
+const proseNames: Record<Exclude<MarkdownElement, 'code' | 'callout' | 'kbd' | 'mark'>, [string, string]> = {
   hr: ['ProseHr', 'prose-hr'],
   img: ['ProseImg', 'prose-img'],
   table: ['ProseTable', 'prose-table'],
@@ -75,7 +79,7 @@ const proseNames: Record<Exclude<MarkdownElement, 'code'>, [string, string]> = {
 }
 
 export function createMDCMarkdownWrapper(
-  element: Exclude<MarkdownElement, 'code'>,
+  element: Exclude<MarkdownElement, 'code' | 'callout' | 'kbd' | 'mark'>,
   route: ResolvedMarkdownRoute
 ): Component {
   return defineComponent({

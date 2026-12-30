@@ -17,7 +17,8 @@ import {
 } from './image.ts'
 import { mathOptions } from './inline-math.ts'
 import type { Image, Link, Nodes, Table, TableCell, TableRow } from 'mdast'
-import type { Diagnostic, DocNode, ImageNode, RangeInSource, TableAlign, TableCellNode, TableRowNode } from '@intelligent-md/core'
+import type { Diagnostic, DocNode, ImageNode, RangeInSource, ResolvedDialects, TableAlign, TableCellNode, TableRowNode } from '@intelligent-md/core'
+import { applyAstDialects, parseSliceWithBlockDialects } from './dialects.ts'
 
 export type { ImageInfo, ImagePolicy, ImageResolver }
 
@@ -44,6 +45,7 @@ export type MarkdownContext = {
   diagnostics: Diagnostic[]
   format: 'mdx' | 'mdc'
   images?: ImagePolicy
+  dialects: ResolvedDialects
   final?: boolean
   truncated?: boolean
   pending?: RangeInSource[]
@@ -142,7 +144,12 @@ function convertNode(ctx: MarkdownContext, n: Nodes, range: RangeInSource, conve
     case 'inlineMath': case 'inlineCode':
       return { type: n.type, value: n.value }
     case 'code':
-      return { type: 'code', value: n.value, ...(n.lang ? { lang: n.lang } : {}) }
+      return {
+        type: 'code',
+        value: n.value,
+        ...(n.lang ? { lang: n.lang } : {}),
+        ...(ctx.dialects.codeMeta && n.meta ? { meta: n.meta } : {})
+      }
     case 'break': case 'thematicBreak':
       return { type: n.type }
     default:
@@ -261,7 +268,7 @@ function attachMdcImageDimensions(ctx: MarkdownContext, nodes: DocNode[]): DocNo
   return out
 }
 
-function parseSlice(ctx: MarkdownContext, start: number, end: number): DocNode[] {
+function parseRawSlice(ctx: MarkdownContext, start: number, end: number): DocNode[] {
   function convert(n: Nodes): DocNode {
     const range = { start: start + n.position!.start.offset!, end: start + n.position!.end.offset! }
     const node = convertNode(ctx, n, range, convert)
@@ -269,6 +276,27 @@ function parseSlice(ctx: MarkdownContext, start: number, end: number): DocNode[]
     return node
   }
   return attachMdcImageDimensions(ctx, fromMarkdown(ctx.source.slice(start, end), markdownOptions).children.map(convert))
+}
+
+function parseDetachedSlice(ctx: MarkdownContext, text: string, fallbackRange: RangeInSource): DocNode[] {
+  const localCtx: MarkdownContext = { ...ctx, source: text }
+  function convert(n: Nodes): DocNode {
+    const node = convertNode(localCtx, n, fallbackRange, convert)
+    ctx.locations.set(node, fallbackRange)
+    return node
+  }
+  return attachMdcImageDimensions(localCtx, fromMarkdown(text, markdownOptions).children.map(convert))
+}
+
+function parseSlice(ctx: MarkdownContext, start: number, end: number): DocNode[] {
+  const blocks = parseSliceWithBlockDialects(ctx.source, start, end, {
+    parseRaw: (s, e) => parseRawSlice(ctx, s, e),
+    parseDetached: (text, range) => parseDetachedSlice(ctx, text, range),
+    locations: ctx.locations,
+    format: ctx.format,
+    dialects: ctx.dialects
+  })
+  return applyAstDialects(blocks, ctx.dialects, ctx.locations)
 }
 
 function trimStreamingTail(ctx: MarkdownContext, nodes: DocNode[], start: number, end: number, before: number): DocNode[] {

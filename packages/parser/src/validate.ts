@@ -1,4 +1,4 @@
-import type { ComponentContract, ComponentNode, Diagnostic, DocNode, PendingPlaceholder, RangeInSource } from '@intelligent-md/core'
+import type { ComponentContract, ComponentNode, Diagnostic, DocNode, PendingPlaceholder, RangeInSource, ResolvedDialects } from '@intelligent-md/core'
 import { attributes } from './attributes.ts'
 import type { ParseLimits } from './limits.ts'
 import type { ImagePolicy } from './markdown.ts'
@@ -11,6 +11,7 @@ export type ParseState = {
   truncated: boolean
   recoverDisplayProps: boolean
   images?: ImagePolicy
+  dialects: ResolvedDialects
   budget: Required<ParseLimits>
   contracts: ReadonlyMap<string, ComponentContract>
   markers: Marker[]

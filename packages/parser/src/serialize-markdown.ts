@@ -73,6 +73,8 @@ function serializeInline(node: DocNode, ctx: MarkdownSerializeContext): string {
     case 'strong': return `**${serializeInlineNodes(node.children, ctx)}**`
     case 'emphasis': return `*${serializeInlineNodes(node.children, ctx)}*`
     case 'delete': return `~~${serializeInlineNodes(node.children, ctx)}~~`
+    case 'kbd': return `<kbd>${node.value}</kbd>`
+    case 'mark': return `<mark>${serializeInlineNodes(node.children, ctx)}</mark>`
     case 'break': return '  \n'
     case 'link': return `[${serializeInlineNodes(node.children, ctx)}](${formatDestination(node.url)})`
     case 'image': return serializeImage(node, ctx)
@@ -80,13 +82,13 @@ function serializeInline(node: DocNode, ctx: MarkdownSerializeContext): string {
   }
 }
 
-function serializeCodeBlock(value: string, lang?: string): string {
+function serializeCodeBlock(value: string, lang?: string, meta?: string): string {
   let longest = 2
   for (const run of value.matchAll(/`{3,}/g)) {
     if (run[0].length > longest) longest = run[0].length
   }
   const fence = '`'.repeat(longest + 1)
-  const info = lang ?? ''
+  const info = lang && meta ? `${lang} ${meta}` : (lang ?? '')
   return `${fence}${info}\n${value}\n${fence}`
 }
 
@@ -142,11 +144,21 @@ export function serializeBlock(node: DocNode, ctx: MarkdownSerializeContext): st
       const inner = serializeBlocks(node.children, ctx)
       return inner.split('\n').map(line => (line ? `> ${line}` : '>')).join('\n')
     }
+    case 'callout': {
+      const fold = node.foldable === 'expanded' ? '+' : node.foldable === 'collapsed' ? '-' : ''
+      const title = node.titleNodes?.length
+        ? serializeInlineNodes(node.titleNodes, ctx)
+        : (node.title ?? '')
+      const header = `> [!${node.kind.toUpperCase()}]${fold}${title ? ' ' + title : ''}`
+      const inner = serializeBlocks(node.children, ctx)
+      if (!inner) return header
+      return [header, ...inner.split('\n').map(line => (line ? `> ${line}` : '>'))].join('\n')
+    }
     case 'list': return serializeList(node, ctx)
     case 'table': return serializeTable(node, ctx)
     case 'thematicBreak': return '---'
     case 'math': return `$$\n${node.value}\n$$`
-    case 'code': return serializeCodeBlock(node.value, node.lang)
+    case 'code': return serializeCodeBlock(node.value, node.lang, node.meta)
     case 'component': return ctx.serializeComponent(node)
     case 'text': return escapeText(node.value, ctx)
     default: return serializeInline(node, ctx)

@@ -1,4 +1,4 @@
-import { ContractError, isObject } from '@intelligent-md/core'
+import { ContractError, isObject, mergeDialects, type DialectsConfig } from '@intelligent-md/core'
 import type { MarkdownElement, MarkdownElementSpec, MarkdownRoutes, MarkdownRouteTarget } from './markdown-routes.ts'
 import type { ComponentRegistry, Registration } from './registration.ts'
 import type { Services } from './services.ts'
@@ -14,6 +14,7 @@ export type Preset<Components extends ComponentRegistry = ComponentRegistry> = {
   ui?: PresetUI
   services?: Services
   layouts?: boolean
+  dialects?: DialectsConfig
 }
 
 export type PresetInput = Preset | false | null | undefined
@@ -32,6 +33,7 @@ export type ResolvedPresetOptions = {
   ui?: PresetUI
   services?: Services
   layouts: boolean
+  dialects?: DialectsConfig
 }
 
 export function definePreset<Options = void, P extends Preset = Preset>(
@@ -129,6 +131,7 @@ export function resolvePresets(
     ui?: PresetUI
     services?: Services
     layouts?: boolean
+    dialects?: DialectsConfig
   } = {}
 ): ResolvedPresetOptions {
   const flat: Preset[] = []
@@ -142,6 +145,7 @@ export function resolvePresets(
   let hasUI = false
   let hasServices = false
   let layouts: boolean | undefined
+  let dialects: DialectsConfig | undefined
 
   const mergeLayer = (layer: {
     components?: ComponentRegistry
@@ -149,6 +153,7 @@ export function resolvePresets(
     ui?: PresetUI
     services?: Services
     layouts?: boolean
+    dialects?: DialectsConfig
   }) => {
     if (layer.components) Object.assign(components, layer.components)
     if (layer.markdown) {
@@ -164,6 +169,7 @@ export function resolvePresets(
       Object.assign(services, layer.services)
     }
     if (layer.layouts !== undefined) layouts = layer.layouts
+    if (layer.dialects !== undefined) dialects = mergeDialects(dialects, layer.dialects)
   }
 
   for (const preset of flat) mergeLayer(preset)
@@ -174,6 +180,7 @@ export function resolvePresets(
     ...(hasMarkdown ? { markdown } : {}),
     ...(hasUI ? { ui: Object.freeze(ui) } : {}),
     ...(hasServices ? { services } : {}),
-    layouts: layouts ?? true
+    layouts: layouts ?? true,
+    ...(dialects !== undefined ? { dialects } : {})
   }
 }
