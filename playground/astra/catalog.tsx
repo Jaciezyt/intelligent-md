@@ -3,6 +3,7 @@ import { presetAstra } from '@intelligent-md/preset-astra'
 import { presetAstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
 import { presetAstraFunctionPlot } from '@intelligent-md/preset-astra/function-plot'
 import { createIntelligentMD, type Registration } from '@intelligent-md/runtime'
+import type { Locale } from '../shared/i18n.ts'
 
 const number = { type: 'number', default: 0 } as const
 
@@ -41,12 +42,13 @@ const zhCodeLabels = {
   copied: '已复制'
 }
 
-export function createAstraRuntime() {
+export function createAstraRuntime(locale: Locale = 'zh') {
+  const isZh = locale === 'zh'
   return createIntelligentMD({
     presets: [
-      presetAstra({ labels: zhLabels }),
-      presetAstraCodeBlock({ labels: zhCodeLabels }),
-      presetAstraFunctionPlot({ labels: zhLabels })
+      presetAstra(isZh ? { labels: zhLabels } : {}),
+      presetAstraCodeBlock(isZh ? { labels: zhCodeLabels } : {}),
+      presetAstraFunctionPlot(isZh ? { labels: zhLabels } : {})
     ],
     components: { Button: demoButton }
   })

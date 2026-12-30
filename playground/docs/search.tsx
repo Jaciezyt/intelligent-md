@@ -13,7 +13,9 @@ import {
 import { FileText } from '@astrafoundry/icons/file-text'
 import { Hash } from '@astrafoundry/icons/hash'
 import { Search } from '@astrafoundry/icons/search'
-import { docGroups, docPages, slugifyHeading } from './catalog.ts'
+import type { Locale } from '../shared/i18n.ts'
+import { getDocGroups, getDocPages, slugifyHeading } from './catalog.ts'
+import { getDocsCopy } from './i18n.ts'
 
 type SearchSection = {
   docId: string
@@ -38,8 +40,6 @@ export type SearchHit = {
   score: number
 }
 
-const groupLabels = new Map(docGroups.map(group => [group.id, group.label]))
-
 function stripMarkdown(raw: string): string {
   return raw
     .replace(/```[\s\S]*?```/g, match => match.replace(/```[^\n]*\n?/g, ' '))
@@ -49,9 +49,10 @@ function stripMarkdown(raw: string): string {
     .trim()
 }
 
-function buildSearchIndex(): SearchSection[] {
+function buildSearchIndex(locale: Locale): SearchSection[] {
+  const groupLabels = new Map(getDocGroups(locale).map(group => [group.id, group.label]))
   const sections: SearchSection[] = []
-  for (const page of docPages) {
+  for (const page of getDocPages(locale)) {
     const groupLabel = groupLabels.get(page.group) ?? ''
     const headingCounts = new Map<string, number>()
     let currentHeading: string | undefined
@@ -102,11 +103,15 @@ function buildSearchIndex(): SearchSection[] {
   return sections
 }
 
-let cachedIndex: SearchSection[] | null = null
+const cachedIndexes = new Map<Locale, SearchSection[]>()
 
-function getSearchIndex(): SearchSection[] {
-  if (!cachedIndex) cachedIndex = buildSearchIndex()
-  return cachedIndex
+function getSearchIndex(locale: Locale): SearchSection[] {
+  let cached = cachedIndexes.get(locale)
+  if (!cached) {
+    cached = buildSearchIndex(locale)
+    cachedIndexes.set(locale, cached)
+  }
+  return cached
 }
 
 function makeSnippet(text: string, term: string): string {
@@ -117,10 +122,12 @@ function makeSnippet(text: string, term: string): string {
   return (start > 0 ? '…' : '') + text.slice(start, end).trim() + (end < text.length ? '…' : '')
 }
 
-export function searchDocs(rawQuery: string, limit = 16): SearchHit[] {
+export function searchDocs(rawQuery: string, locale: Locale = 'zh', limit = 16): SearchHit[] {
   const query = rawQuery.trim().toLowerCase()
+  const pages = getDocPages(locale)
+  const groupLabels = new Map(getDocGroups(locale).map(group => [group.id, group.label]))
   if (!query) {
-    return docPages.map(page => ({
+    return pages.map(page => ({
       key: page.id,
       docId: page.id,
       docTitle: page.title,
@@ -133,7 +140,7 @@ export function searchDocs(rawQuery: string, limit = 16): SearchHit[] {
   const hits: SearchHit[] = []
   const perDoc = new Map<string, number>()
 
-  for (const section of getSearchIndex()) {
+  for (const section of getSearchIndex(locale)) {
     const combined = `${section.titleLower} ${section.headingLower} ${section.bodyLower}`
     if (!tokens.every(token => combined.includes(token))) continue
     let score = 0
@@ -167,21 +174,24 @@ export function searchDocs(rawQuery: string, limit = 16): SearchHit[] {
 }
 
 function SearchResultsList({
+  locale,
   results,
   activeIndex,
   onHover,
   onChoose
 }: {
+  locale: Locale
   results: readonly SearchHit[]
   activeIndex: number
   onHover: (index: number) => void
   onChoose: (hit: SearchHit) => void
 }) {
+  const copy = getDocsCopy(locale).search
   if (results.length === 0) {
     return <Empty
       icon={<Search size={24} />}
-      title="没有找到匹配的文档"
-      description="试试搜索组件名、API 名称或中文关键词。"
+      title={copy.emptyTitle}
+      description={copy.emptyDesc}
     />
   }
   return <div className="flex flex-col gap-1">
@@ -213,22 +223,26 @@ function SearchResultsList({
 }
 
 export function DocsSearchDialog({
+  locale,
   open,
   onOpenChange,
   onSelect
 }: {
+  locale: Locale
   open: boolean
   onOpenChange: (open: boolean) => void
   onSelect: (docId: string, hash?: string) => void
 }) {
+  const copy = getDocsCopy(locale).search
+  const pages = getDocPages(locale)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
-  const results = useMemo(() => searchDocs(query), [query])
+  const results = useMemo(() => searchDocs(query, locale), [query, locale])
 
   useEffect(() => {
     setActiveIndex(0)
-  }, [query, open])
+  }, [query, open, locale])
 
   useEffect(() => {
     if (!open) {
@@ -259,22 +273,23 @@ export function DocsSearchDialog({
   }
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogPopup size="lg" closeLabel="关闭搜索" className="gap-4 p-5">
-      <DialogTitle className="text-base">搜索文档</DialogTitle>
+    <DialogPopup size="lg" closeLabel={copy.closeLabel} className="gap-4 p-5">
+      <DialogTitle className="text-base">{copy.title}</DialogTitle>
       <InputGroup>
         <InputGroupAddon><Search size={16} /></InputGroupAddon>
         <Input
           ref={inputRef}
-          aria-label="搜索文档内容"
-          placeholder="搜索主题、API 或关键词（如 replaceComponents、KaTeX、BYOK）…"
+          aria-label={copy.inputAria}
+          placeholder={copy.placeholder}
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => handleKeyDown(e.key, () => e.preventDefault())}
         />
       </InputGroup>
 
-      <div className="max-h-[55dvh] overflow-y-auto pr-1" role="listbox" aria-label="文档搜索结果">
+      <div className="max-h-[55dvh] overflow-y-auto pr-1" role="listbox" aria-label={copy.resultsAria}>
         <SearchResultsList
+          locale={locale}
           results={results}
           activeIndex={activeIndex}
           onHover={setActiveIndex}
@@ -283,9 +298,9 @@ export function DocsSearchDialog({
       </div>
 
       <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-        <span>共检索 {docPages.length} 篇文档</span>
+        <span>{copy.count(pages.length)}</span>
         <span className="hidden items-center gap-1.5 sm:inline-flex">
-          <Kbd>↑</Kbd><Kbd>↓</Kbd> 选择 · <Kbd>Enter</Kbd> 打开 · <Kbd>Esc</Kbd> 关闭
+          <Kbd>↑</Kbd><Kbd>↓</Kbd> {copy.selectHint} · <Kbd>Enter</Kbd> {copy.openHint} · <Kbd>Esc</Kbd> {copy.closeHint}
         </span>
       </div>
     </DialogPopup>

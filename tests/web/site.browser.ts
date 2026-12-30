@@ -23,8 +23,8 @@ after(async () => {
   await server?.close()
 })
 
-test('official landing site renders live interactive preview, library cards, tabs and theme toggle without Vue/examples overhead', async t => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+test('official landing site defaults to English on en-US browsers with live preview, cards, tabs, theme and SPA nav', async t => {
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 860 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   const errors: string[] = []
@@ -36,31 +36,32 @@ test('official landing site renders live interactive preview, library cards, tab
   page.on('request', req => requests.push(req.url()))
 
   await page.goto(base)
-  await page.getByRole('heading', { name: '让流式 Markdown 长出可交互的界面' }).waitFor()
+  await page.getByRole('heading', { name: 'Turn Streaming Markdown into Interactive UI' }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
 
   // Live Hero auto-streams on load, renders interactive FunctionPlot + MDX/MDC switch + live editing + recovery preset
   const stage = page.locator('#live-demo')
-  const editor = stage.getByRole('textbox', { name: '首页演示源码' })
-  await stage.getByText('流式输入中…').waitFor()
+  const editor = stage.getByRole('textbox', { name: 'Hero demo source' })
+  await stage.getByText('Streaming…').waitFor()
   await stage.locator('svg[role=slider] path').waitFor()
-  await stage.getByRole('button', { name: '增加' }).click()
+  await stage.getByRole('button', { name: 'Increase' }).click()
   assert.equal(await stage.locator('.if-values output').textContent(), '5')
 
-  await stage.getByRole('radio', { name: '状态联动' }).click()
-  await stage.getByRole('slider', { name: '阅读进度' }).press('ArrowRight')
+  await stage.getByRole('radio', { name: 'Shared State' }).click()
+  await stage.getByRole('slider', { name: 'Reading Progress' }).press('ArrowRight')
   await stage.getByText('66%').waitFor()
-  await stage.getByRole('button', { name: '标为读完' }).click()
+  await stage.getByRole('button', { name: 'Mark Finished' }).click()
   await stage.getByText('100%').waitFor()
 
-  await stage.getByRole('radio', { name: '博客移植' }).click()
+  await stage.getByRole('radio', { name: 'Blog Export' }).click()
   await stage.locator('.imd-astra-table-card table thead th').first().waitFor()
-  await stage.getByRole('button', { name: '导出博客' }).click()
-  const exportDrawer = page.getByRole('dialog', { name: '导出博客 MDX / MDC' })
+  await stage.getByRole('button', { name: 'Export Blog' }).click()
+  const exportDrawer = page.getByRole('dialog', { name: 'Export Blog MDX / MDC' })
   await exportDrawer.waitFor()
-  assert.match(await exportDrawer.locator('pre').textContent() ?? '', /title: 可交互博客文章/)
+  assert.match(await exportDrawer.locator('pre').textContent() ?? '', /title: Interactive Blog Post/)
   await page.keyboard.press('Escape')
 
-  await stage.getByRole('radio', { name: '局部容错' }).click()
+  await stage.getByRole('radio', { name: 'Fault Isolation' }).click()
   await stage.getByRole('alert').waitFor()
   const raw = await editor.inputValue()
   await editor.fill(raw.replace('value={120}', 'value={45}'))
@@ -69,8 +70,8 @@ test('official landing site renders live interactive preview, library cards, tab
   await stage.getByRole('radio', { name: 'MDC' }).click()
   assert.match(await editor.inputValue(), /::slider/)
 
-  // Header navigation keeps only Docs and Playground (pointing to AstraFoundry), plus GitHub link
-  const topNav = page.getByRole('navigation', { name: '主导航' })
+  // Header navigation keeps Docs and Playground, plus LocaleSwitch and GitHub links
+  const topNav = page.getByRole('navigation', { name: 'Primary navigation' })
   assert.deepEqual(await topNav.getByRole('link').allTextContents(), ['Docs', 'Playground'])
   assert.equal(await topNav.getByRole('link', { name: 'Playground' }).getAttribute('href'), '?astra')
   assert.equal(await page.locator('header').getByRole('link', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/Jaciezyt/intelligent-md')
@@ -85,9 +86,9 @@ test('official landing site renders live interactive preview, library cards, tab
   await page.getByText('presetElementPlus').first().waitFor()
 
   // Theme toggle
-  await page.getByRole('button', { name: '切换到深色主题' }).click()
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('dark')))
-  await page.getByRole('button', { name: '切换到浅色主题' }).click()
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
   assert.ok(await page.evaluate(() => !document.documentElement.classList.contains('dark')))
 
   // Responsive mobile layout check
@@ -103,23 +104,23 @@ test('official landing site renders live interactive preview, library cards, tab
   await page.evaluate(() => {
     (window as unknown as { __spa?: boolean }).__spa = true
   })
-  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: 'Docs' }).click()
-  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Docs' }).click()
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
   assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
 
-  await page.getByRole('navigation', { name: '站点切换' }).getByRole('link', { name: 'AstraFoundry' }).click()
+  await page.getByRole('navigation', { name: 'Site switcher' }).getByRole('link', { name: 'AstraFoundry' }).click()
   await page.getByRole('textbox', { name: '文档源码' }).waitFor()
   assert.match(page.url(), /\?astra/)
   assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
 
   await page.goBack()
-  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
   await page.goBack()
-  await page.getByRole('heading', { name: '让流式 Markdown 长出可交互的界面' }).waitFor()
+  await page.getByRole('heading', { name: 'Turn Streaming Markdown into Interactive UI' }).waitFor()
   assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
 
   // Navigate to Vue UI library demos (isolated from Tailwind CSS via full document navigation)
-  await page.getByRole('link', { name: '进入 Element Plus Demo' }).click()
+  await page.getByRole('link', { name: 'Open Element Plus Demo' }).click()
   await page.getByRole('textbox', { name: '文档源码' }).waitFor()
   assert.match(page.url(), /\?element/)
 
@@ -130,4 +131,56 @@ test('official landing site renders live interactive preview, library cards, tab
   await page.getByRole('link', { name: 'AstraFoundry' }).click()
   await page.getByRole('textbox', { name: '文档源码' }).waitFor()
   assert.match(page.url(), /\?astra/)
+})
+
+test('landing site auto-detects zh-CN locale and supports LocaleSwitch persistence and ?lang= override', async t => {
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 860 } })
+  t.after(() => page.close())
+  page.setDefaultTimeout(8000)
+
+  await page.goto(base)
+  await page.getByRole('heading', { name: '让流式 Markdown 长出可交互的界面' }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN')
+  assert.deepEqual(
+    await page.getByRole('navigation', { name: '主导航' }).getByRole('link').allTextContents(),
+    ['文档', 'Playground']
+  )
+
+  // Hero stage in Chinese
+  const stage = page.locator('#live-demo')
+  await stage.getByRole('radio', { name: '博客移植' }).click()
+  await stage.getByRole('button', { name: '导出博客' }).click()
+  const exportDrawer = page.getByRole('dialog', { name: '导出博客 MDX / MDC' })
+  await exportDrawer.waitFor()
+  assert.match(await exportDrawer.locator('pre').textContent() ?? '', /title: 可交互博客文章/)
+  await page.keyboard.press('Escape')
+
+  // Mobile 375px overflow check in Chinese
+  await page.setViewportSize({ width: 375, height: 812 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  await page.setViewportSize({ width: 1280, height: 860 })
+
+  // Switch language via AstraFoundry LocaleSwitch (SPA, persists in localStorage)
+  await page.evaluate(() => {
+    (window as unknown as { __spa?: boolean }).__spa = true
+  })
+  await page.getByRole('button', { name: '切换语言' }).click()
+  await page.getByRole('link', { name: 'English' }).click()
+  await page.getByRole('heading', { name: 'Turn Streaming Markdown into Interactive UI' }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
+  assert.equal(await page.evaluate(() => localStorage.getItem('imd-locale')), 'en')
+  assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
+
+  // Navigate to docs keeps English, then switch back to Chinese
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Docs' }).click()
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
+  await page.getByRole('button', { name: 'Switch language' }).click()
+  await page.getByRole('link', { name: '简体中文' }).click()
+  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('imd-locale')), 'zh')
+
+  // Explicit ?lang=en query overrides stored zh preference
+  await page.goto(base + '?lang=en')
+  await page.getByRole('heading', { name: 'Turn Streaming Markdown into Interactive UI' }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
 })

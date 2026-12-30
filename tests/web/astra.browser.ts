@@ -64,10 +64,10 @@ async function checkPlots(page: Page, id: string) {
 }
 
 test('official site links to AstraFoundry Playground and retains format via query', async t => {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'en-US' })
   t.after(() => page.close())
   await page.goto(base)
-  await page.getByRole('link', { name: '进入 AstraFoundry Demo' }).click()
+  await page.getByRole('link', { name: 'Open AstraFoundry Demo' }).click()
   assert.equal(await editor(page).inputValue(), example(0, 'mdx'))
   await page.goto(base + '?astra&example=layout&mdc')
   assert.equal(await editor(page).inputValue(), example(samples.findIndex(([, , id]) => id === 'layout'), 'mdc'))

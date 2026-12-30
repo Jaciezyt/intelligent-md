@@ -1,4 +1,5 @@
 import type { OpenOptions } from '@intelligent-md/runtime'
+import { readQueryLocale, type Locale } from './i18n.ts'
 import type { LibraryId } from './prompt.ts'
 
 export { libraryFor, type LibraryId } from './prompt.ts'
@@ -23,8 +24,16 @@ export function demoHref(id: LibraryId, options?: { example?: string; chat?: boo
   return '?' + parts.join('&')
 }
 
-export function docsHref(slug?: string, hash?: string) {
-  const base = slug ? '?docs=' + encodeURIComponent(slug) : '?docs'
+export function homeHref(lang?: Locale) {
+  const explicit = lang ?? readQueryLocale()
+  return explicit ? `?lang=${explicit}` : './'
+}
+
+export function docsHref(slug?: string, hash?: string, lang?: Locale) {
+  const parts = [slug ? 'docs=' + encodeURIComponent(slug) : 'docs']
+  const explicit = lang ?? readQueryLocale()
+  if (explicit) parts.push('lang=' + explicit)
+  const base = '?' + parts.join('&')
   const cleanHash = hash?.replace(/^#/, '')
   return cleanHash ? base + '#' + cleanHash : base
 }

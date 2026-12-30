@@ -1,5 +1,6 @@
 import { StrictMode, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
+import { readQueryLocale, saveLocale, syncLocaleFromLocation, type Locale } from './i18n.ts'
 import './astra-theme.css'
 
 export type SpaRoute = 'site' | 'docs' | 'astra'
@@ -8,6 +9,7 @@ type PageModule = {
   Component: ComponentType
   bodyClass: string
   title?: string
+  getTitle?: (locale: Locale) => string
 }
 
 export function resolveRoute(search: string): Route {
@@ -36,7 +38,7 @@ function loadSpaModule(route: SpaRoute): Promise<PageModule> {
   return pending
 }
 
-function resolveAnchor(target: EventTarget | null): { url: URL; route: Route } | null {
+function resolveAnchor(target: EventTarget | null): { anchor: HTMLAnchorElement; url: URL; route: Route } | null {
   const anchor = target instanceof Element ? target.closest('a[href]') as HTMLAnchorElement | null : null
   if (!anchor || anchor.target || anchor.hasAttribute('download')) return null
   let url: URL
@@ -46,7 +48,7 @@ function resolveAnchor(target: EventTarget | null): { url: URL; route: Route } |
     return null
   }
   if (url.origin !== location.origin || url.pathname !== location.pathname) return null
-  return { url, route: resolveRoute(url.search) }
+  return { anchor, url, route: resolveRoute(url.search) }
 }
 
 let activeDispose: (() => void) | null = null
@@ -63,11 +65,13 @@ export function startSpa(initialRoute: SpaRoute) {
 
   async function render(route: SpaRoute) {
     const token = ++serial
+    const locale = syncLocaleFromLocation()
     const mod = await loadSpaModule(route)
     if (token !== serial || signal.aborted) return
     activeRoute = route
     document.body.className = mod.bodyClass
-    if (mod.title) document.title = mod.title
+    const nextTitle = mod.getTitle ? mod.getTitle(locale) : mod.title
+    if (nextTitle) document.title = nextTitle
     const Page = mod.Component
     root.render(<StrictMode><Page key={++mountSeq} /></StrictMode>)
     if (!location.hash) window.scrollTo({ top: 0, behavior: 'instant' })
@@ -86,9 +90,16 @@ export function startSpa(initialRoute: SpaRoute) {
     }
     const info = resolveAnchor(event.target)
     if (!info || !isSpaRoute(info.route)) return
-    if (info.route === activeRoute && info.url.search === location.search) return
+    const nextLang = readQueryLocale(info.url.search)
+    const isLocaleLink = info.anchor.hasAttribute('hreflang')
+    if (info.route === activeRoute && info.url.search === location.search && info.url.hash === location.hash) {
+      if (isLocaleLink) event.preventDefault()
+      return
+    }
     event.preventDefault()
+    if (isLocaleLink && nextLang) saveLocale(nextLang)
     history.pushState(null, '', info.url.pathname + info.url.search + info.url.hash)
+    syncLocaleFromLocation(isLocaleLink)
     void render(info.route)
   }, { signal })
 
@@ -101,6 +112,7 @@ export function startSpa(initialRoute: SpaRoute) {
       location.reload()
       return
     }
+    syncLocaleFromLocation()
     if (nextRoute === activeRoute && activeRoute === 'docs') return
     if (nextRoute !== activeRoute || activeRoute === 'astra') void render(nextRoute)
   }, { signal })

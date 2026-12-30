@@ -8,6 +8,7 @@ import {
   DrawerTitle,
   IconButton,
   Kbd,
+  LocaleSwitch,
   Sidebar,
   SidebarItem,
   SidebarSection
@@ -20,16 +21,18 @@ import { Moon } from '@astrafoundry/icons/moon'
 import { Search } from '@astrafoundry/icons/search'
 import { Sun } from '@astrafoundry/icons/sun'
 import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
+import { buildLocaleLinks, type Locale } from '../shared/i18n.ts'
 import { BrandLogo, GitHubLink } from '../shared/logo.tsx'
-import { demoHref, docsHref, libraries } from '../shared/playground.ts'
+import { demoHref, docsHref, homeHref, libraries } from '../shared/playground.ts'
 import type { Theme } from '../shared/theme.ts'
 import {
-  docGroups,
-  docPages,
+  getDocGroups,
+  getDocPages,
   type DocHeading,
   type DocPage,
   type RelatedDemo
 } from './catalog.ts'
+import { getDocsCopy } from './i18n.ts'
 import { CopyButton } from './renderer.tsx'
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -37,21 +40,24 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function DocsHeader({
+  locale,
   theme,
   onToggleTheme,
   onOpenSearch,
   onOpenMenu
 }: {
+  locale: Locale
   theme: Theme
   onToggleTheme: () => void
   onOpenSearch: () => void
   onOpenMenu: () => void
 }) {
+  const copy = getDocsCopy(locale)
   return <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-    <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+    <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-4">
         <IconButton
-          label="打开文档目录"
+          label={copy.openMenu}
           variant="ghost"
           size="sm"
           className="lg:hidden"
@@ -60,18 +66,18 @@ export function DocsHeader({
           <Menu size={18} />
         </IconButton>
 
-        <a href="./" className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+        <a href={homeHref()} className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground">
           <BrandLogo size={22} />
           <span>intelligent-md</span>
         </a>
 
-        <nav aria-label="站点切换" className="hidden items-center gap-1 rounded-full bg-secondary p-1 md:flex">
+        <nav aria-label={copy.siteSwitchAria} className="hidden items-center gap-1 rounded-full bg-secondary p-1 md:flex">
           <a
             href={docsHref()}
             aria-current="page"
             className="rounded-full bg-card px-3 py-1 text-xs font-medium text-foreground shadow-1"
           >
-            文档
+            {copy.docsNavLabel}
           </a>
           {libraries.map(lib => (
             <a
@@ -85,22 +91,29 @@ export function DocsHeader({
         </nav>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
         <Button
           variant="secondary"
           size="sm"
+          aria-label={copy.searchButton}
           onClick={onOpenSearch}
           className="gap-2 text-muted-foreground"
         >
           <Search size={14} />
-          <span className="hidden sm:inline">搜索文档</span>
+          <span className="hidden sm:inline">{copy.searchButton}</span>
           <Kbd className="hidden md:inline-flex">⌘K</Kbd>
         </Button>
+
+        <LocaleSwitch
+          label={copy.localeLabel}
+          links={buildLocaleLinks(locale)}
+          className="size-8"
+        />
 
         <GitHubLink />
 
         <IconButton
-          label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
+          label={theme === 'dark' ? copy.toLight : copy.toDark}
           variant="ghost"
           size="sm"
           onClick={onToggleTheme}
@@ -113,15 +126,20 @@ export function DocsHeader({
 }
 
 export function DocsSidebarNav({
+  locale,
   currentId,
   onSelect
 }: {
+  locale: Locale
   currentId: string
   onSelect: (docId: string) => void
 }) {
-  return <Sidebar aria-label="文档目录" className="w-full bg-transparent p-0">
-    {docGroups.map(group => {
-      const items = docPages.filter(page => page.group === group.id)
+  const copy = getDocsCopy(locale)
+  const groups = getDocGroups(locale)
+  const pages = getDocPages(locale)
+  return <Sidebar aria-label={copy.sidebarAria} className="w-full bg-transparent p-0">
+    {groups.map(group => {
+      const items = pages.filter(page => page.group === group.id)
       return <SidebarSection key={group.id} title={group.label} className="mb-4">
         {items.map(page => (
           <SidebarItem
@@ -140,7 +158,7 @@ export function DocsSidebarNav({
       </SidebarSection>
     })}
 
-    <SidebarSection title="在线 Playground" className="mt-2 border-t border-border pt-4">
+    <SidebarSection title={copy.playgroundsTitle} className="mt-2 border-t border-border pt-4">
       {libraries.map(lib => (
         <SidebarItem key={lib.id} href={demoHref(lib.id)}>
           {lib.label}
@@ -151,21 +169,24 @@ export function DocsSidebarNav({
 }
 
 export function DocsToc({
+  locale,
   headings,
   activeId,
   related,
   onJump
 }: {
+  locale: Locale
   headings: readonly DocHeading[]
   activeId: string
   related?: readonly RelatedDemo[]
   onJump: (id: string) => void
 }) {
+  const copy = getDocsCopy(locale)
   const tocItems = headings.filter(item => item.depth >= 2 && item.depth <= 3)
-  return <aside aria-label="本页目录" className="hidden xl:block">
+  return <aside aria-label={copy.tocAria} className="hidden xl:block">
     <div className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-5 overflow-y-auto pr-1">
       {tocItems.length > 0 && <div>
-        <p className="mb-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">本页目录</p>
+        <p className="mb-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{copy.tocHeading}</p>
         <nav className="flex flex-col border-l border-border">
           {tocItems.map(item => {
             const active = item.id === activeId
@@ -194,19 +215,20 @@ export function DocsToc({
       {related && related.length > 0 && <Card emphasis="quiet" className="flex flex-col gap-2.5 p-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <BookOpen size={14} />
-          <span>关联 Playground</span>
+          <span>{copy.relatedTitle}</span>
         </div>
         <div className="flex flex-col gap-1.5">
-          {related.map(demo => (
-            <a
-              key={demo.href + demo.label}
-              href={demo.href}
+          {related.map(demo => {
+            const href = demo.href.startsWith('./#') ? homeHref() + demo.href.slice(2) : demo.href
+            return <a
+              key={href + demo.label}
+              href={href}
               className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
               <span>{demo.label}</span>
               <ArrowRight size={12} className="shrink-0" />
             </a>
-          ))}
+          })}
         </div>
       </Card>}
     </div>
@@ -214,15 +236,18 @@ export function DocsToc({
 }
 
 export function DocsPager({
+  locale,
   prev,
   next,
   onSelect
 }: {
+  locale: Locale
   prev?: DocPage
   next?: DocPage
   onSelect: (docId: string) => void
 }) {
-  return <nav aria-label="上下篇文档" className="mt-12 grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2">
+  const copy = getDocsCopy(locale)
+  return <nav aria-label={copy.pagerAria} className="mt-12 grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2">
     {prev ? (
       <a
         href={docsHref(prev.id)}
@@ -234,7 +259,7 @@ export function DocsPager({
         className="group flex flex-col gap-1 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-foreground/30"
       >
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          <ArrowLeft size={13} />上一篇
+          <ArrowLeft size={13} />{copy.prevDoc}
         </span>
         <span className="text-sm font-semibold text-foreground">{prev.title}</span>
       </a>
@@ -251,7 +276,7 @@ export function DocsPager({
         className="group flex flex-col items-end gap-1 rounded-2xl border border-border bg-card p-4 text-right transition-colors hover:border-foreground/30"
       >
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          下一篇<ArrowRight size={13} />
+          {copy.nextDoc}<ArrowRight size={13} />
         </span>
         <span className="text-sm font-semibold text-foreground">{next.title}</span>
       </a>
@@ -260,16 +285,19 @@ export function DocsPager({
 }
 
 export function SourcePreviewDrawer({
+  locale,
   item,
   onClose
 }: {
+  locale: Locale
   item: { title: string; subtitle: string; lang: string; content: string } | null
   onClose: () => void
 }) {
+  const copy = getDocsCopy(locale)
   return <Drawer side="right" open={!!item} onOpenChange={open => {
     if (!open) onClose()
   }}>
-    <DrawerPopup closeLabel="关闭" className="w-[min(44rem,calc(100vw-1rem))] gap-4">
+    <DrawerPopup closeLabel={copy.drawerClose} className="w-[min(44rem,calc(100vw-1rem))] gap-4">
       <div className="flex items-center justify-between gap-3 pr-8">
         <div className="min-w-0">
           <DrawerTitle className="truncate">{item?.title}</DrawerTitle>
@@ -283,13 +311,13 @@ export function SourcePreviewDrawer({
             code={item.content}
             lang={item.lang}
             filename={item.subtitle}
-            labels={{ writing: '编写中', ready: '就绪', copy: '复制源码', copied: '已复制' }}
+            labels={{ ...copy.codeLabels, copy: copy.copySource }}
             wrap={true}
             maxHeight={620}
           />
         </div>
         <div className="flex items-center justify-between">
-          <CopyButton text={item.content} label="复制源码" />
+          <CopyButton text={item.content} label={copy.copySource} copiedLabel={copy.copied} />
         </div>
       </>}
     </DrawerPopup>

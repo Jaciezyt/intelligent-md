@@ -5,19 +5,32 @@ import { FileCode } from '@astrafoundry/icons/file-code'
 import { Pause } from '@astrafoundry/icons/pause'
 import { Play } from '@astrafoundry/icons/play'
 import { RotateCcw } from '@astrafoundry/icons/rotate-ccw'
+import type { Runtime } from '@intelligent-md/runtime'
 import { createAstraRuntime } from '../astra/catalog.tsx'
 import { DocumentView } from '../astra/document.tsx'
 import { AstraBlogExportPanel } from '../astra/export-panel.tsx'
 import type { Format, Turn } from '../astra/session.ts'
+import type { Locale } from '../shared/i18n.ts'
 import { simulateStream } from '../shared/stream.ts'
-import { heroPresets, heroSource, type HeroPresetId } from './content.ts'
+import { getSiteContent, heroSource, type HeroPresetId } from './content.ts'
 
-const runtime = createAstraRuntime()
+const runtimes: Partial<Record<Locale, Runtime>> = {}
 
-export function HeroStage() {
+function getHeroRuntime(locale: Locale): Runtime {
+  let runtime = runtimes[locale]
+  if (!runtime) {
+    runtime = createAstraRuntime(locale)
+    runtimes[locale] = runtime
+  }
+  return runtime
+}
+
+export function HeroStage({ locale }: { locale: Locale }) {
+  const content = getSiteContent(locale)
+  const copy = content.stage
   const [preset, setPreset] = useState<HeroPresetId>('plot')
   const [format, setFormat] = useState<Format>('mdx')
-  const [source, setSource] = useState(() => heroSource('plot', 'mdx'))
+  const [source, setSource] = useState(() => heroSource('plot', 'mdx', locale))
   const [streamedSource, setStreamedSource] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
@@ -25,6 +38,9 @@ export function HeroStage() {
   const serial = useRef(0)
   const active = useRef<AbortController | null>(null)
   const currentSession = useRef<Turn['session'] | null>(null)
+  const prevLocale = useRef(locale)
+  const stateRef = useRef({ preset, format })
+  stateRef.current = { preset, format }
 
   function stopStream() {
     if (active.current) {
@@ -35,11 +51,11 @@ export function HeroStage() {
     setStreaming(false)
   }
 
-  function run(nextFormat: Format, nextSource: string, stream = false) {
+  function run(nextFormat: Format, nextSource: string, targetLocale: Locale, stream = false) {
     stopStream()
     currentSession.current?.dispose()
     const id = ++serial.current
-    const session = runtime.open({ documentId: 'hero-' + id, format: nextFormat })
+    const session = getHeroRuntime(targetLocale).open({ documentId: 'hero-' + id, format: nextFormat })
     currentSession.current = session
     const nextTurn: Turn = {
       id,
@@ -79,76 +95,78 @@ export function HeroStage() {
   }
 
   useLayoutEffect(() => {
+    const localeChanged = prevLocale.current !== locale
+    prevLocale.current = locale
+    const { preset: activePreset, format: activeFormat } = stateRef.current
+    const nextSource = heroSource(activePreset, activeFormat, locale)
+    setSource(nextSource)
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-    run('mdx', heroSource('plot', 'mdx'), !reduced)
+    run(activeFormat, nextSource, locale, !localeChanged && !reduced)
     return () => {
       active.current?.abort()
       active.current = null
       currentSession.current?.dispose()
     }
-  }, [])
+  }, [locale])
 
-  useEffect(() => {
-    // Keep session lifecycle scoped to the mounted hero preview.
-    return () => {
-      active.current?.abort()
-    }
+  useEffect(() => () => {
+    active.current?.abort()
   }, [])
 
   function selectPreset(next: HeroPresetId) {
     setPreset(next)
-    const nextSource = heroSource(next, format)
+    const nextSource = heroSource(next, format, locale)
     setSource(nextSource)
-    run(format, nextSource)
+    run(format, nextSource, locale)
   }
 
   function selectFormat(next: Format) {
     if (next === format) return
     setFormat(next)
-    const nextSource = heroSource(preset, next)
+    const nextSource = heroSource(preset, next, locale)
     setSource(nextSource)
-    run(next, nextSource)
+    run(next, nextSource, locale)
   }
 
   function handleEdit(value: string) {
     setSource(value)
-    run(format, value)
+    run(format, value, locale)
   }
 
   function reset() {
-    const fresh = heroSource(preset, format)
+    const fresh = heroSource(preset, format, locale)
     setSource(fresh)
-    run(format, fresh)
+    run(format, fresh, locale)
   }
 
-  const currentMeta = heroPresets.find(item => item.id === preset)!
+  const currentMeta = content.heroPresets.find(item => item.id === preset)!
 
-  return <section id="live-demo" aria-label="交互式实时预览" className="mt-10 scroll-mt-24">
+  return <section id="live-demo" aria-label={copy.sectionAria} className="mt-10 scroll-mt-24">
     <div className="rounded-3xl border border-border bg-canvas bg-dot-grid p-3 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="max-w-full overflow-x-auto scrollbar-hide">
           <Segmented
-            label="演示场景"
+            label={copy.presetLabel}
             value={preset}
             onValueChange={v => selectPreset(v as HeroPresetId)}
-            options={heroPresets.map(item => ({ value: item.id, label: item.label }))}
+            options={content.heroPresets.map(item => ({ value: item.id, label: item.label }))}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <fieldset disabled={streaming}>
             <Segmented
-              label="文档格式"
+              label={copy.formatLabel}
               value={format}
               onValueChange={v => selectFormat(v as Format)}
               options={[{ value: 'mdx', label: 'MDX' }, { value: 'mdc', label: 'MDC' }]}
             />
           </fieldset>
           {turn && <Button variant="secondary" disabled={streaming} onClick={() => setExportOpen(true)}>
-            导出博客
+            {copy.exportButton}
           </Button>}
           {streaming
-            ? <Button variant="secondary" onClick={stopStream}><Pause size={15} />停止回放</Button>
-            : <Button onClick={() => run(format, source, true)}><Play size={15} />流式回放</Button>}
+            ? <Button variant="secondary" onClick={stopStream}><Pause size={15} />{copy.stopPlayback}</Button>
+            : <Button onClick={() => run(format, source, locale, true)}><Play size={15} />{copy.startPlayback}</Button>}
         </div>
       </div>
 
@@ -157,15 +175,15 @@ export function HeroStage() {
           <div className="flex h-12 items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <FileCode size={16} />
-              <span>{format.toUpperCase()} 源码</span>
-              <Badge variant="outline">可编辑</Badge>
+              <span>{format.toUpperCase()} {copy.sourceSuffix}</span>
+              <Badge variant="outline">{copy.editableBadge}</Badge>
             </div>
             <Button size="sm" variant="ghost" disabled={streaming} onClick={reset}>
-              <RotateCcw size={14} />重置
+              <RotateCcw size={14} />{copy.reset}
             </Button>
           </div>
           <Textarea
-            aria-label="首页演示源码"
+            aria-label={copy.editorAria}
             className="site-stage-editor min-h-[320px] flex-1 p-4"
             value={streaming ? streamedSource : source}
             readOnly={streaming}
@@ -178,9 +196,9 @@ export function HeroStage() {
           <div className="flex h-12 items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Eye size={16} />
-              <span>实时渲染</span>
+              <span>{copy.previewTitle}</span>
             </div>
-            {streaming && <Badge tone="info" variant="soft">流式输入中…</Badge>}
+            {streaming && <Badge tone="info" variant="soft">{copy.streamingBadge}</Badge>}
           </div>
           <div className="site-preview min-h-[320px] flex-1 overflow-auto p-5 sm:p-6">
             {turn && <DocumentView key={turn.id} turn={turn} />}
@@ -189,9 +207,9 @@ export function HeroStage() {
       </div>
     </div>
     <Drawer side="right" open={exportOpen && !!turn} onOpenChange={setExportOpen}>
-      <DrawerPopup closeLabel="关闭" className="w-[min(42rem,calc(100vw-1rem))] gap-4">
-        <DrawerTitle>导出博客 MDX / MDC</DrawerTitle>
-        {turn && <AstraBlogExportPanel target={{ session: turn.session, format, title: currentMeta.label }} />}
+      <DrawerPopup closeLabel={copy.drawerClose} className="w-[min(42rem,calc(100vw-1rem))] gap-4">
+        <DrawerTitle>{copy.drawerTitle}</DrawerTitle>
+        {turn && <AstraBlogExportPanel target={{ session: turn.session, format, title: currentMeta.label }} locale={locale} />}
       </DrawerPopup>
     </Drawer>
   </section>

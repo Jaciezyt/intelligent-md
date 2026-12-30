@@ -24,7 +24,22 @@ after(async () => {
   await server?.close()
 })
 
-const expectedDocs = [
+const expectedDocsEn = [
+  ['Getting Started', 'getting-started', 'Getting Started'],
+  ['Overview (README)', 'overview', 'intelligent-md'],
+  ['Playground & Chat', 'chat', 'Playground Landing Site & Multi-Turn Chat Debugging'],
+  ['Components & UI Libraries', 'components', 'Component Registration, Contracts & UI Library Integration'],
+  ['Streaming & Fault Tolerance', 'streaming', 'Streaming Rendering, Preview & Fault Tolerance'],
+  ['State, Actions & Services', 'actions-services', 'Shared State, Instance Actions, External Services & LLM Integration'],
+  ['Blog Portability', 'blog-portability', 'Seamless Blog Portability Guide (MDX / MDC)'],
+  ['Official Kits', 'kits', 'Official Kits Guide'],
+  ['UI Presets', 'presets', 'UI Presets Guide (Presets)'],
+  ['API Reference', 'api', 'API Reference'],
+  ['Compatibility Matrix', 'compatibility', 'Web v1 Compatibility Matrix'],
+  ['Samples & Fixtures', 'examples', 'Sample Inputs, Expected Trees, and Recovery Cases']
+] as const
+
+const expectedDocsZh = [
   ['快速上手', 'getting-started', '快速上手'],
   ['项目总览 (README)', 'overview', 'intelligent-md'],
   ['Playground 与对话', 'chat', 'Playground 官网与多轮对话联调'],
@@ -39,7 +54,7 @@ const expectedDocs = [
   ['样例与容错夹具', 'examples', '输入、期望树和容错样例']
 ] as const
 
-async function verifySyntaxHighlighting(page: Page) {
+async function verifySyntaxHighlighting(page: Page, darkLabel: string, lightLabel: string) {
   const wrapper = page.locator('article .imd-astra-code-block').first()
   const block = wrapper.locator('pre')
   const tokens = block.locator('span[style*="--agent-code-light"]')
@@ -50,14 +65,14 @@ async function verifySyntaxHighlighting(page: Page) {
   ))
   assert.ok(colors >= 3, `expected >= 3 distinct token colors, got ${colors}`)
   const light = await tokens.first().evaluate(el => getComputedStyle(el).color)
-  await page.getByRole('button', { name: '切换到深色主题' }).click()
+  await page.getByRole('button', { name: darkLabel }).click()
   const dark = await tokens.first().evaluate(el => getComputedStyle(el).color)
   assert.notEqual(light, dark)
-  await page.getByRole('button', { name: '切换到浅色主题' }).click()
+  await page.getByRole('button', { name: lightLabel }).click()
 }
 
-test('docs viewer renders all repository docs with SPA links, anchors, search, drawers, theme and zero Vue overhead', async t => {
-  const page = await browser.newPage({ viewport: { width: 1360, height: 860 } })
+test('docs viewer renders all 12 English docs by default on en-US browsers with links, anchors, search and zero Vue overhead', async t => {
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1360, height: 860 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
 
@@ -71,41 +86,41 @@ test('docs viewer renders all repository docs with SPA links, anchors, search, d
 
   // Navigate from official landing site to docs
   await page.goto(base)
-  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: 'Docs' }).click()
-  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Docs' }).click()
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
   assert.match(page.url(), /\?docs/)
   assert.equal(await page.locator('header').getByRole('link', { name: 'GitHub' }).getAttribute('href'), 'https://github.com/Jaciezyt/intelligent-md')
 
   // Verify on-page TOC and Shiki syntax highlighting
-  const toc = page.getByLabel('本页目录')
-  await toc.getByRole('link', { name: '1. 包架构与选择' }).waitFor()
-  await verifySyntaxHighlighting(page)
+  const toc = page.getByLabel('On this page')
+  await toc.getByRole('link', { name: '1. Package Architecture & Selection' }).waitFor()
+  await verifySyntaxHighlighting(page, 'Switch to dark theme', 'Switch to light theme')
 
-  // Follow cross-doc link + anchor (getting-started -> COMPATIBILITY -> streaming#4-展示属性容错recoverdisplayprops)
+  // Follow cross-doc link + anchor (getting-started -> COMPATIBILITY -> streaming#4-display-prop-recovery-recoverdisplayprops)
   await page.locator('article').getByRole('link', { name: 'COMPATIBILITY.md', exact: true }).click()
-  await page.getByRole('heading', { level: 1, name: 'Web 首版兼容表' }).waitFor()
-  await page.locator('article').getByRole('link', { name: '展示属性容错', exact: true }).click()
-  await page.getByRole('heading', { level: 1, name: '流式渲染、预览与容错' }).waitFor()
-  assert.match(decodeURIComponent(page.url()), /\?docs=streaming#4-展示属性容错recoverdisplayprops/)
-  const targetTop = await page.locator('[id="4-展示属性容错recoverdisplayprops"]').evaluate(el => el.getBoundingClientRect().top)
+  await page.getByRole('heading', { level: 1, name: 'Web v1 Compatibility Matrix' }).waitFor()
+  await page.locator('article').getByRole('link', { name: 'display prop recovery', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: 'Streaming Rendering, Preview & Fault Tolerance' }).waitFor()
+  assert.match(decodeURIComponent(page.url()), /\?docs=streaming#4-display-prop-recovery-recoverdisplayprops/)
+  const targetTop = await page.locator('[id="4-display-prop-recovery-recoverdisplayprops"]').evaluate(el => el.getBoundingClientRect().top)
   assert.ok(targetTop >= 0 && targetTop < 220, `expected target heading near viewport top, got ${targetTop}`)
 
   // Browser back returns to COMPATIBILITY.md, then back to getting-started
   await page.goBack()
-  await page.getByRole('heading', { level: 1, name: 'Web 首版兼容表' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Web v1 Compatibility Matrix' }).waitFor()
   await page.goBack()
-  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
 
-  // Walk through every doc via sidebar and verify rendering & layout
-  const sidebar = page.getByRole('navigation', { name: '文档目录' })
-  for (const [label, slug, h1] of expectedDocs) {
+  // Walk through every English doc via sidebar and verify rendering & layout
+  const sidebar = page.getByRole('navigation', { name: 'Documentation navigation' })
+  for (const [label, slug, h1] of expectedDocsEn) {
     await sidebar.getByRole('link', { name: label, exact: true }).click()
     await page.getByRole('heading', { level: 1, name: h1 }).waitFor()
     assert.match(page.url(), new RegExp(`\\?docs=${slug}`))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), slug)
   }
 
-  // Verify docs/examples/README.md opens inline example source preview drawer
+  // Verify docs/en/examples/README.md opens inline example source preview drawer
   await page.locator('article').getByRole('link', { name: 'hangzhou.mdx', exact: true }).click()
   const exampleDrawer = page.getByRole('dialog', { name: 'hangzhou.mdx' })
   await exampleDrawer.waitFor()
@@ -113,46 +128,40 @@ test('docs viewer renders all repository docs with SPA links, anchors, search, d
   await page.keyboard.press('Escape')
   await exampleDrawer.waitFor({ state: 'hidden' })
 
-  // Verify docs/chat.md uses official AstraFoundry Table suite and renders <br> inside cells as a real line break
-  await sidebar.getByRole('link', { name: 'Playground 与对话', exact: true }).click()
-  await page.getByRole('heading', { level: 1, name: 'Playground 官网与多轮对话联调' }).waitFor()
+  // Verify docs/en/chat.md uses official AstraFoundry Table suite and renders <br> inside cells as real line breaks
+  await sidebar.getByRole('link', { name: 'Playground & Chat', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: 'Playground Landing Site & Multi-Turn Chat Debugging' }).waitFor()
   assert.ok(await page.locator('article .imd-astra-table-card table').count() >= 1)
   assert.ok(await page.locator('article tbody tr').first().evaluate(el => el.className.includes('group/row')))
   assert.doesNotMatch(await page.locator('article').innerText(), /<br\s*\/?>/i)
   assert.ok(await page.locator('article td br').count() >= 1)
 
   // Verify raw markdown preview drawer works
-  await page.getByRole('button', { name: '查看原文' }).click()
-  const rawDrawer = page.getByRole('dialog', { name: 'Playground 与对话联调' })
+  await page.getByRole('button', { name: 'View source' }).click()
+  const rawDrawer = page.getByRole('dialog', { name: 'Playground & Chat' })
   await rawDrawer.waitFor()
-  assert.match(await rawDrawer.locator('pre').textContent() ?? '', /# Playground 官网与多轮对话联调/)
+  assert.match(await rawDrawer.locator('pre').textContent() ?? '', /# Playground Landing Site & Multi-Turn Chat Debugging/)
   await page.keyboard.press('Escape')
   await rawDrawer.waitFor({ state: 'hidden' })
 
-  // Full-text search modal jumps directly to matching doc section
-  await page.getByRole('button', { name: /搜索文档/ }).click()
-  const searchInput = page.getByRole('textbox', { name: '搜索文档内容' })
+  // Full-text search modal jumps directly to matching English doc section
+  await page.getByRole('button', { name: 'Search docs' }).click()
+  const searchInput = page.getByRole('textbox', { name: 'Search documentation' })
   await searchInput.waitFor()
   await searchInput.fill('replaceComponents')
   await page.getByRole('option').first().waitFor()
   await searchInput.press('Enter')
-  await page.getByRole('heading', { level: 1, name: '组件注册、契约与 UI 库适配' }).waitFor()
+  await page.getByRole('heading', { level: 1, name: 'Component Registration, Contracts & UI Library Integration' }).waitFor()
   assert.match(page.url(), /\?docs=components/)
-
-  // Light / Dark theme toggle
-  await page.getByRole('button', { name: '切换到深色主题' }).click()
-  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('dark')))
-  await page.getByRole('button', { name: '切换到浅色主题' }).click()
-  assert.ok(await page.evaluate(() => !document.documentElement.classList.contains('dark')))
 
   // Mobile layout & drawer navigation check
   await page.setViewportSize({ width: 375, height: 812 })
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-  await page.getByRole('button', { name: '打开文档目录' }).click()
-  const mobileDrawer = page.getByRole('dialog', { name: '文档目录' })
+  await page.getByRole('button', { name: 'Open navigation menu' }).click()
+  const mobileDrawer = page.getByRole('dialog', { name: 'Documentation' })
   await mobileDrawer.waitFor()
-  await mobileDrawer.getByRole('link', { name: '语法兼容表', exact: true }).click()
-  await page.getByRole('heading', { level: 1, name: 'Web 首版兼容表' }).waitFor()
+  await mobileDrawer.getByRole('link', { name: 'Compatibility Matrix', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: 'Web v1 Compatibility Matrix' }).waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 
   // Docs viewer must stay isolated from Vue / Element Plus / Reka UI / ECharts / Leaflet
@@ -160,26 +169,59 @@ test('docs viewer renders all repository docs with SPA links, anchors, search, d
   assert.deepEqual(errors, [])
 })
 
-test('hovering or round-tripping across SPA routes keeps desktop layout intact with zero stale DOM', async t => {
-  const page = await browser.newPage({ viewport: { width: 1360, height: 860 } })
+test('docs viewer auto-detects zh-CN locale, renders all 12 Chinese docs, and switches language inline via LocaleSwitch', async t => {
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1360, height: 860 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
 
   await page.goto(base + '?docs')
   await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN')
+
+  // Cross-doc anchor jump in Chinese
+  await page.locator('article').getByRole('link', { name: 'COMPATIBILITY.md', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: 'Web 首版兼容表' }).waitFor()
+  await page.locator('article').getByRole('link', { name: '展示属性容错', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: '流式渲染、预览与容错' }).waitFor()
+  assert.match(decodeURIComponent(page.url()), /\?docs=streaming#4-展示属性容错recoverdisplayprops/)
+
+  // Walk through all 12 Chinese docs
+  const sidebar = page.getByRole('navigation', { name: '文档目录' })
+  for (const [label, slug, h1] of expectedDocsZh) {
+    await sidebar.getByRole('link', { name: label, exact: true }).click()
+    await page.getByRole('heading', { level: 1, name: h1 }).waitFor()
+    assert.match(page.url(), new RegExp(`\\?docs=${slug}`))
+  }
+
+  // Verify LocaleSwitch keeps the current doc slug when switching from Chinese to English
+  await sidebar.getByRole('link', { name: '流式渲染与容错', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: '流式渲染、预览与容错' }).waitFor()
+  await page.getByRole('button', { name: '切换语言' }).click()
+  await page.getByRole('link', { name: 'English' }).click()
+  await page.getByRole('heading', { level: 1, name: 'Streaming Rendering, Preview & Fault Tolerance' }).waitFor()
+  assert.match(page.url(), /\?docs=streaming&lang=en/)
+})
+
+test('hovering or round-tripping across SPA routes keeps desktop layout intact with zero stale DOM', async t => {
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1360, height: 860 } })
+  t.after(() => page.close())
+  page.setDefaultTimeout(8000)
+
+  await page.goto(base + '?docs')
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
 
   // Hovering brand and Astra links prefetches site/astra chunks; desktop 3-column layout must stay intact
   await page.getByRole('link', { name: 'intelligent-md' }).hover()
-  await page.getByRole('navigation', { name: '站点切换' }).getByRole('link', { name: 'AstraFoundry' }).hover()
+  await page.getByRole('navigation', { name: 'Site switcher' }).getByRole('link', { name: 'AstraFoundry' }).hover()
   await page.waitForTimeout(250)
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('aside')!).display), 'block')
 
   // Full SPA round-trip: ?docs -> / -> ?docs -> README, verifying desktop sidebar stays visible and zero stale DOM leaks
   await page.getByRole('link', { name: 'intelligent-md' }).click()
-  await page.getByRole('heading', { level: 1, name: '让流式 Markdown 长出可交互的界面' }).waitFor()
-  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: 'Docs' }).click()
-  await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
-  await page.getByRole('navigation', { name: '文档目录' }).getByRole('link', { name: '项目总览 (README)', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: 'Turn Streaming Markdown into Interactive UI' }).waitFor()
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Docs' }).click()
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
+  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'Overview (README)', exact: true }).click()
   await page.getByRole('heading', { level: 1, name: 'intelligent-md' }).waitFor()
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('aside')!).display), 'block')
   assert.equal(await page.evaluate(() => document.querySelector('main')!.children.length), 1)
@@ -187,14 +229,14 @@ test('hovering or round-tripping across SPA routes keeps desktop layout intact w
 })
 
 test('all three UI library playgrounds expose a header link to docs', async t => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1280, height: 820 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
 
   for (const query of ['?element', '?astra', '?reka'] as const) {
     await page.goto(base + query)
     await page.getByRole('navigation', { name: 'UI 库切换' }).getByRole('link', { name: '文档', exact: true }).click()
-    await page.getByRole('heading', { level: 1, name: '快速上手' }).waitFor()
+    await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
     assert.match(page.url(), /\?docs/, query)
   }
 })

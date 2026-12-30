@@ -29,13 +29,13 @@ async function choose(page: Page, label: string) {
 }
 
 test('official site and cross-library header links navigate cleanly to Element Plus', async t => {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'en-US' })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   const base = server.resolvedUrls!.local[0]
   const source = page.getByRole('textbox', { name: '文档源码' })
   await page.goto(base)
-  await page.getByRole('link', { name: '进入 Element Plus Demo' }).click()
+  await page.getByRole('link', { name: 'Open Element Plus Demo' }).click()
   assert.equal(await source.inputValue(), example(0, 'mdx'))
   await page.goto(base + '?element&example=bars&mdc')
   assert.equal(await source.inputValue(), example(samples.findIndex(([, , id]) => id === 'bars'), 'mdc'))

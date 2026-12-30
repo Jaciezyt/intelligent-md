@@ -21,6 +21,7 @@ import { AstraTableCell, AstraTableHead, createAstraMarkdownRoutes } from '@inte
 import { AstraCodeBlock } from '@intelligent-md/preset-astra/code-block'
 import { IntelligentMarkdown } from '@intelligent-md/react'
 import { createIntelligentMD, type MarkdownRoutes, type Session } from '@intelligent-md/runtime'
+import type { Locale } from '../shared/i18n.ts'
 import {
   extractHeadings,
   resolveDocLink,
@@ -28,8 +29,10 @@ import {
   type DocPage,
   type ExampleFile
 } from './catalog.ts'
+import { getDocsCopy } from './i18n.ts'
 
 type DocsNavContextValue = {
+  locale: Locale
   currentDocPath: string
   onNavigateDoc: (docId: string, hash?: string) => void
   onJumpHash: (hash: string) => void
@@ -43,7 +46,15 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
-export function CopyButton({ text, label = '复制' }: { text: string; label?: string }) {
+export function CopyButton({
+  text,
+  label = '复制',
+  copiedLabel = '已复制'
+}: {
+  text: string
+  label?: string
+  copiedLabel?: string
+}) {
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
@@ -60,22 +71,17 @@ export function CopyButton({ text, label = '复制' }: { text: string; label?: s
 
   return <Button size="sm" variant="ghost" onClick={copy}>
     {copied ? <Check size={14} /> : <Copy size={14} />}
-    {copied ? '已复制' : label}
+    {copied ? copiedLabel : label}
   </Button>
 }
 
-const zhCodeLabels = {
-  writing: '编写中',
-  ready: '就绪',
-  copy: '复制代码',
-  copied: '已复制'
-}
-
 function DocsCodeBlock({ code, lang }: { code?: unknown; lang?: unknown }) {
+  const nav = useContext(DocsNavContext)
+  const labels = getDocsCopy(nav?.locale ?? 'zh').codeLabels
   return <AstraCodeBlock
     code={code}
     lang={lang}
-    labels={zhCodeLabels}
+    labels={labels}
     maxHeight={640}
   />
 }
@@ -174,18 +180,20 @@ const docsMarkdownRoutes: MarkdownRoutes = {
 }
 
 type RenderedDoc = {
-  docId: string
+  docKey: string
   session: Session
   headings: DocHeading[]
 }
 
 export function DocsArticle({
+  locale,
   doc,
   onHeadings,
   onNavigateDoc,
   onJumpHash,
   onOpenExample
 }: {
+  locale: Locale
   doc: DocPage
   onHeadings: (headings: DocHeading[]) => void
   onNavigateDoc: (docId: string, hash?: string) => void
@@ -194,30 +202,32 @@ export function DocsArticle({
 }) {
   const [rendered, setRendered] = useState<RenderedDoc | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const docKey = `${locale}:${doc.id}`
 
   useLayoutEffect(() => {
-    const session = docsRuntime.open({ documentId: 'doc-' + doc.id, format: 'mdx' })
+    const session = docsRuntime.open({ documentId: 'doc-' + docKey, format: 'mdx' })
     session.append(doc.source)
     session.finish()
     const headings = extractHeadings(session.getSnapshot().tree.children)
-    setRendered({ docId: doc.id, session, headings })
+    setRendered({ docKey, session, headings })
     onHeadings(headings)
     return () => {
       session.dispose()
     }
-  }, [doc, onHeadings])
+  }, [doc, docKey, onHeadings])
 
   useLayoutEffect(() => {
     const root = containerRef.current
-    if (!root || !rendered || rendered.docId !== doc.id) return
+    if (!root || !rendered || rendered.docKey !== docKey) return
     const nodes = root.querySelectorAll('h1, h2, h3, h4, h5, h6')
     rendered.headings.forEach((heading, index) => {
       const element = nodes[index]
       if (element) element.id = heading.id
     })
-  }, [rendered, doc.id])
+  }, [rendered, docKey])
 
   const navValue: DocsNavContextValue = {
+    locale,
     currentDocPath: doc.path,
     onNavigateDoc,
     onJumpHash,
@@ -226,8 +236,8 @@ export function DocsArticle({
 
   return <DocsNavContext.Provider value={navValue}>
     <div ref={containerRef} className="docs-prose">
-      {rendered && rendered.docId === doc.id && (
-        <IntelligentMarkdown key={doc.id} session={rendered.session} markdown={docsMarkdownRoutes} />
+      {rendered && rendered.docKey === docKey && (
+        <IntelligentMarkdown key={docKey} session={rendered.session} markdown={docsMarkdownRoutes} />
       )}
     </div>
   </DocsNavContext.Provider>

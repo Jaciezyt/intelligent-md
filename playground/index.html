@@ -1,17 +1,21 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-    <title>intelligent-md · 流式 Markdown 交互式组件引擎</title>
+    <title>intelligent-md</title>
     <style>html.dark{background:#141413;color:#f5f4ef;color-scheme:dark}</style>
     <script>
       (function () {
         var q = new URLSearchParams(location.search);
-        if (!q.has('element') && !q.has('reka') && localStorage.getItem('imd-theme') === 'dark') {
+        var isPlayground = q.has('element') || q.has('reka');
+        if (!isPlayground && localStorage.getItem('imd-theme') === 'dark') {
           document.documentElement.classList.add('dark');
         }
+        var raw = q.get('lang') || localStorage.getItem('imd-locale') || navigator.language || 'en';
+        var lower = String(raw).toLowerCase();
+        document.documentElement.lang = (lower === 'zh' || lower.indexOf('zh-') === 0 || lower.indexOf('zh_') === 0) ? 'zh-CN' : 'en';
       })();
     </script>
   </head>
