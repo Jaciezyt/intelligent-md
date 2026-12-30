@@ -53,15 +53,16 @@ test('shared prompt builder identifies each UI library catalog and attaches expr
 
   const elementContract = JSON.stringify({
     format: 'mdx',
-    components: { Timeline: { content: 'blocks', props: {} }, VChartMeanValue: { content: 'none', props: {} } }
+    components: { Timeline: { content: 'blocks', props: {} }, FunctionPlot: { content: 'none', props: {} } }
   })
-  const [withoutTheorem] = buildPromptMessages(elementContract, [{ role: 'user', content: '画柱状图' }])
-  assert.equal(JSON.parse(withoutTheorem.content.split('\n').at(-1)!).components.VChartMeanValue, undefined)
-  const [withTheorem] = buildPromptMessages(elementContract, [{ role: 'user', content: '解释拉格朗日中值定理' }])
-  assert.ok(JSON.parse(withTheorem.content.split('\n').at(-1)!).components.VChartMeanValue)
+  const [elementSystem] = buildPromptMessages(elementContract, [{ role: 'user', content: '画二次函数' }])
+  assert.match(elementSystem.content, /Element Plus preset components directly/)
+  assert.ok(JSON.parse(elementSystem.content.split('\n').at(-1)!).components.FunctionPlot.expressionSyntax.unary.includes('sin'))
 
   assert.equal(libraryFor({ NumberField: {}, Timeline: {} }), 'element')
   assert.equal(libraryFor({ 'number-field': {}, 'function-plot': {} }), 'astra')
+  assert.equal(libraryFor({ CodeBlock: {}, Image: {} }), 'astra')
+  assert.equal(libraryFor({ Image: {} }), 'element')
 })
 
 const metricsContract = {

@@ -33,16 +33,16 @@ test('official site and cross-library header links navigate cleanly to Element P
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   const base = server.resolvedUrls!.local[0]
-  const source = page.getByRole('textbox', { name: '文档源码' })
+  const source = page.getByRole('textbox', { name: 'Document source' })
   await page.goto(base)
   await page.getByRole('link', { name: 'Open Element Plus Demo' }).click()
   assert.equal(await source.inputValue(), example(0, 'mdx'))
-  await page.goto(base + '?element&example=bars&mdc')
-  assert.equal(await source.inputValue(), example(samples.findIndex(([, , id]) => id === 'bars'), 'mdc'))
+  await page.goto(base + '?element&example=metrics&mdc')
+  assert.equal(await source.inputValue(), example(samples.findIndex(([, , id]) => id === 'metrics'), 'mdc'))
 })
 
-test('Element Plus editor renders direct library controls, retains edits and replays the edited document', async t => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
+test('Element Plus editor renders pure preset controls, retains edits and replays the edited document', async t => {
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 820 } })
   t.after(() => page.close())
   const errors: string[] = []
   const requests: string[] = []
@@ -63,10 +63,9 @@ test('Element Plus editor renders direct library controls, retains edits and rep
     await page.getByText(format, { exact: true }).click()
     const selectors = [
       '.el-slider', '.el-statistic', '.el-timeline-item', '.el-rate',
-      '[data-imd-component=VChartMeanValue] svg', '[data-imd-component=VChartBar] svg', '.el-statistic',
-      'img[alt="747-400 翼梢小翼"]', 'img[alt="T3 分区图"]', 'img[alt="黎曼猜想主题插画"]',
-      '[data-imd-component=VChartMap] svg', '[data-imd-component=VChartQuadratic] svg', '[data-imd-component=VChartTrig] svg',
-      '.el-button', '.el-button', '.el-divider', '.el-slider', '.el-table'
+      '.el-statistic', 'img[alt="747-400 翼梢小翼"]', 'img[alt="T3 分区图"]', 'img[alt="黎曼猜想主题插画"]',
+      'svg[role=slider] path', 'svg[role=slider] path',
+      '.el-timeline-item', '.el-divider', '.el-slider', '.el-table'
     ]
     for (const [i, [label, , slug]] of samples.entries()) {
       if (i === 0) await choose(page, label)
@@ -109,12 +108,12 @@ test('Element Plus editor renders direct library controls, retains edits and rep
   await page.locator('.preview > .el-alert').first().waitFor()
   await button(page, '重置').click()
   assert.equal(await editor.inputValue(), example(0, 'mdx'))
-  assert.ok(requests.every(url => !/examples\/ui|packages\/react|astrafoundry|leaflet|\/api\/chat$/.test(url)))
+  assert.ok(requests.every(url => !/examples\/ui|packages\/react|astrafoundry|echarts|leaflet|\/api\/chat$/.test(url)))
   assert.deepEqual(errors, [])
 })
 
-test('Element Plus chat exposes the per-turn prompt with actual history and a library-only schema', async t => {
-  const page = await browser.newPage({ viewport: { width: 375, height: 800 } })
+test('Element Plus chat exposes the per-turn prompt with actual history and a preset-only schema', async t => {
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 375, height: 800 } })
   t.after(() => page.close())
   page.setDefaultTimeout(10000)
   await page.goto(server.resolvedUrls!.local[0] + '?element&chat')
@@ -135,11 +134,13 @@ test('Element Plus chat exposes the per-turn prompt with actual history and a li
   assert.deepEqual(history, [topics[0][1], '本地模拟 · 第 1 轮\n\n' + example(0, 'mdx'), '项目周报'])
   const schema = JSON.parse(system.split('\n').at(-1)!)
   assert.equal(schema.format, 'mdc')
-  assert.ok(schema.components.slider && schema.components.image && schema.components['v-chart-bar'] && schema.components['progress-bar'])
+  assert.ok(schema.components.slider && schema.components.image && schema.components.timeline && schema.components['progress-bar'])
+  assert.equal(schema.components['v-chart-bar'], undefined)
   assert.equal(schema.components['v-chart-mean-value'], undefined)
+  assert.equal(schema.components['el-map-slider'], undefined)
   assert.ok(schema.components['function-plot'].expressionSyntax.unary.includes('sin'))
   assert.equal(schema.components['code-block'], undefined)
-  assert.doesNotMatch(system, /offline diagram|MeanValuePlot|media.resolve|\.jpg/)
+  assert.doesNotMatch(system, /offline diagram|MeanValuePlot|media.resolve|\.jpg|VChart/)
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth))
   await page.keyboard.press('Escape')
   await button(page, '停止生成').click()
@@ -154,29 +155,14 @@ test('Element Plus chat exposes the per-turn prompt with actual history and a li
   assert.equal(await button(page, '实际 Prompt').count(), 0)
 })
 
-test('original topics use interactive library charts, local galleries and independent map state', async t => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
+test('Element Plus rich topics use lightbox galleries and interactive FunctionPlot curves', async t => {
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 820 } })
   t.after(() => page.close())
   page.setDefaultTimeout(6000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto(server.resolvedUrls!.local[0] + '?element&example=mean-value')
+  await page.goto(server.resolvedUrls!.local[0] + '?element&example=terminal')
   const article = page.locator('article')
-  const chart = article.locator('x-vue-echarts svg')
-  await article.getByRole('slider', { name: 'a' }).press('ArrowRight')
-  await chart.getByText(/c = 5\.05/).waitFor()
-  await article.getByRole('slider', { name: 'b' }).press('ArrowRight')
-  await chart.getByText(/c = 5\.1/).waitFor()
-  await button(page, '下一个示例').click()
-  // The legend highlights its series on hover, changing the bars' fill color.
-  const bars = chart.locator('path[fill]:not([fill="none"]):not([transform])')
-  await bars.nth(7).waitFor()
-  await chart.getByText('普通 Python').click()
-  await bars.nth(4).waitFor({ state: 'detached' })
-  assert.equal(await bars.count(), 4)
-  await chart.getByText('普通 Python').click()
-  await bars.nth(7).waitFor()
-  await choose(page, '航站楼')
   await article.getByAltText('T3 分区图').click()
   const photo = page.locator('.el-image-viewer__wrapper img:visible')
   await photo.waitFor()
@@ -184,37 +170,24 @@ test('original topics use interactive library charts, local galleries and indepe
   await page.keyboard.press('ArrowRight')
   await page.locator('.el-image-viewer__wrapper img[src$="aerial.jpg"]:visible').waitFor()
   await page.keyboard.press('Escape')
-  await choose(page, '地图')
-  const slider = article.getByRole('slider')
-  await slider.press('ArrowRight')
-  assert.equal(await slider.getAttribute('aria-valuenow'), '13')
-  const lake = chart.getByText('西湖')
-  await lake.waitFor()
-  for (let i = 0; i < 2; i++) {
-    const label = (await lake.boundingBox())!
-    await page.mouse.move(label.x, label.y - 18)
-    await page.mouse.down()
-    await page.mouse.move(label.x + 60, label.y, { steps: 6 })
-    await page.mouse.up()
-    assert.ok((await lake.boundingBox())!.x > label.x + 40)
-    await button(page, '定位西湖').click()
-    assert.equal(await slider.getAttribute('aria-valuenow'), '14')
-    const box = (await chart.boundingBox())!
-    const center = (await lake.boundingBox())!
-    assert.ok(Math.abs(center.x + center.width / 2 - box.x - box.width / 2) < 2)
-  }
+
   await choose(page, '二次函数')
-  await slider.press('ArrowRight')
-  await chart.getByText(/y = 1\.1/).waitFor()
+  const values = article.locator('.if-values output')
+  assert.equal(await values.textContent(), '4')
+  await article.getByRole('slider', { name: '系数 a' }).press('ArrowRight')
+  await values.filter({ hasText: /^5$/ }).waitFor()
+  await button(page, '复位').click()
+  await values.filter({ hasText: /^4$/ }).waitFor()
+
   await choose(page, '函数对比')
-  await chart.hover()
-  await chart.getByText('sin(x)', { exact: true }).nth(1).waitFor()
-  await chart.getByText('cos(x)', { exact: true }).nth(1).waitFor()
+  assert.equal(await article.locator('svg[role=slider] path').count(), 2)
+  assert.deepEqual(await article.locator('.if-values output').allTextContents(), ['0', '1'])
+  await article.locator('.if-values .katex').nth(1).waitFor()
   assert.deepEqual(errors, [])
 })
 
-test('MDC chat sends the original topic and receives the matching library example', async t => {
-  const page = await browser.newPage()
+test('MDC chat sends each preset topic and receives the matching Element Plus example', async t => {
+  const page = await browser.newPage({ locale: 'zh-CN' })
   t.after(() => page.close())
   page.setDefaultTimeout(12000)
   await page.goto(server.resolvedUrls!.local[0] + '?element&chat&mdc')
@@ -224,7 +197,7 @@ test('MDC chat sends the original topic and receives the matching library exampl
     assert.equal(await message.inputValue(), prompt)
   }
   await button(page, '发送').click()
-  await page.locator('article x-vue-echarts svg').getByText('cos(x)').waitFor()
+  await page.locator('article .imd-function svg[role=slider] path').nth(1).waitFor()
   await button(page, 'MDC 原文').click()
   const source = await page.getByRole('dialog').locator('pre').textContent()
   assert.equal(source, '本地模拟 · 第 1 轮\n\n' + example(topics.length - 1, 'mdc'))
@@ -245,8 +218,8 @@ async function finishReplay(page: Page) {
   await button(page, '流式回放').waitFor()
 }
 
-test('Element Plus streaming shows exact-size skeletons for charts and controls without leaking raw tags', async t => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+test('Element Plus streaming shows exact-size skeletons for plots and controls without leaking raw tags', async t => {
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 860 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   const errors: string[] = []
@@ -256,16 +229,13 @@ test('Element Plus streaming shows exact-size skeletons for charts and controls 
   const heightOf = (selector: string) => article.locator(selector).last().evaluate(el => el.getBoundingClientRect().height)
   await page.clock.install()
 
-  // VChartBar: 290px skeleton -> live-growing ECharts bars with <= 2px jump.
-  await choose(page, '柱状图')
+  // FunctionPlot streaming skeleton resolves cleanly into an interactive SVG curve.
+  await choose(page, '二次函数')
   await button(page, '流式回放').click()
-  await advanceUntil(page, 'article .imd-el-skel-chart')
-  const chartSkelH = await heightOf('.imd-el-skel-chart')
+  await advanceUntil(page, 'article .imd-skel-plot')
   assert.equal(await article.locator('.imd-fallback').count(), 0)
-  await advanceUntil(page, 'article x-vue-echarts svg')
-  const chartFinalH = await heightOf('x-vue-echarts')
-  assert.ok(Math.abs(chartFinalH - chartSkelH) <= 2, `VChartBar jump: ${chartSkelH} -> ${chartFinalH}`)
   await finishReplay(page)
+  await article.locator('svg[role=slider] path').waitFor()
 
   // Reading plan: ProgressBar (126px circle) & Slider (32px) skeletons inside open Card; Checkbox never leaks raw tags.
   await choose(page, '博客移植')
@@ -302,7 +272,7 @@ test('Element Plus streaming shows exact-size skeletons for charts and controls 
 })
 
 test('Element Plus streaming shows exact-size skeletons for forms, images and statistics without layout flashes', async t => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 860 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   const errors: string[] = []

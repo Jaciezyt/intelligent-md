@@ -31,7 +31,7 @@ const options = [
 for (const library of ['astra', 'element']) {
   for (const format of ['mdx', 'mdc'] as const) {
     test(library + ' ' + format + ' renders code fences and interactive function plots', async t => {
-      const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] })
+      const page = await browser.newPage({ locale: 'zh-CN', permissions: ['clipboard-read', 'clipboard-write'] })
       t.after(() => page.close())
       page.setDefaultTimeout(8000)
       const errors: string[] = []
@@ -44,6 +44,7 @@ for (const library of ['astra', 'element']) {
         '```ts title="app.ts" {2} wrap\n' + code + '\n```',
         ...(library === 'astra' ? [tag('CodeBlock', { code: 'plain sample', lang: 'text', meta: 'no-line-numbers' })] : []),
         library === 'astra' ? '![封面](/shared/media/aerial.jpg)' : '![封面](aerial)',
+        tag('Image', { src: 'plan', alt: '平面图', fit: 'cover' }),
         tag('FunctionPlot', {
           xMin: -4,
           xMax: 4,
@@ -57,8 +58,12 @@ for (const library of ['astra', 'element']) {
       const cover = article.getByRole('img', { name: '封面' })
       await cover.waitFor()
       assert.match(await cover.getAttribute('src') ?? '', /aerial\.jpg/)
+      const plan = article.getByRole('img', { name: '平面图' })
+      await plan.waitFor()
+      assert.match(await plan.getAttribute('src') ?? '', /plan\.jpg/)
       assert.equal(await article.locator('code em').count(), 0)
       if (library === 'astra') {
+        assert.equal(await plan.evaluate(el => getComputedStyle(el).objectFit), 'cover')
         const blocks = article.locator('.imd-astra-code-block')
         const fence = blocks.first()
         await fence.getByText('app.ts', { exact: true }).waitFor()
@@ -89,7 +94,7 @@ for (const library of ['astra', 'element']) {
     })
 
     test(library + ' ' + format + ' Select displays labels, shares string values and respects disabled states', async t => {
-      const page = await browser.newPage()
+      const page = await browser.newPage({ locale: 'zh-CN' })
       t.after(() => page.close())
       page.setDefaultTimeout(6000)
       const errors: string[] = []

@@ -51,7 +51,6 @@ test('plot sampling breaks at poles, jumps and domain gaps while retaining steep
 
 test('fixture routes rich, Element Plus and AstraFoundry topics accurately', () => {
   richTopics.forEach(([, prompt], index) => assert.equal(richTopic(prompt), index, prompt))
-  assert.equal(richTopic('请用二次函数演示拉格朗日中值定理'), 0)
   assert.equal(richTopic('指数函数'), -1)
 
   for (const [index, [name, question]] of elementTopics.entries()) {
@@ -61,8 +60,9 @@ test('fixture routes rich, Element Plus and AstraFoundry topics accurately', () 
   }
   for (const [question, name] of [
     ['展示现金流指标', '指标卡'], ['项目周报里的指标', '项目周报'],
-    ['杭州西湖地图', '地图'], ['杭州半日游时间线', '杭州行程'], ['滑块控制二次函数', '二次函数']
+    ['杭州半日游时间线', '杭州行程'], ['滑块控制二次函数', '二次函数']
   ]) assert.equal(elementTopics[elementTopic(question)][0], name)
+  assert.match(elementExample(elementTopic('讲讲二次函数'), 'mdx'), /<FunctionPlot /)
   assert.equal(elementTopic('其他'), -1)
 
   for (const [index, [name, question]] of astraTopics.entries()) {

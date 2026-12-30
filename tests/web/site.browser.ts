@@ -108,8 +108,8 @@ test('official landing site defaults to English on en-US browsers with live prev
   await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
   assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
 
-  await page.getByRole('navigation', { name: 'Site switcher' }).getByRole('link', { name: 'AstraFoundry' }).click()
-  await page.getByRole('textbox', { name: '文档源码' }).waitFor()
+  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'AstraFoundry' }).click()
+  await page.getByRole('textbox', { name: 'Document source' }).waitFor()
   assert.match(page.url(), /\?astra/)
   assert.equal(await page.evaluate(() => (window as unknown as { __spa?: boolean }).__spa), true)
 
@@ -121,12 +121,12 @@ test('official landing site defaults to English on en-US browsers with live prev
 
   // Navigate to Vue UI library demos (isolated from Tailwind CSS via full document navigation)
   await page.getByRole('link', { name: 'Open Element Plus Demo' }).click()
-  await page.getByRole('textbox', { name: '文档源码' }).waitFor()
+  await page.getByRole('textbox', { name: 'Document source' }).waitFor()
   assert.match(page.url(), /\?element/)
 
-  await page.getByRole('link', { name: 'AstraFoundry' }).click()
-  await page.getByRole('textbox', { name: '文档源码' }).waitFor()
-  assert.match(page.url(), /\?astra/)
+  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Docs', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
+  assert.match(page.url(), /\?docs/)
 })
 
 test('landing site auto-detects zh-CN locale and supports LocaleSwitch persistence and ?lang= override', async t => {

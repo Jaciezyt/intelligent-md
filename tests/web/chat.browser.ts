@@ -92,7 +92,7 @@ const send = async (page: Page, text: string) => {
 }
 
 test('local proxy streams before EOF, cancels upstream on stop, hides API key and recovers display props', async t => {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   const base = vite.resolvedUrls!.local[0]
@@ -134,7 +134,7 @@ test('local proxy streams before EOF, cancels upstream on stop, hides API key an
 })
 
 test('grapheme blur-in staggers incoming characters, respects reducedMotion and isolates broken plot curves', async t => {
-  const page = await browser.newPage({ reducedMotion: 'no-preference' })
+  const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'no-preference' })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   await page.goto(vite.resolvedUrls!.local[0] + '?astra&chat')
@@ -162,7 +162,7 @@ test('grapheme blur-in staggers incoming characters, respects reducedMotion and 
 })
 
 test('BYOK credentials allow direct OpenAI-compatible chat without a local dev proxy', async t => {
-  const page = await browser.newPage({ viewport: { width: 1024, height: 800 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1024, height: 800 } })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   await page.goto(noProxyVite.resolvedUrls!.local[0] + '?astra&chat')

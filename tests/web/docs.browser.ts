@@ -218,7 +218,7 @@ test('hovering or round-tripping across SPA routes keeps desktop layout intact w
 
   // Hovering brand and Astra links prefetches site/astra chunks; desktop 3-column layout must stay intact
   await page.getByRole('link', { name: 'intelligent-md' }).hover()
-  await page.getByRole('navigation', { name: 'Site switcher' }).getByRole('link', { name: 'AstraFoundry' }).hover()
+  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'AstraFoundry' }).hover()
   await page.waitForTimeout(250)
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('aside')!).display), 'block')
 
@@ -241,7 +241,11 @@ test('both UI library playgrounds expose a header link to docs', async t => {
 
   for (const query of ['?element', '?astra'] as const) {
     await page.goto(base + query)
-    await page.getByRole('navigation', { name: 'UI 库切换' }).getByRole('link', { name: '文档', exact: true }).click()
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' })
+    const docsLink = nav.getByRole('link', { name: 'Docs', exact: true })
+    await docsLink.waitFor()
+    assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Docs'])
+    await docsLink.click()
     await page.getByRole('heading', { level: 1, name: 'Getting Started' }).waitFor()
     assert.match(page.url(), /\?docs/, query)
   }

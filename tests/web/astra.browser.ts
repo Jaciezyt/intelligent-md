@@ -66,18 +66,19 @@ async function checkPlots(page: Page, id: string) {
 test('official site links to AstraFoundry Playground and retains format via query', async t => {
   const page = await browser.newPage({ locale: 'en-US' })
   t.after(() => page.close())
+  const enEditor = page.getByRole('textbox', { name: 'Document source' })
   await page.goto(base)
   await page.getByRole('link', { name: 'Open AstraFoundry Demo' }).click()
-  assert.equal(await editor(page).inputValue(), example(0, 'mdx'))
+  assert.equal(await enEditor.inputValue(), example(0, 'mdx'))
   await page.goto(base + '?astra&example=layout&mdc')
-  assert.equal(await editor(page).inputValue(), example(samples.findIndex(([, , id]) => id === 'layout'), 'mdc'))
-  await page.getByRole('combobox', { name: '示例话题' }).click()
-  await page.getByRole('option', { name: '阅读计划' }).click()
-  assert.equal(await editor(page).inputValue(), example(0, 'mdc'))
+  assert.equal(await enEditor.inputValue(), example(samples.findIndex(([, , id]) => id === 'layout'), 'mdc'))
+  await page.getByRole('combobox', { name: 'Example topic' }).click()
+  await page.getByRole('option', { name: 'Reading Plan' }).click()
+  assert.equal(await enEditor.inputValue(), example(0, 'mdc'))
 })
 
 test('AstraFoundry uses only its own controls and keeps separate edits across MDX, MDC and replay', async t => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 820 } })
   t.after(() => page.close())
   const errors: string[] = []
   const loaded: string[] = []
@@ -126,7 +127,11 @@ test('AstraFoundry uses only its own controls and keeps separate edits across MD
         assert.ok(await article.getByRole('switch').isChecked())
       }
       await checkPlots(page, id)
+      if (id === 'aircraft') await article.getByRole('img', { name: '747-400 翼梢小翼' }).waitFor()
+      if (id === 'terminal') await article.getByRole('img', { name: 'T3 分区图' }).waitFor()
+      if (id === 'proof') await article.getByRole('img', { name: '黎曼猜想主题插画' }).waitFor()
       if (id === 'blog') {
+        await article.getByRole('img', { name: '747-400 翼梢小翼' }).waitFor()
         const taskCheck = await article.locator('li[data-task-list-item]').first().evaluate(li => {
           const box = li.querySelector('p > [role="checkbox"].imd-astra-task-checkbox')
           const p = li.querySelector('p')
@@ -163,7 +168,7 @@ test('AstraFoundry uses only its own controls and keeps separate edits across MD
 })
 
 test('AstraFoundry plots share the card surface and keep their series colors in both themes', async t => {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   t.after(() => page.close())
   await page.goto(base + '?astra&example=functions')
   const plot = page.locator('figure.imd-function')
@@ -193,7 +198,7 @@ test('AstraFoundry plots share the card surface and keep their series colors in 
 })
 
 test('AstraFoundry replays edited expressions and preserves the interactive curve after streaming', async t => {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   t.after(() => page.close())
   page.setDefaultTimeout(6000)
   await page.clock.install()
@@ -220,7 +225,7 @@ test('AstraFoundry replays edited expressions and preserves the interactive curv
 })
 
 test('AstraFoundry draws a parameterized graph in streamed MDC chat', async t => {
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 375, height: 812 } })
   t.after(() => page.close())
   page.setDefaultTimeout(12000)
   await page.goto(base + '?astra&chat&example=quadratic&mdc')
@@ -238,7 +243,7 @@ test('AstraFoundry draws a parameterized graph in streamed MDC chat', async t =>
 })
 
 test('AstraFoundry streams the requested MDC sample and cancels replay on mode change', async t => {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ locale: 'zh-CN' })
   t.after(() => page.close())
   page.setDefaultTimeout(8000)
   await page.clock.install()
@@ -258,7 +263,7 @@ test('AstraFoundry streams the requested MDC sample and cancels replay on mode c
 })
 
 test('AstraFoundry chat preserves previous controls and only sends the library schema and completed history', async t => {
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 375, height: 812 } })
   t.after(() => page.close())
   page.setDefaultTimeout(12000)
   await page.goto(base + '?astra&chat&example=reading')
@@ -272,8 +277,9 @@ test('AstraFoundry chat preserves previous controls and only sends the library s
   const dialog = page.getByRole('dialog')
   const expected = JSON.parse(await dialog.locator('pre').innerText())
   assert.deepEqual(Object.keys(expected.components), [
-    'alert', 'badge', 'button', 'card', 'checkbox', 'code-block', 'divider', 'function-plot', 'meter',
-    'number-field', 'progress-bar', 'select', 'set-value-button', 'slider', 'switch', 'text-field', 'toggle'
+    'alert', 'badge', 'box', 'button', 'card', 'checkbox', 'code-block', 'divider', 'function-plot', 'grid',
+    'image', 'meter', 'number-field', 'progress-bar', 'row', 'select', 'set-value-button', 'slider', 'spacer',
+    'stack', 'switch', 'text-field', 'toggle'
   ])
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
