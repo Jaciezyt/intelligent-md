@@ -29,9 +29,31 @@ import {
   type ProjectedMarkdownRender,
   type ResolvedMarkdownRoute
 } from './markdown-routes.ts'
+import {
+  definePreset,
+  resolvePresets,
+  scopePreset,
+  type ExplicitRegistration,
+  type Preset,
+  type PresetFactory,
+  type PresetInput,
+  type PresetScopeOptions,
+  type PresetUI,
+  type ResolvedPresetOptions
+} from './preset.ts'
 import { register, type Binding, type ComponentRegistry } from './registration.ts'
 import { openSession, type OpenOptions, type Session } from './session.ts'
 
+export { definePreset, resolvePresets, scopePreset }
+export type {
+  ExplicitRegistration,
+  Preset,
+  PresetFactory,
+  PresetInput,
+  PresetScopeOptions,
+  PresetUI,
+  ResolvedPresetOptions
+}
 export { extractTableData, projectMarkdownProps, resolveMarkdownRoute }
 export type {
   MarkdownElement,
@@ -51,22 +73,26 @@ export type Runtime = {
   activeRequests(): number
   refreshPermissions(): void
   readonly contracts: readonly ComponentContract[]
+  readonly ui?: PresetUI
   generatePrompt(options: PromptOptions): string
   exportDocument(options: ExportDocumentOptions): ConvertResult
   open(options: OpenOptions): Session
   replaceComponents(next: ComponentRegistry): void
 }
 
-export function createIntelligentMD({ components = {}, markdown, layouts = true, images, onDiagnostic, ...policy }: Policy & {
+export function createIntelligentMD({ presets, components, markdown, ui, layouts, images, onDiagnostic, services: hostServices, ...policy }: Policy & {
+  presets?: readonly PresetInput[]
   components?: ComponentRegistry
   markdown?: MarkdownRoutes
+  ui?: PresetUI
   layouts?: boolean
   images?: ImagePolicy
   onDiagnostic?: (event: DiagnosticEvent) => void
 } = {}): Runtime {
-  const services = scheduler(policy)
-  let table = register(components, undefined, layouts)
-  validateMarkdownRoutes(markdown, table)
+  const resolved = resolvePresets(presets, { components, markdown, ui, services: hostServices, layouts })
+  const services = scheduler({ ...policy, ...(resolved.services !== undefined ? { services: resolved.services } : {}) })
+  let table = register(resolved.components, undefined, resolved.layouts)
+  validateMarkdownRoutes(resolved.markdown, table)
   const contracts = Object.freeze(Array.from(table.values(), b => b.contract))
   const sessions = new Set<(bindingsChanged?: boolean) => void>()
   function binding(name: string): Binding {
@@ -74,9 +100,10 @@ export function createIntelligentMD({ components = {}, markdown, layouts = true,
     if (!entry) throw new RangeError(`Unknown component: ${name}`)
     return entry
   }
-  const markdownRoute = (element: MarkdownElement) => resolveMarkdownRoute(element, markdown, name => table.get(name))
+  const markdownRoute = (element: MarkdownElement) => resolveMarkdownRoute(element, resolved.markdown, name => table.get(name))
   return Object.freeze({
     contracts,
+    ...(resolved.ui !== undefined ? { ui: resolved.ui } : {}),
     generatePrompt(options: PromptOptions) { return generatePrompt(table, services, options) },
     exportDocument(options: ExportDocumentOptions) {
       return exportDocumentWithContracts(contracts, options, images)
@@ -91,6 +118,7 @@ export function createIntelligentMD({ components = {}, markdown, layouts = true,
         options: options.images === undefined && images !== undefined ? { ...options, images } : options,
         services,
         contracts,
+        ui: resolved.ui,
         binding,
         markdown: markdownRoute,
         remove: () => sessions.delete(refresh),
@@ -100,7 +128,7 @@ export function createIntelligentMD({ components = {}, markdown, layouts = true,
       return session
     },
     replaceComponents(next: ComponentRegistry) {
-      const candidate = register(next, table, layouts)
+      const candidate = register(next, table, resolved.layouts)
       if (Array.from(candidate).every(([name, entry]) => entry === table.get(name))) return
       table = candidate
       // A view can use a registered control even when it has no node of its own.

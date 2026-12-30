@@ -35,7 +35,7 @@ export type BlogProviderProps = {
   documentId?: string
   children?: ReactNode
 }
-export type MDXBlogOptions = BlogStoreOptions & {
+export type MDXBlogOptions = Omit<BlogStoreOptions, 'ui'> & {
   ui?: UILibrary
 }
 export type MDXBlog = {

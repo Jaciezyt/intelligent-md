@@ -1,5 +1,5 @@
 import { defineComponent, h, type Component, type VNodeChild } from 'vue'
-import type { DocNode, ImageNode, TableNode } from '@intelligent-md/core'
+import type { DocNode, ImageNode, TableAlign, TableNode } from '@intelligent-md/core'
 import {
   extractTableData,
   projectMarkdownProps,
@@ -53,6 +53,10 @@ export function tableDataOf(node: TableNode): Record<string, unknown> {
   return extractTableData(node) as unknown as Record<string, unknown>
 }
 
+export function cellDataOf(align: TableAlign | undefined): Record<string, unknown> {
+  return align ? { align, style: { textAlign: align } } : {}
+}
+
 export function codeDataOf(node: Extract<DocNode, { type: 'code' }>): Record<string, unknown> {
   return { code: node.value, ...(node.lang ? { lang: node.lang } : {}) }
 }
@@ -61,6 +65,11 @@ const proseNames: Record<Exclude<MarkdownElement, 'code'>, [string, string]> = {
   hr: ['ProseHr', 'prose-hr'],
   img: ['ProseImg', 'prose-img'],
   table: ['ProseTable', 'prose-table'],
+  thead: ['ProseThead', 'prose-thead'],
+  tbody: ['ProseTbody', 'prose-tbody'],
+  tr: ['ProseTr', 'prose-tr'],
+  th: ['ProseTh', 'prose-th'],
+  td: ['ProseTd', 'prose-td'],
   a: ['ProseA', 'prose-a'],
   blockquote: ['ProseBlockquote', 'prose-blockquote']
 }
@@ -95,7 +104,7 @@ export function collectMDCMarkdownComponents(
   lookup: (element: MarkdownElement) => ResolvedMarkdownRoute | undefined
 ): Record<string, Component> {
   const out: Record<string, Component> = Object.create(null)
-  for (const element of ['hr', 'img', 'table', 'a', 'blockquote'] as const) {
+  for (const element of ['hr', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'blockquote'] as const) {
     const route = lookup(element)
     if (!route) continue
     const view = createMDCMarkdownWrapper(element, route)

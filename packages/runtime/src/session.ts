@@ -3,6 +3,7 @@ import { isJson, isKey, type ComponentContract, type Diagnostic, type Diagnostic
 import { parse, parseLimits, type ImagePolicy, type ParseLimits } from '@intelligent-md/parser'
 import { exportSnapshot, type SessionExportOptions } from './export.ts'
 import type { MarkdownElement, ResolvedMarkdownRoute } from './markdown-routes.ts'
+import type { PresetUI } from './preset.ts'
 import { equal, freeze, type Binding } from './registration.ts'
 import { indexControls, type NodeInfo } from './nodes.ts'
 import { createInstanceContext, type Handler, type InstanceContext, type InstanceHost } from './instance.ts'
@@ -32,6 +33,7 @@ export type Snapshot = Readonly<{
 }>
 export type Session = {
   readonly contracts: readonly ComponentContract[]
+  readonly ui?: PresetUI
   append(chunk: string): void | 'SESSION_FINISHED' | 'SESSION_DISPOSED'
   flush(): void
   finish(): void
@@ -50,6 +52,7 @@ export type SessionEnv = {
   options: OpenOptions
   services: Scheduler
   contracts: readonly ComponentContract[]
+  ui?: PresetUI
   binding: Session['binding']
   markdown: Session['markdown']
   remove: () => void
@@ -206,6 +209,7 @@ function createSessionApi(rt: SessionRuntime): Session {
   const { env, host, listeners } = rt
   return {
     contracts: env.contracts,
+    ...(env.ui !== undefined ? { ui: env.ui } : {}),
     binding: env.binding,
     markdown: env.markdown,
     connect: (key, version) => createInstanceContext(host, key, version),

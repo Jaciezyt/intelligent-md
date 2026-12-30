@@ -3,14 +3,17 @@ import { copyJson, extractBlogAttrs, type ExtractedBlogAttrs } from './blog-attr
 import type { Handler, InstanceContext } from './instance.ts'
 import { resolveMarkdownRoute, validateMarkdownRoutes, type MarkdownElement, type MarkdownRoutes, type ResolvedMarkdownRoute } from './markdown-routes.ts'
 import { acceptsModelValue } from './nodes.ts'
+import { resolvePresets, type PresetInput, type PresetUI } from './preset.ts'
 import { equal, register, type Binding, type ComponentRegistry } from './registration.ts'
 import { scheduler, type Policy, type Scheduler } from './services.ts'
 
 export { extractBlogAttrs, type ExtractedBlogAttrs }
 
 export type BlogStoreOptions = Policy & {
+  presets?: readonly PresetInput[]
   components?: ComponentRegistry
   markdown?: MarkdownRoutes
+  ui?: PresetUI
   layouts?: boolean
   initialState?: Record<string, Json>
   documentId?: string
@@ -33,6 +36,7 @@ export type BlogSnapshot = Readonly<{
 
 export type BlogStore = {
   readonly contracts: readonly ComponentContract[]
+  readonly ui?: PresetUI
   binding(name: string): Binding
   markdown(element: MarkdownElement): ResolvedMarkdownRoute | undefined
   entries(): readonly [string, Binding][]
@@ -219,10 +223,11 @@ function updateInstance(internal: StoreInternal, key: string, next: Omit<BlogIns
 }
 
 export function createBlogStore(options: BlogStoreOptions = {}): BlogStore {
-  const { components = {}, markdown, layouts = true, initialState, documentId = 'blog', ...policy } = options
-  const services = scheduler(policy)
-  const table = register(components, undefined, layouts)
-  validateMarkdownRoutes(markdown, table)
+  const { presets, components, markdown, ui, layouts, initialState, documentId = 'blog', services: hostServices, ...policy } = options
+  const resolved = resolvePresets(presets, { components, markdown, ui, services: hostServices, layouts })
+  const services = scheduler({ ...policy, ...(resolved.services !== undefined ? { services: resolved.services } : {}) })
+  const table = register(resolved.components, undefined, resolved.layouts)
+  validateMarkdownRoutes(resolved.markdown, table)
   const contracts = Object.freeze(Array.from(table.values(), b => b.contract))
   const state = initBlogState(initialState)
   const mounted = new Map<string, MountedInstance>()
@@ -268,8 +273,9 @@ export function createBlogStore(options: BlogStoreOptions = {}): BlogStore {
 
   return Object.freeze({
     contracts,
+    ...(resolved.ui !== undefined ? { ui: resolved.ui } : {}),
     binding,
-    markdown: element => resolveMarkdownRoute(element, markdown, name => table.get(name)),
+    markdown: element => resolveMarkdownRoute(element, resolved.markdown, name => table.get(name)),
     entries: () => [...table.entries()],
     mount: spec => mountInstance(internal, binding(spec.name), spec),
     update: (key, next) => updateInstance(internal, key, next),

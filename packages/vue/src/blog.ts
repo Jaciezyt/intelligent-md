@@ -29,7 +29,7 @@ import { provideInstanceContext } from './control.ts'
 import { renderLayout } from './layout.ts'
 import { collectMDCMarkdownComponents } from './markdown-elements.ts'
 
-export type MDCBlogOptions = BlogStoreOptions & {
+export type MDCBlogOptions = Omit<BlogStoreOptions, 'ui'> & {
   ui?: UILibrary
 }
 

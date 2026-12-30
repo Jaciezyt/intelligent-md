@@ -17,6 +17,7 @@ import { renderLayout } from './layout.ts'
 
 export type ComponentSourceHost = {
   readonly contracts: readonly ComponentContract[]
+  readonly ui?: Readonly<Record<string, unknown>>
   binding(name: string): Binding
 }
 
@@ -124,12 +125,18 @@ function control(name: string, read: () => Source) {
 // Private controls live on the renderer, outside the document and prompt.
 export function provideComponents(host: { session: Session; ui?: UILibrary }, frame: ShallowRef<Snapshot>) {
   const controls = computed(() => {
-    const names = new Set([...host.session.contracts.map(c => c.name), ...Object.keys(host.ui ?? {})])
+    const names = new Set([
+      ...host.session.contracts.map(c => c.name),
+      ...Object.keys(host.session.ui ?? {}),
+      ...Object.keys(host.ui ?? {})
+    ])
     const result: Record<string, Component> = Object.create(null)
     for (const name of names) {
       result[name] = control(name, () => {
         const ui = host.ui
         if (ui && Object.hasOwn(ui, name)) return ui[name]
+        const presetUI = host.session.ui
+        if (presetUI && Object.hasOwn(presetUI, name)) return presetUI[name] as UIComponent
         // Track replacements without re-rendering controls whose bindings are unchanged.
         void frame.value
         const session = host.session
@@ -142,11 +149,16 @@ export function provideComponents(host: { session: Session; ui?: UILibrary }, fr
 }
 
 export function provideStaticComponents(host: ComponentSourceHost, ui?: UILibrary) {
-  const names = new Set([...host.contracts.map(c => c.name), ...Object.keys(ui ?? {})])
+  const names = new Set([
+    ...host.contracts.map(c => c.name),
+    ...Object.keys(host.ui ?? {}),
+    ...Object.keys(ui ?? {})
+  ])
   const result: Record<string, Component> = Object.create(null)
   for (const name of names) {
     result[name] = control(name, () => {
       if (ui && Object.hasOwn(ui, name)) return ui[name]
+      if (host.ui && Object.hasOwn(host.ui, name)) return host.ui[name] as UIComponent
       return host.contracts.some(c => c.name === name) ? host.binding(name) : { component: null }
     })
   }

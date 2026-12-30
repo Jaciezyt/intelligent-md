@@ -1,5 +1,5 @@
 import { createElement as h, type ComponentType, type ElementType, type ReactNode } from 'react'
-import type { DocNode, ImageNode, TableNode } from '@intelligent-md/core'
+import type { DocNode, ImageNode, TableAlign, TableNode } from '@intelligent-md/core'
 import {
   extractTableData,
   projectMarkdownProps,
@@ -53,6 +53,10 @@ export function tableDataOf(node: TableNode): Record<string, unknown> {
   return extractTableData(node) as unknown as Record<string, unknown>
 }
 
+export function cellDataOf(align: TableAlign | undefined): Record<string, unknown> {
+  return align ? { align, style: { textAlign: align } } : {}
+}
+
 export function codeDataOf(node: Extract<DocNode, { type: 'code' }>): Record<string, unknown> {
   return { code: node.value, ...(node.lang ? { lang: node.lang } : {}) }
 }
@@ -61,6 +65,11 @@ const nativeTag: Record<MarkdownElement, string> = {
   hr: 'hr',
   img: 'img',
   table: 'table',
+  thead: 'thead',
+  tbody: 'tbody',
+  tr: 'tr',
+  th: 'th',
+  td: 'td',
   a: 'a',
   blockquote: 'blockquote',
   code: 'pre'
@@ -89,7 +98,7 @@ export function collectMDXMarkdownComponents(
   lookup: (element: MarkdownElement) => ResolvedMarkdownRoute | undefined
 ): Record<string, ComponentType<Record<string, unknown> & { children?: ReactNode }>> {
   const out: Record<string, ComponentType<Record<string, unknown> & { children?: ReactNode }>> = Object.create(null)
-  for (const element of ['hr', 'img', 'table', 'a', 'blockquote'] as const) {
+  for (const element of ['hr', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'blockquote'] as const) {
     const route = lookup(element)
     if (route) out[element] = createMDXMarkdownWrapper(element, route)
   }

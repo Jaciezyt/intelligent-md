@@ -9,7 +9,18 @@ import {
 } from '@intelligent-md/core'
 import type { Binding } from './registration.ts'
 
-export type MarkdownElement = 'hr' | 'img' | 'table' | 'a' | 'blockquote' | 'code'
+export type MarkdownElement =
+  | 'hr'
+  | 'img'
+  | 'table'
+  | 'thead'
+  | 'tbody'
+  | 'tr'
+  | 'th'
+  | 'td'
+  | 'a'
+  | 'blockquote'
+  | 'code'
 
 export type MarkdownTableData = {
   headers: readonly string[]
@@ -42,7 +53,9 @@ export type ProjectedMarkdownRender =
   | { ok: true; component: unknown; props: Record<string, unknown>; passChildren: boolean }
   | { ok: false }
 
-const MARKDOWN_ELEMENTS = new Set<string>(['hr', 'img', 'table', 'a', 'blockquote', 'code'])
+const MARKDOWN_ELEMENTS = new Set<string>([
+  'hr', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a', 'blockquote', 'code'
+])
 
 function isSpec(value: unknown): value is MarkdownElementSpec {
   return isObject(value) && Object.hasOwn(value, 'component')
@@ -206,7 +219,14 @@ function projectBindingRoute(
 }
 
 function defaultDirectProps(element: MarkdownElement, data: Record<string, unknown>): Record<string, unknown> {
-  if (element === 'hr' || element === 'blockquote' || element === 'table') return {}
+  if (
+    element === 'hr'
+    || element === 'blockquote'
+    || element === 'table'
+    || element === 'thead'
+    || element === 'tbody'
+    || element === 'tr'
+  ) return {}
   return data
 }
 

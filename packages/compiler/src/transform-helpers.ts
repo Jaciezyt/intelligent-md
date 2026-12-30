@@ -98,9 +98,11 @@ export function spreadContainsContractInAst(expr: ts.Expression, sf: ts.SourceFi
 }
 
 export function allEntriesHaveContractsInType(type: ts.Type, checker: ts.TypeChecker): boolean {
-  if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) return false
-  if (type.getStringIndexType()) return false
-  const props = type.getProperties()
+  const resolved = checker.getNonNullableType(type)
+  if (resolved.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) return false
+  const indexType = resolved.getStringIndexType()
+  if (indexType) return hasContractPropertyInType(indexType, checker)
+  const props = resolved.getProperties()
   if (props.length === 0) return false
   return props.every(sym => BUILTIN_CONTRACTS.has(sym.name) || hasContractPropertyInType(checker.getTypeOfSymbol(sym), checker))
 }

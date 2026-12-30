@@ -16,6 +16,7 @@ import { renderLayout } from './layout.ts'
 
 export type ComponentSourceHost = {
   readonly contracts: readonly ComponentContract[]
+  readonly ui?: Readonly<Record<string, unknown>>
   binding(name: string): Binding
 }
 
@@ -166,6 +167,8 @@ export class LibraryStore {
     const ui = this.ui
     if (ui && Object.hasOwn(ui, name)) return ui[name]
     const session = this.session
+    const presetUI = session.ui
+    if (presetUI && Object.hasOwn(presetUI, name)) return presetUI[name] as UIComponent
     return session.contracts.some(c => c.name === name) ? session.binding(name) : { component: null }
   }
 
@@ -178,7 +181,11 @@ export class LibraryStore {
   }
 
   getLibrary(): Components {
-    const names = new Set([...this.session.contracts.map(c => c.name), ...Object.keys(this.ui ?? {})])
+    const names = new Set([
+      ...this.session.contracts.map(c => c.name),
+      ...Object.keys(this.session.ui ?? {}),
+      ...Object.keys(this.ui ?? {})
+    ])
     const signature = [...names].join('\0')
     if (signature === this.cachedSignature) return this.cachedLibrary
     const result: Record<string, LocalComponent> = Object.create(null)

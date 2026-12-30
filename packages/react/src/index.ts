@@ -16,6 +16,7 @@ import { Control } from './control.ts'
 import { renderLayout } from './layout.ts'
 import { ComponentsProvider, LibraryStore, type UILibrary } from './components.ts'
 import {
+  cellDataOf,
   codeDataOf,
   imageDataOf,
   lookupReactMarkdownRoute,
@@ -148,17 +149,30 @@ function renderComponentNode(ctx: RenderContext, node: ComponentNode, path: stri
 function renderTable(ctx: RenderContext, node: TableNode, path: string): ReactNode {
   const [head, ...body] = node.children
   const align = node.align ?? []
+  const trRoute = lookupReactMarkdownRoute('tr', ctx.session, ctx.markdown)
+  const thRoute = lookupReactMarkdownRoute('th', ctx.session, ctx.markdown)
+  const tdRoute = lookupReactMarkdownRoute('td', ctx.session, ctx.markdown)
+  const theadRoute = lookupReactMarkdownRoute('thead', ctx.session, ctx.markdown)
+  const tbodyRoute = lookupReactMarkdownRoute('tbody', ctx.session, ctx.markdown)
   const renderRow = (row: TableNode['children'][number], rowIndex: number, tag: 'th' | 'td') => {
     const rowPath = `${path}.children[${rowIndex}]`
-    return h('tr', { key: rowPath }, row.children.map((cell, colIndex) => {
+    const cellRoute = tag === 'th' ? thRoute : tdRoute
+    const cells = row.children.map((cell, colIndex) => {
       const cellPath = `${rowPath}.children[${colIndex}]`
-      const style = align[colIndex] ? { textAlign: align[colIndex]! } : undefined
-      return h(tag, { key: cellPath, ...(style ? { style } : {}) }, blocks(ctx, cell.children, cellPath))
-    }))
+      const cellAlign = align[colIndex]
+      const kids = blocks(ctx, cell.children, cellPath)
+      const routedCell = renderRoutedReactElement(cellRoute, tag, cellDataOf(cellAlign), cellPath, kids)
+      if (routedCell) return routedCell
+      const style = cellAlign ? { textAlign: cellAlign } : undefined
+      return h(tag, { key: cellPath, ...(style ? { style } : {}) }, kids)
+    })
+    return renderRoutedReactElement(trRoute, 'tr', {}, rowPath, cells) ?? h('tr', { key: rowPath }, cells)
   }
+  const headRows = head ? [renderRow(head, 0, 'th')] : []
+  const bodyRows = body.map((row, i) => renderRow(row, i + 1, 'td'))
   const sections = [
-    ...(head ? [h('thead', { key: 'thead' }, renderRow(head, 0, 'th'))] : []),
-    ...(body.length ? [h('tbody', { key: 'tbody' }, body.map((row, i) => renderRow(row, i + 1, 'td')))] : [])
+    ...(head ? [renderRoutedReactElement(theadRoute, 'thead', {}, 'thead', headRows) ?? h('thead', { key: 'thead' }, headRows)] : []),
+    ...(body.length ? [renderRoutedReactElement(tbodyRoute, 'tbody', {}, 'tbody', bodyRows) ?? h('tbody', { key: 'tbody' }, bodyRows)] : [])
   ]
   const route = lookupReactMarkdownRoute('table', ctx.session, ctx.markdown)
   const routed = renderRoutedReactElement(route, 'table', tableDataOf(node), path, sections)

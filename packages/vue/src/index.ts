@@ -6,6 +6,7 @@ import { Control } from './control.ts'
 import { renderLayout } from './layout.ts'
 import { provideComponents, type UILibrary } from './components.ts'
 import {
+  cellDataOf,
   codeDataOf,
   imageDataOf,
   lookupVueMarkdownRoute,
@@ -115,16 +116,30 @@ function renderComponentNode(ctx: RenderContext, node: ComponentNode, path: stri
 function renderTable(ctx: RenderContext, node: TableNode, path: string): VNodeChild {
   const [head, ...body] = node.children
   const align = node.align ?? []
+  const trRoute = lookupVueMarkdownRoute('tr', ctx.session, ctx.markdown)
+  const thRoute = lookupVueMarkdownRoute('th', ctx.session, ctx.markdown)
+  const tdRoute = lookupVueMarkdownRoute('td', ctx.session, ctx.markdown)
+  const theadRoute = lookupVueMarkdownRoute('thead', ctx.session, ctx.markdown)
+  const tbodyRoute = lookupVueMarkdownRoute('tbody', ctx.session, ctx.markdown)
   const renderRow = (row: TableNode['children'][number], rowIndex: number, tag: 'th' | 'td') => {
     const rowPath = `${path}.children[${rowIndex}]`
-    return h('tr', row.children.map((cell, colIndex) => {
-      const style = align[colIndex] ? { textAlign: align[colIndex]! } : undefined
-      return h(tag, style ? { style } : null, blocks(ctx, cell.children, `${rowPath}.children[${colIndex}]`))
-    }))
+    const cellRoute = tag === 'th' ? thRoute : tdRoute
+    const cells = () => row.children.map((cell, colIndex) => {
+      const cellAlign = align[colIndex]
+      const kids = () => blocks(ctx, cell.children, `${rowPath}.children[${colIndex}]`)
+      const routedCell = renderRoutedVueElement(cellRoute, tag, cellDataOf(cellAlign), kids)
+      if (routedCell !== undefined) return routedCell
+      const style = cellAlign ? { textAlign: cellAlign } : undefined
+      return h(tag, style ? { style } : null, kids())
+    })
+    return renderRoutedVueElement(trRoute, 'tr', {}, cells) ?? h('tr', cells())
   }
   const sections = () => [
-    ...(head ? [h('thead', [renderRow(head, 0, 'th')])] : []),
-    ...(body.length ? [h('tbody', body.map((row, i) => renderRow(row, i + 1, 'td')))] : [])
+    ...(head ? [renderRoutedVueElement(theadRoute, 'thead', {}, () => [renderRow(head, 0, 'th')]) ?? h('thead', [renderRow(head, 0, 'th')])] : []),
+    ...(body.length
+      ? [renderRoutedVueElement(tbodyRoute, 'tbody', {}, () => body.map((row, i) => renderRow(row, i + 1, 'td')))
+        ?? h('tbody', body.map((row, i) => renderRow(row, i + 1, 'td')))]
+      : [])
   ]
   const route = lookupVueMarkdownRoute('table', ctx.session, ctx.markdown)
   return renderRoutedVueElement(route, 'table', tableDataOf(node), sections) ?? h('table', sections())
