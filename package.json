@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite playground",
     "dev:chat": "vite playground --host 127.0.0.1 --mode chat-fixture",
+    "build": "vite build playground --outDir ../dist --emptyOutDir",
     "build:playground": "vite build playground --outDir ../node_modules/.m1-preview --emptyOutDir",
     "preview": "vite preview playground --outDir ../node_modules/.m1-preview",
     "typecheck": "tsc -p tsconfig.packages.json && tsc --noEmit && tsc -p tsconfig.web.json",
