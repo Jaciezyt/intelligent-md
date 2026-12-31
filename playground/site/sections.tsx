@@ -2,11 +2,9 @@ import type { ComponentPropsWithoutRef } from 'react'
 import {
   Badge,
   Card,
-  CardDescription,
   CardTitle,
   Container,
   LinkButton,
-  Separator,
   SiteFooterShell,
   Tab,
   TabPanel,
@@ -17,7 +15,6 @@ import { ArrowRight } from '@astrafoundry/icons/arrow-right'
 import { Blocks } from '@astrafoundry/icons/blocks'
 import { BookOpen } from '@astrafoundry/icons/book-open'
 import { Braces } from '@astrafoundry/icons/braces'
-import { Check } from '@astrafoundry/icons/check'
 import { Cpu } from '@astrafoundry/icons/cpu'
 import { GitCompare } from '@astrafoundry/icons/git-compare'
 import { MessagesSquare } from '@astrafoundry/icons/messages-square'
@@ -40,7 +37,8 @@ const capabilityIcons = {
 
 export function LibrariesSection({ locale }: { locale: Locale }) {
   const section = getSiteContent(locale).libraries
-  return <section id="libraries" className="scroll-mt-24 py-20 sm:py-24">
+  const { charts } = section
+  return <section id="libraries" className="scroll-mt-24 py-16 sm:py-20">
     <Container size="wide">
       <div className="max-w-2xl">
         <h2 className="font-display text-3xl tracking-tight text-foreground sm:text-5xl">
@@ -51,46 +49,50 @@ export function LibrariesSection({ locale }: { locale: Locale }) {
         </p>
       </div>
 
-      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {section.items.map(lib => (
-          <Card key={lib.id} emphasis={lib.emphasis} className="flex flex-col justify-between gap-6 p-6 sm:p-7">
-            <div className="flex flex-col gap-4">
+          <Card key={lib.id} emphasis={lib.emphasis} className="flex flex-col justify-between gap-4 p-5">
+            <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <Badge tone="success">{lib.framework}</Badge>
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">{lib.examplesCount}</span>
+                <CardTitle className="text-base">{lib.name}</CardTitle>
+                <Badge variant="outline">{lib.framework}</Badge>
               </div>
-              <div>
-                <CardTitle className="text-xl">{lib.name}</CardTitle>
-                <CardDescription className="mt-1 text-sm">{lib.subtitle}</CardDescription>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {lib.stack.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}
-              </div>
-              <p className="text-sm leading-relaxed text-muted-foreground">{lib.description}</p>
-              <Separator />
-              <ul className="flex flex-col gap-2 text-sm text-foreground">
-                {lib.highlights.map(item => (
-                  <li key={item} className="flex items-start gap-2">
-                    <Check size={15} className="mt-0.5 shrink-0 text-success" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              <p className="text-sm text-muted-foreground">{lib.summary}</p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <LinkButton href={demoHref(lib.id)} variant={lib.emphasis === 'focus' ? 'primary' : 'secondary'} className="flex-1 justify-center">
-                {section.openDemo(lib.name)}
-                <ArrowRight size={15} />
+            <div className="flex items-center gap-2 pt-1">
+              <LinkButton
+                href={demoHref(lib.id)}
+                variant={lib.emphasis === 'focus' ? 'primary' : 'secondary'}
+                size="sm"
+                aria-label={section.openDemo(lib.name)}
+                className="flex-1 justify-center"
+              >
+                {section.openLabel}
+                <ArrowRight size={14} />
               </LinkButton>
-              <LinkButton href={demoHref(lib.id, { chat: true })} variant="ghost" aria-label={section.chatAria(lib.name)}>
-                <MessagesSquare size={15} />
+              <LinkButton href={demoHref(lib.id, { chat: true })} variant="ghost" size="sm" aria-label={section.chatAria(lib.name)}>
+                <MessagesSquare size={14} />
                 {section.chatLabel}
               </LinkButton>
             </div>
           </Card>
         ))}
       </div>
+
+      <Card emphasis="quiet" className="mt-4 flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="text-base">{charts.name}</CardTitle>
+            <Badge variant="outline">{charts.framework}</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">{charts.summary}</p>
+        </div>
+        <LinkButton href={demoHref(charts.id)} variant="secondary" size="sm" aria-label={section.openDemo(charts.name)} className="shrink-0">
+          {section.compareLabel}
+          <ArrowRight size={14} />
+        </LinkButton>
+      </Card>
     </Container>
   </section>
 }
@@ -197,14 +199,19 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         title: footer.demosTitle,
         links: [
           { label: 'AstraFoundry (React 19)', href: demoHref('astra') },
-          { label: 'Element Plus (Vue 3)', href: demoHref('element') }
+          { label: 'Element Plus (Vue 3)', href: demoHref('element') },
+          { label: 'Ant Design (React 19)', href: demoHref('antd') },
+          { label: 'Nuxt UI (Vue 3)', href: demoHref('nuxt-ui') },
+          { label: 'Charts (ECharts · AntV · TanStack)', href: demoHref('charts') }
         ]
       },
       {
         title: footer.chatTitle,
         links: [
           { label: footer.chatNames.astra, href: demoHref('astra', { chat: true }) },
-          { label: footer.chatNames.element, href: demoHref('element', { chat: true }) }
+          { label: footer.chatNames.element, href: demoHref('element', { chat: true }) },
+          { label: footer.chatNames.antd, href: demoHref('antd', { chat: true }) },
+          { label: footer.chatNames['nuxt-ui'], href: demoHref('nuxt-ui', { chat: true }) }
         ]
       },
       {

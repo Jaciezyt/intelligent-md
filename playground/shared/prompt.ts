@@ -25,7 +25,11 @@ const componentHints = {
   NumberField: 'NumberField sets a numeric value.',
   SetValueButton: 'SetValueButton sets its numeric target.',
   TextField: 'Use TextField with multiline enabled for multi-line inputs.',
-  Timeline: 'Wrap flows in Timeline. Only put TimelineItem inside Timeline.'
+  Timeline: 'Wrap flows in Timeline. Only put TimelineItem inside Timeline.',
+  BarChart: 'Use BarChart with labels and series[{name, values}] for category comparisons.',
+  LineChart: 'Use LineChart with labels and series[{name, values}] for trend lines.',
+  AreaChart: 'Use AreaChart with labels and series[{name, values}] for filled trend series.',
+  PieChart: 'Use PieChart with items[{label, value}] and optional donut=true for share breakdowns.'
 }
 
 function imageHint(props?: { src?: { type: string }; previewSrcList?: unknown }) {

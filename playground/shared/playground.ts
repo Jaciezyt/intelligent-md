@@ -1,8 +1,9 @@
 import type { OpenOptions } from '@intelligent-md/runtime'
 import { readQueryLocale, type Locale } from './i18n.ts'
-import type { LibraryId } from './prompt.ts'
 
 export { libraryFor, type LibraryId } from './prompt.ts'
+
+export type PlaygroundId = 'astra' | 'element' | 'antd' | 'nuxt-ui' | 'charts'
 
 export const githubHref = 'https://github.com/Jaciezyt/intelligent-md'
 
@@ -11,14 +12,18 @@ type Sample = readonly [label: string, question: string, slug: string]
 
 export const libraries = [
   { id: 'astra', label: 'AstraFoundry', framework: 'React 19', query: 'astra' },
-  { id: 'element', label: 'Element Plus', framework: 'Vue 3', query: 'element' }
+  { id: 'element', label: 'Element Plus', framework: 'Vue 3', query: 'element' },
+  { id: 'antd', label: 'Ant Design', framework: 'React 19', query: 'antd' },
+  { id: 'nuxt-ui', label: 'Nuxt UI', framework: 'Vue 3', query: 'nuxt-ui' },
+  { id: 'charts', label: 'Charts', framework: 'ECharts · AntV · TanStack', query: 'charts' }
 ] as const
 
 export function demoHref(
-  id: LibraryId,
-  options?: { example?: string; chat?: boolean; format?: Format; stream?: boolean; lang?: Locale }
+  id: PlaygroundId,
+  options?: { example?: string; chat?: boolean; format?: Format; stream?: boolean; lang?: Locale; engine?: string }
 ) {
   const parts: string[] = [id]
+  if (options?.engine) parts.push('engine=' + encodeURIComponent(options.engine))
   if (options?.example) parts.push('example=' + encodeURIComponent(options.example))
   if (options?.chat) parts.push('chat')
   if (options?.format === 'mdc') parts.push('mdc')

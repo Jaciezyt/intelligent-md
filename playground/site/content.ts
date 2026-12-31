@@ -1,5 +1,5 @@
 import type { Locale } from '../shared/i18n.ts'
-import type { LibraryId } from '../shared/playground.ts'
+import type { PlaygroundId } from '../shared/playground.ts'
 import { heroSourceEn, siteContentEn } from './content-en.ts'
 import { heroSourceZh, siteContentZh } from './content-zh.ts'
 
@@ -7,14 +7,10 @@ export type HeroPresetId = 'plot' | 'bind' | 'blog' | 'recovery'
 export type CapabilityIconId = 'blocks' | 'zap' | 'git-compare' | 'shield-check' | 'braces' | 'cpu'
 
 export type LibraryShowcase = {
-  id: LibraryId
+  id: PlaygroundId
   name: string
-  subtitle: string
   framework: string
-  stack: readonly string[]
-  description: string
-  highlights: readonly string[]
-  examplesCount: string
+  summary: string
   emphasis?: 'plain' | 'focus'
 }
 
@@ -61,10 +57,13 @@ export type SiteContent = {
   libraries: {
     heading: string
     subtitle: string
+    openLabel: string
     openDemo: (name: string) => string
     chatLabel: string
     chatAria: (name: string) => string
+    compareLabel: string
     items: readonly LibraryShowcase[]
+    charts: LibraryShowcase
   }
   capabilities: {
     heading: string
@@ -85,7 +84,7 @@ export type SiteContent = {
     tagline: string
     demosTitle: string
     chatTitle: string
-    chatNames: Record<LibraryId, string>
+    chatNames: Record<'astra' | 'element' | 'antd' | 'nuxt-ui', string>
     docsTitle: string
     docsLinks: ReadonlyArray<{ id: string; label: string }>
     openSourceTitle: string

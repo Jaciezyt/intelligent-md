@@ -94,35 +94,25 @@ export const siteContentZh: SiteContent = {
     { id: 'recovery', label: '局部容错' }
   ],
   libraries: {
-    heading: '一套引擎，无缝接入主流 UI 库',
-    subtitle: '不再维护自定义演示组件。下方每个 Playground 均直接接入真实的第三方 UI 库，并附带可编辑源码、流式回放、契约检查与多轮对话。',
+    heading: '在线 Playground',
+    subtitle: '同一套组件契约，可直接接入不同 UI 库与图表后端并支持流式回放与模型对话。',
+    openLabel: '进入 Demo',
     openDemo: name => `进入 ${name} Demo`,
     chatLabel: '对话',
     chatAria: name => `${name} 模型对话`,
+    compareLabel: '进入对比',
     items: [
-      {
-        id: 'astra',
-        name: 'AstraFoundry',
-        subtitle: 'React 19 + Sunbeam 设计系统',
-        framework: 'React 19',
-        stack: ['@astrafoundry/design', 'FunctionPlot', '明暗主题'],
-        description: '基于 React 19 与 Sunbeam 无障碍原语，集成内置布局、Shiki 代码块与官方 React 函数图套件，支持中英双语、逐字模糊淡入与浅色/深色主题切换。',
-        highlights: ['13 个覆盖表单、画廊、函数图、布局与博客的示例', '内置参数化函数图、博客导出与键盘取点交互', '支持本机代理与浏览器自定义凭据对话'],
-        examplesCount: '13 个示例',
-        emphasis: 'focus'
-      },
-      {
-        id: 'element',
-        name: 'Element Plus',
-        subtitle: 'Vue 3 企业级组件库 + FunctionPlot',
-        framework: 'Vue 3',
-        stack: ['Element Plus', 'FunctionPlot', '精准骨架'],
-        description: '纯官方预设接入 Element Plus 表单、时间线、统计卡、相册灯箱与官方 Vue 函数图套件，配合内置响应式布局，支持中英双语与明暗主题切换。',
-        highlights: ['14 个覆盖表单、相册、函数图、布局与博客的示例', '零跳动骨架占位与部分属性流式渲染', '支持本机代理与浏览器自定义凭据对话'],
-        examplesCount: '14 个示例',
-        emphasis: 'plain'
-      }
-    ]
+      { id: 'astra', name: 'AstraFoundry', framework: 'React 19', summary: '布局、代码块与函数图', emphasis: 'focus' },
+      { id: 'element', name: 'Element Plus', framework: 'Vue 3', summary: '表单联动、画廊与精准骨架' },
+      { id: 'antd', name: 'Ant Design', framework: 'React 19', summary: '控件、原生表格与 AntV 图表' },
+      { id: 'nuxt-ui', name: 'Nuxt UI', framework: 'Vue 3', summary: '语义控件与 TanStack 图表' }
+    ],
+    charts: {
+      id: 'charts',
+      name: 'Charts 跨引擎对比',
+      framework: 'ECharts · AntV · TanStack',
+      summary: '同一份图表文档，实时切换三套图表后端并保留编辑。'
+    }
   },
   capabilities: {
     heading: '专为流式生成场景设计的组件协议',
@@ -276,7 +266,12 @@ const mdcBlog = createMDCBlog({ presets: [presetElementPlus()] })
     tagline: '面向 Vue 3 与 React 18/19 的流式 Markdown 交互式组件引擎。',
     demosTitle: 'UI 库 Demo',
     chatTitle: '对话联调',
-    chatNames: { astra: 'AstraFoundry 对话', element: 'Element Plus 对话' },
+    chatNames: {
+      astra: 'AstraFoundry 对话',
+      element: 'Element Plus 对话',
+      antd: 'Ant Design 对话',
+      'nuxt-ui': 'Nuxt UI 对话'
+    },
     docsTitle: '使用文档',
     docsLinks: [
       { id: 'getting-started', label: '快速上手' },

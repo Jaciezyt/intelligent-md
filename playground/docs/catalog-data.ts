@@ -105,7 +105,10 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       source: presetsZh,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },
-        { label: 'Element Plus Demo', href: demoHref('element') }
+        { label: 'Element Plus Demo', href: demoHref('element') },
+        { label: 'Ant Design Demo', href: demoHref('antd') },
+        { label: 'Nuxt UI Demo', href: demoHref('nuxt-ui') },
+        { label: 'Charts 跨库对比', href: demoHref('charts') }
       ]
     },
     {
@@ -284,7 +287,10 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       source: presetsEn,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },
-        { label: 'Element Plus Demo', href: demoHref('element') }
+        { label: 'Element Plus Demo', href: demoHref('element') },
+        { label: 'Ant Design Demo', href: demoHref('antd') },
+        { label: 'Nuxt UI Demo', href: demoHref('nuxt-ui') },
+        { label: 'Charts Comparison', href: demoHref('charts') }
       ]
     },
     {

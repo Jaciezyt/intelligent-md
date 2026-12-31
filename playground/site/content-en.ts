@@ -94,35 +94,25 @@ export const siteContentEn: SiteContent = {
     { id: 'recovery', label: 'Fault Isolation' }
   ],
   libraries: {
-    heading: 'One Engine, Native to Leading UI Libraries',
-    subtitle: 'Stop maintaining bespoke demo widgets. Every playground below connects directly to a real UI library with editable source, streaming replay, contract inspection, and multi-turn chat.',
+    heading: 'Playgrounds',
+    subtitle: 'Run the same streaming component contract across different UI libraries and chart backends.',
+    openLabel: 'Open Demo',
     openDemo: name => `Open ${name} Demo`,
     chatLabel: 'Chat',
     chatAria: name => `${name} model chat`,
+    compareLabel: 'Compare',
     items: [
-      {
-        id: 'astra',
-        name: 'AstraFoundry',
-        subtitle: 'React 19 + Sunbeam Design System',
-        framework: 'React 19',
-        stack: ['@astrafoundry/design', 'FunctionPlot', 'Light / Dark'],
-        description: 'Built on React 19 and Sunbeam accessible primitives with built-in layouts, Shiki code blocks, and the React function-plot kit—supporting bilingual UI and light/dark themes.',
-        highlights: ['13 examples covering forms, galleries, plots, layouts, and blog', 'Parametric function plots, blog export, and keyboard cursor', 'Local proxy and browser BYOK chat debugging'],
-        examplesCount: '13 examples',
-        emphasis: 'focus'
-      },
-      {
-        id: 'element',
-        name: 'Element Plus',
-        subtitle: 'Vue 3 Enterprise UI + FunctionPlot',
-        framework: 'Vue 3',
-        stack: ['Element Plus', 'FunctionPlot', 'Exact Skeletons'],
-        description: 'Uses pure official presets for Element Plus forms, timelines, statistics, image lightboxes, built-in layouts, and Vue FunctionPlot—with bilingual UI and dark mode.',
-        highlights: ['14 examples covering forms, galleries, plots, layouts, and blog', 'Zero-jump skeleton placeholders and partial prop streaming', 'Local proxy and browser BYOK chat debugging'],
-        examplesCount: '14 examples',
-        emphasis: 'plain'
-      }
-    ]
+      { id: 'astra', name: 'AstraFoundry', framework: 'React 19', summary: 'Layouts, code blocks & plots', emphasis: 'focus' },
+      { id: 'element', name: 'Element Plus', framework: 'Vue 3', summary: 'Forms, gallery & skeletons' },
+      { id: 'antd', name: 'Ant Design', framework: 'React 19', summary: 'Controls, tables & AntV charts' },
+      { id: 'nuxt-ui', name: 'Nuxt UI', framework: 'Vue 3', summary: 'Controls & TanStack charts' }
+    ],
+    charts: {
+      id: 'charts',
+      name: 'Charts Cross-Engine',
+      framework: 'ECharts · AntV · TanStack',
+      summary: 'Switch one portable chart document live across three chart backends.'
+    }
   },
   capabilities: {
     heading: 'A Component Protocol Built for Streaming LLMs',
@@ -276,7 +266,12 @@ const mdcBlog = createMDCBlog({ presets: [presetElementPlus()] })
     tagline: 'Streaming interactive Markdown component engine for Vue 3 and React 18/19.',
     demosTitle: 'UI Library Demos',
     chatTitle: 'Chat Debugging',
-    chatNames: { astra: 'AstraFoundry Chat', element: 'Element Plus Chat' },
+    chatNames: {
+      astra: 'AstraFoundry Chat',
+      element: 'Element Plus Chat',
+      antd: 'Ant Design Chat',
+      'nuxt-ui': 'Nuxt UI Chat'
+    },
     docsTitle: 'Documentation',
     docsLinks: [
       { id: 'getting-started', label: 'Getting Started' },

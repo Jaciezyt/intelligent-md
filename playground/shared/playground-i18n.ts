@@ -39,9 +39,53 @@ export const elementGroupTitles: Record<string, { zh: string; en: string }> = {
   文档示例: { zh: '文档示例', en: 'Document Examples' }
 }
 
-export function sampleTitle(library: 'astra' | 'element', slug: string, fallback: string, locale: Locale) {
-  const map = library === 'astra' ? astraSampleTitles : elementSampleTitles
-  return map[slug]?.[locale] ?? fallback
+export const antdSampleTitles: Record<string, { zh: string; en: string }> = {
+  reading: { zh: '阅读计划', en: 'Reading Plan' },
+  charts: { zh: 'Ant Design Charts 图表', en: 'Ant Design Charts' },
+  dashboard: { zh: '业务指标面板', en: 'Metrics Dashboard' },
+  timeline: { zh: '项目里程碑与评分', en: 'Timeline & Rating' },
+  gallery: { zh: '相册灯箱画廊', en: 'Image Lightbox Gallery' },
+  quadratic: { zh: '二次函数图', en: 'Quadratic Plot' },
+  layout: { zh: '响应式布局', en: 'Responsive Layouts' },
+  stream: { zh: '流式骨架预览', en: 'Streaming Skeletons' },
+  recovery: { zh: '局部容错', en: 'Fault Recovery' },
+  blog: { zh: '博客移植', en: 'Blog Portability' }
+}
+
+export const nuxtSampleTitles: Record<string, { zh: string; en: string }> = {
+  reading: { zh: '阅读计划', en: 'Reading Plan' },
+  charts: { zh: 'TanStack Charts 图表', en: 'TanStack Charts' },
+  timeline: { zh: '时间线与评分', en: 'Timeline & Rating' },
+  dashboard: { zh: '组合面板与布局', en: 'Layout Dashboard' },
+  quadratic: { zh: '二次函数图', en: 'Quadratic Plot' },
+  table: { zh: '原生 Markdown 表格', en: 'Markdown Table & Tasks' },
+  stream: { zh: '流式骨架预览', en: 'Streaming Skeletons' },
+  recovery: { zh: '局部容错', en: 'Fault Recovery' },
+  blog: { zh: '博客移植', en: 'Blog Portability' }
+}
+
+export const chartsSampleTitles: Record<string, { zh: string; en: string }> = {
+  overview: { zh: '四类图表全景对比', en: 'All Four Charts' },
+  bar: { zh: '分组与堆叠柱状图', en: 'Grouped & Stacked Bars' },
+  trend: { zh: '平滑折线与面积图', en: 'Smooth Line & Area' },
+  pie: { zh: '环形图与饼图', en: 'Donut & Pie Charts' },
+  stream: { zh: '流式增量图表', en: 'Streaming Chart' }
+}
+
+export function sampleTitle(
+  library: 'astra' | 'element' | 'antd' | 'nuxt-ui' | 'charts',
+  slug: string,
+  fallback: string,
+  locale: Locale
+) {
+  const maps = {
+    astra: astraSampleTitles,
+    element: elementSampleTitles,
+    antd: antdSampleTitles,
+    'nuxt-ui': nuxtSampleTitles,
+    charts: chartsSampleTitles
+  }
+  return maps[library][slug]?.[locale] ?? fallback
 }
 
 export function groupTitle(label: string, locale: Locale) {
@@ -52,6 +96,10 @@ export const playgroundCopy = {
   zh: {
     astraTitle: 'AstraFoundry React Playground · intelligent-md',
     elementTitle: 'Element Plus Playground · intelligent-md',
+    antdTitle: 'Ant Design React Playground · intelligent-md',
+    nuxtTitle: 'Nuxt UI Vue Playground · intelligent-md',
+    chartsTitle: 'Charts 跨库对比 Playground · intelligent-md',
+    chartsEngineLabel: '图表引擎',
     navAria: '主导航',
     docs: '文档',
     localeLabel: '切换语言',
@@ -134,6 +182,10 @@ export const playgroundCopy = {
   en: {
     astraTitle: 'AstraFoundry React Playground · intelligent-md',
     elementTitle: 'Element Plus Vue Playground · intelligent-md',
+    antdTitle: 'Ant Design React Playground · intelligent-md',
+    nuxtTitle: 'Nuxt UI Vue Playground · intelligent-md',
+    chartsTitle: 'Charts Playground · intelligent-md',
+    chartsEngineLabel: 'Chart engine',
     navAria: 'Primary navigation',
     docs: 'Docs',
     localeLabel: 'Switch language',

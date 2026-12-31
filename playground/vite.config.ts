@@ -1,10 +1,14 @@
-import tailwindcss from '@tailwindcss/vite'
+import ui from '@nuxt/ui/vite'
+import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 import { resolve } from 'node:path'
 import { chatMiddleware } from './shared/server.ts'
 
 export default defineConfig(({ mode }) => ({
   esbuild: { jsx: 'automatic' },
+  resolve: {
+    dedupe: ['@nuxt/ui', 'vue', 'react', 'react-dom']
+  },
   build: {
     rollupOptions: {
       onwarn(warning, warn) {
@@ -21,7 +25,8 @@ export default defineConfig(({ mode }) => ({
       }
     }
   },
-  plugins: [tailwindcss(), {
+  // Nuxt UI includes the Tailwind v4 Vite plugin. Keep component imports explicit.
+  plugins: [vue(), ui({ router: false, dts: false, autoImport: false, components: false, colorMode: false }), {
     name: 'og-site-url',
     transformIndexHtml(html) {
       const origin = (process.env.SITE_URL || process.env.VITE_SITE_URL || '').trim().replace(/\/+$/, '')
