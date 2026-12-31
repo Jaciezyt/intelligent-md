@@ -75,7 +75,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: '项目总览',
       shortTitle: '项目总览 (README)',
       path: 'README.zh-CN.md',
-      description: '核心定位、文档导航、本地演示入口、Presets 最小接入与部署说明',
+      description: '核心定位、特性亮点、快速示例、本地演示入口与文档导航',
       source: readmeZh,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },
@@ -254,7 +254,7 @@ export const docPagesByLocale: Record<Locale, readonly DocPage[]> = {
       title: 'Overview',
       shortTitle: 'Overview (README)',
       path: 'README.md',
-      description: 'Core overview, doc map, local playgrounds, preset quick start, and Cloudflare deployment',
+      description: 'Core overview, highlights, quick example, local demos, and documentation links',
       source: readmeEn,
       related: [
         { label: 'AstraFoundry Demo', href: demoHref('astra') },

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="112" viewBox="0 0 1120 112" fill="none" role="img" aria-label="intelligent-md">
+  <style>
+    .bg { fill: #141413; stroke: rgba(245, 244, 239, 0.18); stroke-width: 0.45; }
+    .dot { fill: #faf9f5; }
+    .line { stroke: #faf9f5; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #f5f4ef; stroke: rgba(20, 20, 19, 0.14); }
+      .dot { fill: #141413; }
+      .line { stroke: #141413; }
+    }
+  </style>
+  <g transform="translate(512, 8) scale(4)">
+    <rect class="bg" x="1.5" y="1.5" width="21" height="21" rx="6" />
+    <circle class="dot" cx="8.15" cy="7.65" r="1.35" />
+    <path class="line" d="M8.15 11.35v5.1" stroke-width="2.15" stroke-linecap="round" />
+    <path class="line" d="M14.95 7.25v9.15M12.2 13.75l2.75 2.75 2.75-2.75" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

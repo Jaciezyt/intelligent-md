@@ -14,7 +14,9 @@ import { AstraTableCell, AstraTableHead, createAstraMarkdownRoutes } from '@inte
 import { AstraCodeBlock, parseCodeMeta } from '@intelligent-md/preset-astra/code-block'
 import { IntelligentMarkdown } from '@intelligent-md/react'
 import { createIntelligentMD, type MarkdownRoutes, type Session } from '@intelligent-md/runtime'
+import readmeHeroUrl from '../../docs/assets/readme-hero.gif'
 import type { Locale } from '../shared/i18n.ts'
+import { BrandLogo } from '../shared/logo.tsx'
 import { DocsCallout, DocsKbd, DocsMark, replaceBrInCells, type DocsCalloutProps } from './callouts.tsx'
 import {
   extractHeadings,
@@ -37,7 +39,15 @@ type DocsNavContextValue = {
 }
 
 const DocsNavContext = createContext<DocsNavContextValue | null>(null)
-const docsRuntime = createIntelligentMD({ layouts: false, components: {}, dialects: true })
+const docImages: Record<string, string> = {
+  'docs/assets/readme-hero.gif': readmeHeroUrl
+}
+const docsRuntime = createIntelligentMD({
+  layouts: false,
+  components: {},
+  dialects: true,
+  images: url => docImages[url] ?? true
+})
 
 function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
@@ -88,6 +98,27 @@ function DocsCalloutRoute(props: Omit<DocsCalloutProps, 'locale'>) {
 
 function DocsSeparator() {
   return <Separator className="my-3" />
+}
+
+function DocsImage({ src, alt, title, width, height }: {
+  src?: unknown
+  alt?: unknown
+  title?: unknown
+  width?: unknown
+  height?: unknown
+}) {
+  if (src === 'docs/assets/logo.svg') {
+    return <span className="docs-brand-logo" role="img" aria-label={typeof alt === 'string' ? alt : 'intelligent-md'}>
+      <BrandLogo size={68} />
+    </span>
+  }
+  return <img
+    src={typeof src === 'string' ? src : undefined}
+    alt={typeof alt === 'string' ? alt : ''}
+    title={typeof title === 'string' ? title : undefined}
+    width={typeof width === 'number' ? width : undefined}
+    height={typeof height === 'number' ? height : undefined}
+  />
 }
 
 function DocsLink({ href, children }: { href?: unknown; children?: ReactNode }) {
@@ -151,6 +182,7 @@ function DocsLink({ href, children }: { href?: unknown; children?: ReactNode }) 
 const docsMarkdownRoutes: MarkdownRoutes = {
   ...createAstraMarkdownRoutes(true),
   hr: DocsSeparator,
+  img: DocsImage,
   th: DocsTableHead,
   td: DocsTableCell,
   code: DocsCodeBlock,

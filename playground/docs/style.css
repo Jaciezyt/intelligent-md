@@ -56,6 +56,21 @@
   text-wrap: pretty;
 }
 
+.docs-prose article img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+}
+
+.docs-prose article .docs-brand-logo {
+  display: flex;
+  justify-content: center;
+  padding: 0.25rem 0 0.1rem;
+  color: var(--foreground);
+}
+
 .docs-prose article strong {
   font-weight: 600;
   color: var(--foreground);
