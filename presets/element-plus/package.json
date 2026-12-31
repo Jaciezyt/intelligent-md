@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./charts": "./src/charts.ts",
     "./skeletons": "./src/skeletons.ts",
     "./table": "./src/table.ts",
     "./style.css": "./src/style.css"
@@ -19,7 +20,17 @@
   },
   "peerDependencies": {
     "@intelligent-md/vue": "workspace:*",
+    "echarts": "^5.5.0 || ^6.0.0",
     "element-plus": "^2.10.0",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "vue-echarts": "^7.0.0 || ^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "echarts": {
+      "optional": true
+    },
+    "vue-echarts": {
+      "optional": true
+    }
   }
 }

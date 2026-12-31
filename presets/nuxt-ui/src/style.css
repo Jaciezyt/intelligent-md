@@ -226,6 +226,22 @@
 .imd-nuxt-skel-toggle { width: 38px; height: 20px; border-radius: 9999px }
 .imd-nuxt-skel-box { width: 16px; height: 16px; border-radius: var(--ui-radius, 4px) }
 .imd-nuxt-skel-button { width: 88px; height: 36px }
+.imd-nuxt-skel-chart { width: 100%; height: 300px }
+
+.imd-nuxt-chart-card {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius, 0.25rem) * 2);
+  background: var(--ui-bg);
+}
+
+.imd-nuxt-chart-title {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ui-text-highlighted);
+}
 
 .imd-function {
   --imd-plot-surface: var(--ui-bg);

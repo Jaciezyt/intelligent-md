@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./charts": "./src/charts.ts",
     "./skeletons": "./src/skeletons.ts",
     "./table": "./src/table.ts",
     "./style.css": "./src/style.css"
@@ -18,9 +19,15 @@
     "@intelligent-md/runtime": "workspace:*"
   },
   "peerDependencies": {
+    "@ant-design/charts": "^2.0.0",
     "@intelligent-md/react": "workspace:*",
     "antd": "^6.0.0",
     "react": "^18.3.0 || ^19.0.0",
     "react-dom": "^18.3.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@ant-design/charts": {
+      "optional": true
+    }
   }
 }

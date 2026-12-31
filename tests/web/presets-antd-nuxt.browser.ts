@@ -13,6 +13,8 @@ before(async () => {
     root: 'tests/web/fixtures',
     logLevel: 'error',
     server: { host: '127.0.0.1', port: 0 },
+    resolve: { dedupe: ['@nuxt/ui', 'vue', 'react', 'react-dom'] },
+    optimizeDeps: { entries: ['presets.html'] },
     plugins: [vue(), ui({ router: false, dts: false, autoImport: false, components: false, colorMode: false })]
   })
   await server.listen()

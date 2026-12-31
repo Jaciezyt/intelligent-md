@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./charts": "./src/charts.ts",
     "./skeletons": "./src/skeletons.ts",
     "./table": "./src/table.ts",
     "./style.css": "./src/style.css"
@@ -20,6 +21,12 @@
   "peerDependencies": {
     "@intelligent-md/vue": "workspace:*",
     "@nuxt/ui": "^4.0.0",
+    "@tanstack/charts": "^1.0.0",
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/charts": {
+      "optional": true
+    }
   }
 }

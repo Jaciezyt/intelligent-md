@@ -254,6 +254,30 @@
   color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
 }
 
+.imd-antd-skel-chart {
+  width: 100%;
+}
+
+.imd-antd-chart-card {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--imd-antd-chart-border, var(--ant-color-border-secondary, #f0f0f0));
+  border-radius: var(--imd-antd-chart-radius, var(--ant-border-radius-lg, 8px));
+  background: var(--imd-antd-chart-bg, var(--ant-color-bg-container, #ffffff));
+}
+
+.imd-antd-chart-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--imd-antd-chart-title, var(--ant-color-text, inherit));
+}
+
+.imd-antd-chart {
+  width: 100%;
+  min-width: 0;
+}
+
 .imd-function {
   --imd-plot-surface: var(--ant-color-bg-container, transparent);
   --imd-plot-grid: var(--ant-color-border-secondary, color-mix(in srgb, currentColor 12%, transparent));

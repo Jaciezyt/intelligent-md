@@ -266,3 +266,62 @@ const runtime = createIntelligentMD({
 - **宿主环境配置**：在 Nuxt 应用中启用 `@nuxt/ui` 模块即可；在纯 Vue + Vite 应用中将 `@vitejs/plugin-vue` 与 `@nuxt/ui/vite` 加入插件列表，使用 `app.use(ui)` 安装 `@nuxt/ui/vue-plugin` 默认导出，并在全局样式中依次引入 `@import "tailwindcss";` 与 `@import "@nuxt/ui";`（未使用 Vue Router 时可向 Vite 插件传入 `{ router: false }`；若 TypeScript 直接校验 `.vue.d.ts`，需开启 `allowArbitraryExtensions: true`）。
 - **纯 Node 契约可用**：内部通过 `defineAsyncComponent` 延迟加载 `@nuxt/ui/components/*.vue`，在无 Vite / Nuxt 环境的纯 Node 服务端依然可以直接执行契约注册、`generatePrompt()` 与会话校验。
 - **语义 Token 与 `UToggle` / `UInputRating`**：内置原生 `UToggle`、`UInputRating`、基于 `--ui-*` 变量的时间线/表格/骨架与 `.imd-function` 主题映射，自动跟随 Nuxt UI 明暗主题。
+
+---
+
+## 4. 图表扩展预设（Charts）
+
+`@intelligent-md/preset-contract/charts` 定义了跨库统一的 4 个有界图表契约；各 UI 预设通过独立的 `/charts` 子入口提供按需图表扩展（底层图表库均为可选 `peerDependencies`，不使用时不引入任何额外依赖）。
+
+### 共享图表契约
+
+| 组件 | 适用场景 | 属性 | 流式预览 |
+| --- | --- | --- | --- |
+| `BarChart` | 分组 / 堆叠柱状图 | `title?`、`unit?`、`labels`（1–48 项）、`series`（1–8 组 `{ name, values }`）、`stacked?`、`legend?`、`height?`（160–640，默认 300） | `labels` 与 `series.values` 就绪后流式渐进预览 |
+| `LineChart` | 单/多序列折线图 | 同上，支持 `smooth?`、`points?` | 同上 |
+| `AreaChart` | 平滑/堆叠面积图 | 同上，支持 `stacked?`、`smooth?` | 同上 |
+| `PieChart` | 饼图 / 环形图 | `title?`、`unit?`、`items`（1–16 项 `{ label, value >= 0 }`）、`donut?`、`legend?`、`height?` | `items` 就绪后流式渐进预览 |
+
+同一份 MDX / MDC 文档可在三套图表后端间零改写运行：
+
+```mdx
+<BarChart title="季度流量" unit="k" labels={["Q1","Q2","Q3","Q4"]} series={[{"name":"桌面端","values":[120,150,180,210]},{"name":"移动端","values":[80,110,145,190]}]} stacked={true} />
+<LineChart title="增长趋势" unit="k" labels={["Q1","Q2","Q3","Q4"]} series={[{"name":"桌面端","values":[120,150,180,210]}]} smooth={true} points={true} />
+<PieChart title="渠道占比" unit="%" items={[{"label":"自然搜索","value":52},{"label":"社区推荐","value":31},{"label":"直接访问","value":17}]} donut={true} />
+```
+
+### 三套图表扩展接入方式
+
+| 预设子入口 | 工厂函数 | 底层引擎 | 可选宿主依赖 |
+| --- | --- | --- | --- |
+| `@intelligent-md/preset-element-plus/charts` | `presetElementPlusCharts()` | ECharts（SVG 渲染） | `echarts`、`vue-echarts` |
+| `@intelligent-md/preset-ant-design/charts` | `presetAntDesignCharts()` | Ant Design Charts（G2） | `@ant-design/charts` |
+| `@intelligent-md/preset-nuxt-ui/charts` | `presetNuxtUICharts()` | Nuxt UI `UChart`（TanStack Charts） | `@tanstack/charts` |
+
+```ts
+// Element Plus + ECharts (Vue 3)
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import { presetElementPlusCharts } from '@intelligent-md/preset-element-plus/charts'
+const elRuntime = createIntelligentMD({
+  presets: [presetElementPlus(), presetElementPlusCharts()]
+})
+
+// Ant Design + Ant Design Charts (React 18 / 19)
+import { presetAntDesign } from '@intelligent-md/preset-ant-design'
+import { presetAntDesignCharts } from '@intelligent-md/preset-ant-design/charts'
+const antRuntime = createIntelligentMD({
+  presets: [presetAntDesign(), presetAntDesignCharts({ skeletons: true })]
+})
+
+// Nuxt UI + TanStack Charts (Vue 3)
+import { presetNuxtUI } from '@intelligent-md/preset-nuxt-ui'
+import { presetNuxtUICharts } from '@intelligent-md/preset-nuxt-ui/charts'
+const nuxtRuntime = createIntelligentMD({
+  presets: [presetNuxtUI(), presetNuxtUICharts({ skeletons: true })]
+})
+```
+
+- **通用选项**：三套图表扩展均支持 `prefix`、`include`、`exclude`、`skeletons`、`animate`（默认 `false` 避免流式更新反复重播动画）与 `labels: { loading }`。
+- **Element Plus（ECharts）**：额外支持 `autoresize`（默认 `true`）与 `colors`，并通过 `defineAsyncComponent` 懒加载 ECharts 渲染器。
+- **Ant Design Charts**：通过 `React.lazy` 按需懒加载 `@ant-design/charts`，并支持 `theme: 'auto' | 'classic' | 'classicDark'`（默认 `'auto'`，自动识别宿主 `<ConfigProvider>` 明暗主题）。
+- **Nuxt UI（TanStack Charts）**：复用 `<UChart>` 与 `--ui-chart-*` 明暗主题变量，支持 `colors` 与 `tooltip`（默认 `true`；开启悬浮提示时需在应用根节点包裹 `<UApp>`，若独立挂载未包 `<UApp>` 可传 `tooltip: false`）。

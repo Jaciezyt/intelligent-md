@@ -266,3 +266,62 @@ const runtime = createIntelligentMD({
 - **Host environment setup**: Enable the `@nuxt/ui` module in Nuxt apps. In Vue + Vite apps, add `@vitejs/plugin-vue` and `@nuxt/ui/vite` to your Vite plugins, install the default export of `@nuxt/ui/vue-plugin` via `app.use(ui)`, and import `@import "tailwindcss";` followed by `@import "@nuxt/ui";` in your global stylesheet (pass `{ router: false }` to the Vite plugin when not using Vue Router; enable `allowArbitraryExtensions: true` if TypeScript typechecks `.vue.d.ts` files directly).
 - **Plain-Node contract usability**: Lazy-loads `@nuxt/ui/components/*.vue` via `defineAsyncComponent`, so contract registration, `generatePrompt()`, and server-side validation work in plain Node without Vite or Nuxt.
 - **Design tokens & native primitives**: Wires native `UToggle` and `UInputRating`, plus `--ui-*` token-styled timeline, table, skeleton, and `.imd-function` plot themes that automatically follow Nuxt UI light and dark modes.
+
+---
+
+## 4. Chart Extension Presets (Charts)
+
+`@intelligent-md/preset-contract/charts` defines 4 bounded, cross-library chart contracts. Each UI preset ships an opt-in `/charts` subpath entry whose chart engine is declared as an optional peer dependency—adding zero bundle or dependency overhead unless used.
+
+### Shared chart contracts
+
+| Component | Purpose | Props | Streaming preview |
+| --- | --- | --- | --- |
+| `BarChart` | Grouped / stacked bar chart | `title?`, `unit?`, `labels` (1–48 items), `series` (1–8 `{ name, values }` entries), `stacked?`, `legend?`, `height?` (160–640, default 300) | Streams progressively once `labels` and `series.values` arrive |
+| `LineChart` | Single / multi-series line chart | Same as above, plus `smooth?` and `points?` | Same as above |
+| `AreaChart` | Smooth / stacked area chart | Same as above, plus `stacked?` and `smooth?` | Same as above |
+| `PieChart` | Pie / donut chart | `title?`, `unit?`, `items` (1–16 `{ label, value >= 0 }` entries), `donut?`, `legend?`, `height?` | Streams progressively once `items` arrives |
+
+The same MDX / MDC document runs unmodified across all three chart backends:
+
+```mdx
+<BarChart title="Quarterly Traffic" unit="k" labels={["Q1","Q2","Q3","Q4"]} series={[{"name":"Desktop","values":[120,150,180,210]},{"name":"Mobile","values":[80,110,145,190]}]} stacked={true} />
+<LineChart title="Growth Trend" unit="k" labels={["Q1","Q2","Q3","Q4"]} series={[{"name":"Desktop","values":[120,150,180,210]}]} smooth={true} points={true} />
+<PieChart title="Channel Share" unit="%" items={[{"label":"Organic","value":52},{"label":"Community","value":31},{"label":"Direct","value":17}]} donut={true} />
+```
+
+### Integrating the chart extensions
+
+| Subpath Entry | Factory | Engine | Optional Host Dependencies |
+| --- | --- | --- | --- |
+| `@intelligent-md/preset-element-plus/charts` | `presetElementPlusCharts()` | ECharts (SVG renderer) | `echarts`, `vue-echarts` |
+| `@intelligent-md/preset-ant-design/charts` | `presetAntDesignCharts()` | Ant Design Charts (G2) | `@ant-design/charts` |
+| `@intelligent-md/preset-nuxt-ui/charts` | `presetNuxtUICharts()` | Nuxt UI `UChart` (TanStack Charts) | `@tanstack/charts` |
+
+```ts
+// Element Plus + ECharts (Vue 3)
+import { presetElementPlus } from '@intelligent-md/preset-element-plus'
+import { presetElementPlusCharts } from '@intelligent-md/preset-element-plus/charts'
+const elRuntime = createIntelligentMD({
+  presets: [presetElementPlus(), presetElementPlusCharts()]
+})
+
+// Ant Design + Ant Design Charts (React 18 / 19)
+import { presetAntDesign } from '@intelligent-md/preset-ant-design'
+import { presetAntDesignCharts } from '@intelligent-md/preset-ant-design/charts'
+const antRuntime = createIntelligentMD({
+  presets: [presetAntDesign(), presetAntDesignCharts({ skeletons: true })]
+})
+
+// Nuxt UI + TanStack Charts (Vue 3)
+import { presetNuxtUI } from '@intelligent-md/preset-nuxt-ui'
+import { presetNuxtUICharts } from '@intelligent-md/preset-nuxt-ui/charts'
+const nuxtRuntime = createIntelligentMD({
+  presets: [presetNuxtUI(), presetNuxtUICharts({ skeletons: true })]
+})
+```
+
+- **Shared options**: All three chart extensions support `prefix`, `include`, `exclude`, `skeletons`, `animate` (defaults to `false` to prevent replay jitter during streaming), and `labels: { loading }`.
+- **Element Plus (ECharts)**: Also accepts `autoresize` (default `true`) and `colors`, lazy-loading the ECharts renderer via `defineAsyncComponent`.
+- **Ant Design Charts**: Lazy-loads `@ant-design/charts` via `React.lazy`, and supports `theme: 'auto' | 'classic' | 'classicDark'` (defaults to `'auto'`, detecting host `<ConfigProvider>` light/dark themes automatically).
+- **Nuxt UI (TanStack Charts)**: Wraps `<UChart>` with `--ui-chart-*` light/dark theme tokens and supports `colors` and `tooltip` (defaults to `true`; wrap the app root in `<UApp>` when tooltips are enabled, or pass `tooltip: false` when mounting standalone).
