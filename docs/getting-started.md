@@ -18,7 +18,7 @@
 | `@intelligent-md/compiler` | `packages/compiler` | 编译期契约自动提取与 Vite 插件（`@intelligent-md/compiler/vite`） | `core`、`runtime`、`typescript` |
 | `@intelligent-md/vue` | `packages/vue` | Vue 3 渲染器、内置布局、KaTeX 公式、错误隔离与 Hooks | `core`、`runtime`、`vue >= 3.5` |
 | `@intelligent-md/react` | `packages/react` | React 18/19 渲染器、内置布局、KaTeX 公式、错误隔离与 Hooks | `core`、`runtime`、`react >= 18.3` |
-| `@intelligent-md/preset-astra` / `@intelligent-md/preset-element-plus` | `presets/*` | 官方 UI 预设（一键接入 AstraFoundry / Element Plus 契约、骨架与样式） | `core`、`runtime`、对应框架与 UI 库，Astra 另需 `shiki` 和 `motion` |
+| `@intelligent-md/preset-astra` / `@intelligent-md/preset-ant-design` / `@intelligent-md/preset-element-plus` / `@intelligent-md/preset-nuxt-ui` | `presets/*` | 官方 UI 预设（一键接入 AstraFoundry / Ant Design / Element Plus / Nuxt UI 契约、骨架与样式） | `core`、`runtime`、对应框架与 UI 库，Astra 另需 `shiki` 和 `motion` |
 | `@intelligent-md/map` | `kits/map` | 可选地图套件（契约、Vue / React 视图、[Google、Mapbox、OSM、高德与 Apple 地图适配](map.md#接入第三方地图)） | `core`（peer 可选 `vue` / `react` / `leaflet`） |
 | `@intelligent-md/function-plot` | `kits/function-plot` | 可选通用函数图套件（安全表达式引擎、采样与纯 SVG 交互画布） | `core`（peer 可选 `vue` / `react`） |
 
@@ -26,8 +26,8 @@
 > 当前仓库为私有 pnpm 工作区，各包入口直接指向 TypeScript 源文件（`packages/react` 与 `packages/vue` 均不依赖 JSX 预编译即可在 Node 22+ 与 Vite 中直接加载）。
 
 最小依赖组合：
-- **Vue 3 应用**：`@intelligent-md/runtime` + `@intelligent-md/vue`（推荐搭配 `@intelligent-md/preset-element-plus`）
-- **React 18 / 19 应用**：`@intelligent-md/runtime` + `@intelligent-md/react`（推荐搭配 `@intelligent-md/preset-astra`）
+- **Vue 3 应用**：`@intelligent-md/runtime` + `@intelligent-md/vue`（推荐搭配 `@intelligent-md/preset-element-plus` 或 `@intelligent-md/preset-nuxt-ui`）
+- **React 18 / 19 应用**：`@intelligent-md/runtime` + `@intelligent-md/react`（推荐搭配 `@intelligent-md/preset-astra` 或 `@intelligent-md/preset-ant-design`）
 - **服务端 / 无界面校验与 Prompt 导出**：`@intelligent-md/runtime`（或仅 `@intelligent-md/core` + `@intelligent-md/parser`）
 
 ---

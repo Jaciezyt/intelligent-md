@@ -66,15 +66,15 @@ export const presetMyCompany = definePreset<{ prefix?: string }>((options = {}):
 
 **第三方预设可以独立定义契约。** 直接用 `definePreset` 注册组件即可。即便与官方预设的组件同名，运行时也只使用最终注册的契约。第三方无需依赖 `@intelligent-md/preset-contract`。
 
-### 两个官方预设当前默认提供的组件
+### 四套官方预设当前默认提供的组件
 
-AstraFoundry 与 Element Plus 共有 **14 个组件**。Astra 还提供 `CodeBlock`，Element Plus 还提供 `Image`。跨库文档建议用 Markdown 代码围栏和 `![说明](/cover.png)`。库里缺少对应组件时，渲染器会使用原生 HTML。显式组件标签只在注册了该组件的预设中可用。
+AstraFoundry、Ant Design、Element Plus 与 Nuxt UI 共有 **14 个组件**。Astra 还提供 `CodeBlock`，Element Plus 与 Ant Design 还提供 `Image`。跨库文档建议用 Markdown 代码围栏和 `![说明](/cover.png)`。库里缺少对应组件时，渲染器会使用原生 HTML。显式组件标签只在注册了该组件的预设中可用。
 
 | 功能 | 组件 | 用法 |
 | --- | --- | --- |
 | 布局与容器 | `Card`、`Divider` | 卡片接受可选的 `title` 和块级内容，分割线也可写成 Markdown `---` |
-| 代码展示 | `CodeBlock`（Astra） | 代码围栏在 Element Plus 中渲染为 `<pre><code>`。显式组件接受 `code` 和可选的 `lang`、`meta` |
-| 图片 | `Image`（Element Plus） | Markdown 图片在 Astra 中渲染为 `<img>`。显式组件接受 `src`、`alt`、`title`、`width`、`height` 和 `fit` |
+| 代码展示 | `CodeBlock`（Astra） | 其他预设将代码围栏渲染为 `<pre><code>`。显式组件接受 `code` 和可选的 `lang`、`meta` |
+| 图片 | `Image`（Element Plus、Ant Design） | Astra 与 Nuxt UI 将 Markdown 图片渲染为 `<img>`。显式组件接受 `src`、`alt`、`title`、`width`、`height` 和 `fit` |
 | 提示与状态 | `Alert`、`Badge` | 行内正文，`tone` 可选 `neutral`、`info`、`success`、`danger`。提示可加 `title`，标签可用 `variant="soft"` 或 `"outline"` |
 | 数值展示 | `ProgressBar`、`Meter` | `ProgressBar` 表示任务进度，`Meter` 表示区间用量。两者的 `value` 均为 0–100，支持 `label`，可与数值输入共享 `bind` |
 | 数值输入 | `Slider`、`NumberField` | `value`、`label`、`min`、`max`、`step`。默认范围 0–100，步长默认 1，最小 0.001 |
@@ -84,7 +84,7 @@ AstraFoundry 与 Element Plus 共有 **14 个组件**。Astra 还提供 `CodeBlo
 | 切换按钮 | `Toggle` | 布尔值 `pressed` 默认为 `false`，文字写在标签内，可与 `Switch` 或 `Checkbox` 共享 `bind` |
 | 操作 | `Button` | 行内文字，`variant` 可选 `primary`、`secondary`、`ghost`，通过 `press` 触发 `action` |
 
-Element Plus 使用 `ElTag` 渲染 `Badge`，使用 `ElInputNumber` 渲染 `NumberField`。`Toggle` 对应 `ElCheckboxButton`，`Meter` 复用 `ElProgress` 并设置 `role="meter"`。下例在两套默认预设中都能运行。调整滑块或数字输入，进度条会同步更新。
+Element Plus 使用 `ElTag` / `ElInputNumber` / `ElCheckboxButton`；Ant Design 使用 `Tag` / `InputNumber` / `Button`（`aria-pressed`）；Nuxt UI 直接接入 `UCard`、`USelect`、`UInputNumber` 与 `UToggle`。下例在四套默认预设中都能运行。调整滑块或数字输入，进度条会同步更新。
 
 ```mdx
 <Card title="阅读计划">
@@ -118,16 +118,18 @@ console.log(count)
 
 `optional` 默认为 `false`。传数组按功能开启，`true` 开启该 UI 预设提供的全部扩展。下表中的每个选项独立生效。
 
-| 选项 | AstraFoundry | Element Plus |
-| --- | --- | --- |
-| `statistic` | — | `Statistic` 展示统计值、精度、前后缀 |
-| `image` | — | 为 `Image` 开启图片查看器选项 `previewSrcList`、`initialIndex` 和 `previewTeleported` |
-| `timeline` | — | `Timeline` 与 `TimelineItem` |
-| `rate` | — | `Rate` 星级评分 |
-| `nativeProps` | `Card.emphasis`、`ProgressBar.tone`、数字输入增减按钮文案 | 卡片阴影、提示图标和 `warning`、`Badge.round` 与额外色调、环形进度、`Slider.showInput`、开关文案、按钮颜色等 |
+| 选项 | AstraFoundry | Element Plus | Ant Design | Nuxt UI |
+| --- | --- | --- | --- | --- |
+| `statistic` | — | `Statistic` 展示统计值、精度、前后缀 | `Statistic` 展示统计值、精度、前后缀与状态色 | — |
+| `image` | — | 为 `Image` 开启图片查看器选项 `previewSrcList`、`initialIndex` 和 `previewTeleported` | 为 `Image` 开启图片预览与 `preview`、`previewSrcList`、`initialIndex` | — |
+| `timeline` | — | `Timeline` 与 `TimelineItem` | `Timeline` 与 `TimelineItem` | `Timeline` 与 `TimelineItem` |
+| `rate` | — | `Rate` 星级评分 | `Rate` 星级评分（`Rate`） | `Rate` 星级评分（`UInputRating`） |
+| `nativeProps` | `Card.emphasis`、`ProgressBar.tone`、数字输入增减按钮文案 | 卡片阴影、提示图标和 `warning`、`Badge.round` 与额外色调、环形进度、`Slider.showInput`、开关文案、按钮颜色等 | 卡片变体/尺寸/悬浮、提示图标/可关闭/横幅、标签 `solid`/额外色调、环形进度、开关文案、按钮 `danger`/`shape`/`block`、分割线样式等 | 卡片变体/描述、提示变体/可关闭、标签尺寸/变体、进度条颜色/尺寸、滑块 `tooltip`/颜色、按钮 `block`/`color`/`size`、分割线样式等 |
 
 ```ts
 presetElementPlus({ optional: ['statistic', 'image', 'timeline'] })
+presetAntDesign({ optional: ['statistic', 'image', 'timeline', 'rate', 'nativeProps'] })
+presetNuxtUI({ optional: ['timeline', 'rate', 'nativeProps'] })
 presetAstra({ optional: ['nativeProps'] })
 ```
 
@@ -137,19 +139,19 @@ presetAstra({ optional: ['nativeProps'] })
 
 ### 布局、Markdown 与流式渲染
 
-- 两库均默认关闭内置布局。使用 `layouts: true` 开启 `Stack`、`Row`、`Grid`、`Box` 和 `Spacer`。
-- 两库都支持 Markdown 分割线、任务列表与 GFM 表格。Element Plus 默认用 `ElImage` 渲染图片。设置 `markdown: { img: false }` 可让 Markdown 图片使用 `<img>`，同时保留显式 `Image` 组件。
+- 四套官方预设均默认关闭内置布局。使用 `layouts: true` 开启 `Stack`、`Row`、`Grid`、`Box` 和 `Spacer`。
+- 四套预设都支持 Markdown 分割线、任务列表与 GFM 表格。Element Plus 与 Ant Design 默认将 Markdown 图片路由至 `Image`（设置 `markdown: { img: false }` 可改用原生 `<img>` 并保留显式 `Image` 组件）。
 - `Card` 和 `Alert` 收到 `title` 后可提前预览。`Slider`、`NumberField`、`ProgressBar`、`Meter` 和 `TextField` 收到 `label` 后可提前预览。标签完整后这些属性均可省略。`Select` 和 `Checkbox` 等待闭合再挂载。详见[流式预览与骨架](streaming.md)。
-- `skeletons` 控制各库的专用骨架，Astra 默认关，Element Plus 默认开。套件私有的 `ui.Text` 分别为 `strong` 和 `span`。
+- `skeletons` 控制各库的专用骨架，Element Plus 默认开启，其余预设默认关闭。Astra 的套件私有 `ui.Text` 为 `strong`，其余预设为 `span`；四套预设均提供完整的 `ui` 私有控件（`Text`、`Slider`、`NumberField`、`Button`），可直接配合 `@intelligent-md/function-plot` 使用。
 
 ### 预设通用选项
 
-AstraFoundry 和 Element Plus 支持以下选项。
+四套官方预设均支持以下选项。
 - `prefix?: string`：为所有导出组件名加前缀（同时自动重写 `markdown` 中的组件名引用，不影响私有 `ui`）
 - `include?: readonly Name[]` / `exclude?: readonly Name[]`：裁剪暴露给模型与运行时的组件集合
-- `markdown?: boolean | MarkdownRoutes`：关闭或覆写原生 Markdown 路由（含 `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img` / `code`）
+- `markdown?: boolean | MarkdownRoutes`：关闭或覆写原生 Markdown 路由（含 `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img` / `code` / `checkbox`）
 - `layouts?: boolean`：开启或关闭运行时内置响应式布局
-- `dialects?: DialectsConfig`：为预设启用或定制 Markdown 方言扩展（两套官方预设均支持透传该选项）
+- `dialects?: DialectsConfig`：为预设启用或定制 Markdown 方言扩展
 - `labels?: Partial<...>`：覆写默认文案（默认英文，可配置中文或其他语言）
 
 > [!TIP] Astra 扩展示例
@@ -214,3 +216,53 @@ const runtime = createIntelligentMD({
 
 - **真实 `ElTable` 富文本路由**：默认通过 `ElTable` + `ElTableColumn` 渲染原生 GFM 表格，并保留表头与单元格内的加粗、代码、公式与列对齐，在 `<IntelligentMarkdown>` 与 `createMDCBlog` 的 `ProseTable` 中同样生效；也可切到 `table: 'styled'` 避免引入 `ElTable`。
 - **自定义图片白名单**：可通过 `images: { keys, resolve }` 将 `Image` 的 `src` 限制为受控本地资源键。
+
+### `@intelligent-md/preset-ant-design`（React 18 / 19 + `antd` 6）
+
+```tsx
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import { presetAntDesign } from '@intelligent-md/preset-ant-design'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
+import '@intelligent-md/react/math.css'
+import '@intelligent-md/preset-ant-design/style.css'
+
+const runtime = createIntelligentMD({
+  presets: [
+    presetAntDesign({
+      skeletons: true,
+      optional: ['statistic', 'image', 'timeline', 'rate', 'nativeProps'],
+      table: 'antd-table' // 'antd-table' | 'styled' | false
+    }),
+    presetFunctionPlot()
+  ]
+})
+```
+
+- **原生主题集成**：自动沿用宿主 `<ConfigProvider>` 主题（含暗色算法与自定义 Design Token），无 Ant Design v6 废弃属性警告。
+- **富文本 `Table` 与图片白名单**：默认通过 Ant Design `Table` 渲染原生 GFM 表格并保留单元格富文本与列对齐（兼容 `<IntelligentMarkdown>` 与 `createMDXBlog`），也可切到 `table: 'styled'`；`images: { keys, resolve }` 与 `optional: ['image']` 支持受控本地资源键与 `Image.PreviewGroup` 灯箱预览。
+- **专用骨架与套件 `ui`**：支持 `skeletons: true`（基于 `Skeleton` 子组件）与完整 `ui` 私有控件，可直接驱动 `@intelligent-md/function-plot/react`。
+
+### `@intelligent-md/preset-nuxt-ui`（Vue 3 + `@nuxt/ui` 4）
+
+```ts
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import { presetNuxtUI } from '@intelligent-md/preset-nuxt-ui'
+import { presetFunctionPlot } from '@intelligent-md/function-plot'
+import '@intelligent-md/vue/math.css'
+import '@intelligent-md/preset-nuxt-ui/style.css'
+
+const runtime = createIntelligentMD({
+  presets: [
+    presetNuxtUI({
+      skeletons: true,
+      optional: ['timeline', 'rate', 'nativeProps'],
+      table: 'card' // 'card' | 'styled' | false
+    }),
+    presetFunctionPlot()
+  ]
+})
+```
+
+- **宿主环境配置**：在 Nuxt 应用中启用 `@nuxt/ui` 模块即可；在纯 Vue + Vite 应用中将 `@vitejs/plugin-vue` 与 `@nuxt/ui/vite` 加入插件列表，使用 `app.use(ui)` 安装 `@nuxt/ui/vue-plugin` 默认导出，并在全局样式中依次引入 `@import "tailwindcss";` 与 `@import "@nuxt/ui";`（未使用 Vue Router 时可向 Vite 插件传入 `{ router: false }`；若 TypeScript 直接校验 `.vue.d.ts`，需开启 `allowArbitraryExtensions: true`）。
+- **纯 Node 契约可用**：内部通过 `defineAsyncComponent` 延迟加载 `@nuxt/ui/components/*.vue`，在无 Vite / Nuxt 环境的纯 Node 服务端依然可以直接执行契约注册、`generatePrompt()` 与会话校验。
+- **语义 Token 与 `UToggle` / `UInputRating`**：内置原生 `UToggle`、`UInputRating`、基于 `--ui-*` 变量的时间线/表格/骨架与 `.imd-function` 主题映射，自动跟随 Nuxt UI 明暗主题。

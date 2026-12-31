@@ -1,0 +1,306 @@
+/* Document layout, timeline, table, skeleton and kit styles for @intelligent-md/preset-nuxt-ui.
+   Load alongside @nuxt/ui theme CSS; uses official --ui-* design tokens. */
+
+.intelligent-markdown [data-imd-component] + [data-imd-component] {
+  margin-top: 12px;
+}
+
+.intelligent-markdown :is([data-imd-component="Grid"], [data-imd-component="Row"], [data-imd-component="Stack"]) > [data-imd-component] {
+  margin-top: 0;
+}
+
+.intelligent-markdown ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.intelligent-markdown li > ul[data-task-list]:not(:has(> li:not([data-task-list-item]))) {
+  padding-inline-start: 1.4em;
+}
+
+.intelligent-markdown li[data-task-list-item] {
+  list-style: none;
+}
+
+.intelligent-markdown li[data-task-list-item] > p:first-child > input[type="checkbox"],
+.intelligent-markdown li[data-task-list-item] > input[type="checkbox"] {
+  margin: 0 0.5em 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--ui-primary);
+}
+
+.imd-nuxt-task-checkbox {
+  display: inline-flex;
+  vertical-align: -0.18em;
+  margin-inline-end: 0.5em;
+  pointer-events: none;
+}
+
+.intelligent-markdown [data-imd-component="Checkbox"] + [data-imd-component="Checkbox"] {
+  margin-top: 4px;
+}
+
+.imd-nuxt-badge {
+  white-space: normal;
+}
+
+.imd-nuxt-field,
+.imd-nuxt-select {
+  width: 100%;
+  min-width: 10em;
+}
+
+.imd-nuxt-progress-wrap,
+.imd-nuxt-meter-wrap,
+.imd-nuxt-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.imd-nuxt-meter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--ui-text-toned, inherit);
+}
+
+.imd-nuxt-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.imd-nuxt-rate-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.imd-nuxt-rate-score {
+  font-size: 0.875rem;
+  color: var(--ui-text-muted, inherit);
+}
+
+.imd-nuxt-timeline {
+  list-style: none;
+  margin: 20px 0;
+  padding: 0;
+}
+
+.imd-nuxt-timeline [data-imd-component="TimelineItem"] {
+  margin-top: 0;
+}
+
+.imd-nuxt-timeline-item {
+  --imd-nuxt-dot-color: var(--ui-primary);
+  position: relative;
+  padding: 0 0 20px 24px;
+  margin: 0;
+  list-style: none;
+}
+
+.imd-nuxt-timeline-item[data-tone="success"] { --imd-nuxt-dot-color: var(--ui-success); }
+.imd-nuxt-timeline-item[data-tone="warning"] { --imd-nuxt-dot-color: var(--ui-warning); }
+.imd-nuxt-timeline-item[data-tone="danger"] { --imd-nuxt-dot-color: var(--ui-error); }
+.imd-nuxt-timeline-item[data-tone="info"] { --imd-nuxt-dot-color: var(--ui-info); }
+
+.imd-nuxt-timeline > :last-child .imd-nuxt-timeline-item,
+.imd-nuxt-timeline > .imd-nuxt-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.imd-nuxt-timeline-tail {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 4px;
+  height: calc(100% - 10px);
+  border-inline-start: 2px solid var(--ui-border);
+}
+
+.imd-nuxt-timeline > :last-child .imd-nuxt-timeline-tail,
+.imd-nuxt-timeline > .imd-nuxt-timeline-item:last-child .imd-nuxt-timeline-tail {
+  display: none;
+}
+
+.imd-nuxt-timeline-dot {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  box-sizing: border-box;
+  background: var(--imd-nuxt-dot-color);
+  border: 2px solid var(--imd-nuxt-dot-color);
+}
+
+.imd-nuxt-timeline-item[data-hollow] .imd-nuxt-timeline-dot {
+  background: var(--ui-bg);
+}
+
+.imd-nuxt-timeline-timestamp {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  margin-bottom: 4px;
+  color: var(--ui-text-muted);
+}
+
+.imd-nuxt-timeline-content > :first-child {
+  margin-top: 0;
+}
+
+.imd-nuxt-timeline-content > :last-child {
+  margin-bottom: 0;
+}
+
+.imd-nuxt-table-card {
+  overflow: hidden;
+}
+
+.imd-nuxt-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.imd-nuxt-table-bordered {
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius, 0.25rem) * 2);
+  background: var(--ui-bg);
+}
+
+.imd-nuxt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  color: var(--ui-text);
+}
+
+.imd-nuxt-table th,
+.imd-nuxt-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-border);
+  text-align: left;
+}
+
+.imd-nuxt-table th {
+  font-weight: 600;
+  color: var(--ui-text-highlighted);
+  background: var(--ui-bg-elevated);
+}
+
+.imd-nuxt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.imd-nuxt-table tbody tr:nth-child(even) {
+  background: var(--ui-bg-muted);
+}
+
+@keyframes imd-nuxt-pulse {
+  0%, 100% { opacity: 1 }
+  50% { opacity: 0.45 }
+}
+
+.imd-nuxt-skel {
+  display: block;
+  background: var(--ui-bg-elevated, color-mix(in srgb, currentColor 10%, transparent));
+  border-radius: calc(var(--ui-radius, 0.25rem) * 1.5);
+  animation: imd-nuxt-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .imd-nuxt-skel {
+    animation: none;
+  }
+}
+
+.imd-nuxt-skel-stack { display: flex; flex-direction: column; gap: 8px }
+.imd-nuxt-skel-row { display: flex; align-items: center; gap: 8px; height: 32px }
+.imd-nuxt-skel-text { display: inline-block; height: 1em; border-radius: var(--ui-radius, 4px) }
+.imd-nuxt-skel-alert { height: 48px }
+.imd-nuxt-skel-track { width: 100%; height: 8px; border-radius: 9999px }
+.imd-nuxt-skel-star { width: 18px; height: 18px; border-radius: 9999px }
+.imd-nuxt-skel-input { height: 36px }
+.imd-nuxt-skel-textarea { height: 76px }
+.imd-nuxt-skel-toggle { width: 38px; height: 20px; border-radius: 9999px }
+.imd-nuxt-skel-box { width: 16px; height: 16px; border-radius: var(--ui-radius, 4px) }
+.imd-nuxt-skel-button { width: 88px; height: 36px }
+
+.imd-function {
+  --imd-plot-surface: var(--ui-bg);
+  --imd-plot-grid: var(--ui-border);
+  --imd-plot-axis: var(--ui-text-dimmed);
+  --imd-plot-cursor: var(--ui-text-muted);
+  --imd-plot-curve-1: var(--ui-chart-1, var(--ui-primary));
+  --imd-plot-curve-2: var(--ui-chart-2, var(--ui-info));
+  --imd-plot-curve-3: var(--ui-chart-4, var(--ui-warning));
+  --imd-plot-curve-4: var(--ui-chart-5, var(--ui-error));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 1em 0;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius, 0.25rem) * 2);
+  background: var(--imd-plot-surface);
+  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.imd-function figcaption {
+  gap: 10px;
+}
+
+.imd-function figcaption > :first-child {
+  font-weight: 600;
+  color: var(--ui-text-highlighted);
+}
+
+.imd-function svg[role="slider"] {
+  width: 100%;
+  fill: var(--imd-plot-cursor);
+  font-size: 12px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.imd-function svg[role="slider"]:focus-visible {
+  outline: 2px solid var(--ui-primary);
+}
+
+.imd-function .if-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding-top: 10px;
+  font-size: 0.875rem;
+  border-top: 1px solid var(--ui-border);
+}
+
+.imd-function .if-values > div {
+  display: flex;
+  flex: 1 1 10em;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.imd-function .if-values output {
+  font-weight: 600;
+}
+
+.imd-function .imd-skel-text {
+  display: inline-block;
+  height: 0.8em;
+  border-radius: var(--ui-radius, 4px);
+  background: var(--ui-bg-elevated, color-mix(in srgb, currentColor 15%, transparent));
+}
+
+.imd-function .if-param {
+  gap: 14px;
+}
+
+.imd-function .if-param-number {
+  width: 7rem;
+}

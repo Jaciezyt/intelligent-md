@@ -12,7 +12,7 @@ Render streaming Markdown and declarative components (MDX / MDC subset) into **V
 
 ## Highlights
 
-- **Bring your own UI library** — Declarative prop/event contracts, official presets for [AstraFoundry](docs/en/presets.md) (React) and [Element Plus](docs/en/presets.md) (Vue 3), plus optional [Function Plot](docs/en/function-plot.md) and [Map](docs/en/map.md) kits.
+- **Bring your own UI library** — Declarative prop/event contracts, official presets for [AstraFoundry](docs/en/presets.md) & [Ant Design](docs/en/presets.md) (React) and [Element Plus](docs/en/presets.md) & [Nuxt UI](docs/en/presets.md) (Vue 3), plus optional [Function Plot](docs/en/function-plot.md) and [Map](docs/en/map.md) kits.
 - **Streaming-first & fault-isolated** — Progressive `partial` previews, height-matched skeletons, and per-node error recovery without breaking surrounding prose.
 - **Shared state & safe LLM prompts** — Two-way `bind` state sync, contract-validated actions/services, dual MDX / MDC support, and `generatePrompt()` JSON schemas.
 - **Portable blog export** — Export interactive documents to standard MDX v2/v3 or `@nuxtjs/mdc` without rewriting syntax.

@@ -12,7 +12,7 @@
 
 ## 核心特性
 
-- **接入现有 UI 库** — 声明式属性/事件契约，内置 [AstraFoundry](docs/presets.md)（React）与 [Element Plus](docs/presets.md)（Vue 3）官方预设，以及可选 [函数图](docs/function-plot.md) 与 [地图](docs/map.md) 套件。
+- **接入现有 UI 库** — 声明式属性/事件契约，内置 [AstraFoundry](docs/presets.md) 与 [Ant Design](docs/presets.md)（React）、[Element Plus](docs/presets.md) 与 [Nuxt UI](docs/presets.md)（Vue 3）官方预设，以及可选 [函数图](docs/function-plot.md) 与 [地图](docs/map.md) 套件。
 - **流式优先与局部容错** — 支持 `partial` 渐进预览、等高骨架占位与单节点错误恢复，不破坏页面阅读。
 - **状态联动与模型契约** — `bind` 双向状态同步、契约校验的动作与服务调用、MDX / MDC 双格式与 `generatePrompt()` JSON Schema 导出。
 - **博客无缝移植** — 可直接导出为标准 MDX v2/v3 或 `@nuxtjs/mdc`，无需重写文档语法。

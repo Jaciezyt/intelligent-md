@@ -18,7 +18,7 @@ The parser never compiles documents, executes arbitrary JavaScript, or injects r
 | `@intelligent-md/compiler` | `packages/compiler` | Compile-time automatic contract extraction and Vite plugin (`@intelligent-md/compiler/vite`) | `core`, `runtime`, `typescript` |
 | `@intelligent-md/vue` | `packages/vue` | Vue 3 renderer, built-in layouts, KaTeX math, error isolation, and hooks | `core`, `runtime`, `vue >= 3.5` |
 | `@intelligent-md/react` | `packages/react` | React 18/19 renderer, built-in layouts, KaTeX math, error isolation, and hooks | `core`, `runtime`, `react >= 18.3` |
-| `@intelligent-md/preset-astra` / `@intelligent-md/preset-element-plus` | `presets/*` | Official UI presets (one-line contracts, skeletons, and styles for AstraFoundry / Element Plus) | `core`, `runtime`, target framework and UI library, plus `shiki` and `motion` for Astra |
+| `@intelligent-md/preset-astra` / `@intelligent-md/preset-ant-design` / `@intelligent-md/preset-element-plus` / `@intelligent-md/preset-nuxt-ui` | `presets/*` | Official UI presets (one-line contracts, skeletons, and styles for AstraFoundry, Ant Design, Element Plus, and Nuxt UI) | `core`, `runtime`, target framework and UI library, plus `shiki` and `motion` for Astra |
 | `@intelligent-md/map` | `kits/map` | Optional map kit (contracts, Vue / React views, [Google, Mapbox, OSM, AMap, and Apple Maps adapters](map.md#integrating-third-party-maps)) | `core` (optional peers `vue` / `react` / `leaflet`) |
 | `@intelligent-md/function-plot` | `kits/function-plot` | Optional general-purpose function plot kit (safe expression engine, sampling, and pure SVG interactive canvas) | `core` (optional peers `vue` / `react`) |
 
@@ -26,8 +26,8 @@ The parser never compiles documents, executes arbitrary JavaScript, or injects r
 > This repository is currently a private pnpm workspace whose package entry points resolve directly to TypeScript source files (`packages/react` and `packages/vue` can both be loaded directly in Node 22+ and Vite without JSX precompilation).
 
 Minimal dependency combinations:
-- **Vue 3 app**: `@intelligent-md/runtime` + `@intelligent-md/vue` (optionally paired with `@intelligent-md/preset-element-plus`)
-- **React 18 / 19 app**: `@intelligent-md/runtime` + `@intelligent-md/react` (optionally paired with `@intelligent-md/preset-astra`)
+- **Vue 3 app**: `@intelligent-md/runtime` + `@intelligent-md/vue` (optionally paired with `@intelligent-md/preset-element-plus` or `@intelligent-md/preset-nuxt-ui`)
+- **React 18 / 19 app**: `@intelligent-md/runtime` + `@intelligent-md/react` (optionally paired with `@intelligent-md/preset-astra` or `@intelligent-md/preset-ant-design`)
 - **Server-side / headless validation & Prompt export**: `@intelligent-md/runtime` (or just `@intelligent-md/core` + `@intelligent-md/parser`)
 
 ---

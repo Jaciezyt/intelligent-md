@@ -68,13 +68,13 @@ The official UI presets share component contracts in `presets/contract` (`@intel
 
 ### Current defaults in the official presets
 
-AstraFoundry and Element Plus share **14 components**. Astra also provides `CodeBlock` and Element Plus provides `Image`. For portable documents, use Markdown code fences and `![Description](/cover.png)`. These render as native HTML when the preset lacks a matching component. Explicit component tags require a registered component.
+AstraFoundry, Ant Design, Element Plus, and Nuxt UI share **14 components**. Astra also provides `CodeBlock`, while Element Plus and Ant Design also provide `Image`. For portable documents, use Markdown code fences and `![Description](/cover.png)`. These render as native HTML when the preset lacks a matching component. Explicit component tags require a registered component.
 
 | Feature | Components | Usage |
 | --- | --- | --- |
 | Structure | `Card`, `Divider` | Cards accept an optional `title` and block content. Markdown `---` also renders a divider. |
-| Code | `CodeBlock` (Astra) | Element Plus renders code fences as `<pre><code>`. The explicit component accepts `code` with optional `lang` and `meta`. |
-| Images | `Image` (Element Plus) | Astra renders Markdown images as `<img>`. The explicit component accepts `src`, `alt`, `title`, `width`, `height`, and `fit`. |
+| Code | `CodeBlock` (Astra) | Other presets render code fences as `<pre><code>`. The explicit component accepts `code` with optional `lang` and `meta`. |
+| Images | `Image` (Element Plus, Ant Design) | Astra and Nuxt UI render Markdown images as `<img>`. The explicit component accepts `src`, `alt`, `title`, `width`, `height`, and `fit`. |
 | Feedback and status | `Alert`, `Badge` | Inline content with `neutral`, `info`, `success`, or `danger` as `tone`. Alerts accept `title`. Badges support `variant="soft"` or `"outline"`. |
 | Measurements | `ProgressBar`, `Meter` | Use `ProgressBar` for task progress and `Meter` for usage within a range. Both accept a `value` from 0 to 100, an optional `label`, and a shared numeric `bind`. |
 | Numeric inputs | `Slider`, `NumberField` | `value`, `label`, `min`, `max`, `step`. The default range is 0–100 with step 1. Minimum step is 0.001. |
@@ -84,7 +84,7 @@ AstraFoundry and Element Plus share **14 components**. Astra also provides `Code
 | Toggle button | `Toggle` | Boolean `pressed` defaults to `false`. Provide inline text and share a `bind` with `Switch` or `Checkbox`. |
 | Actions | `Button` | Inline text and a `press` event for `action`. Choose `primary`, `secondary`, or `ghost` as `variant`. |
 
-Element Plus renders `Badge` with `ElTag` and `NumberField` with `ElInputNumber`. It uses `ElCheckboxButton` for `Toggle` and `ElProgress` with `role="meter"` for `Meter`. In either default preset, the slider and number field below update the same progress bar.
+Element Plus uses `ElTag`, `ElInputNumber`, and `ElCheckboxButton`; Ant Design uses `Tag`, `InputNumber`, and `Button` (`aria-pressed`); Nuxt UI wires up `UCard`, `USelect`, `UInputNumber`, and `UToggle`. In all four default presets, the slider and number field below update the same progress bar.
 
 ```mdx
 <Card title="Reading plan">
@@ -118,16 +118,18 @@ In Astra, the fence above names the file, highlights line 2 and wraps long lines
 
 `optional` defaults to `false`. Pass an array to select individual features or `true` for every extension supplied by that UI preset.
 
-| Option | AstraFoundry | Element Plus |
-| --- | --- | --- |
-| `statistic` | — | `Statistic` with precision, prefix, and suffix |
-| `image` | — | Enables `previewSrcList`, `initialIndex`, and `previewTeleported` for the `Image` viewer |
-| `timeline` | — | `Timeline` and `TimelineItem` |
-| `rate` | — | `Rate` for star ratings |
-| `nativeProps` | `Card.emphasis`, `ProgressBar.tone`, and number field button labels | Card shadows, alert icons and `warning`, `Badge.round` and extra tones, circular progress, `Slider.showInput`, switch text, button colors, and other library props |
+| Option | AstraFoundry | Element Plus | Ant Design | Nuxt UI |
+| --- | --- | --- | --- | --- |
+| `statistic` | — | `Statistic` with precision, prefix, and suffix | `Statistic` with precision, prefix, suffix, and status color | — |
+| `image` | — | Enables `previewSrcList`, `initialIndex`, and `previewTeleported` for the `Image` viewer | Enables lightbox `preview`, `previewSrcList`, and `initialIndex` for `Image` | — |
+| `timeline` | — | `Timeline` and `TimelineItem` | `Timeline` and `TimelineItem` | `Timeline` and `TimelineItem` |
+| `rate` | — | `Rate` for star ratings | `Rate` for star ratings (`Rate`) | `Rate` for star ratings (`UInputRating`) |
+| `nativeProps` | `Card.emphasis`, `ProgressBar.tone`, and number field button labels | Card shadows, alert icons and `warning`, `Badge.round` and extra tones, circular progress, `Slider.showInput`, switch text, button colors, and other library props | Card variant/size/hoverable, alert icon/closable/banner, solid and extra badge tones, circular progress, switch text, button `danger`/`shape`/`block`, divider variants, and more | Card variant/description, alert variant/close, badge sizes/variants, progress colors/sizes, slider `tooltip`/colors, button `block`/`color`/`size`, divider variants, and more |
 
 ```ts
 presetElementPlus({ optional: ['statistic', 'image', 'timeline'] })
+presetAntDesign({ optional: ['statistic', 'image', 'timeline', 'rate', 'nativeProps'] })
+presetNuxtUI({ optional: ['timeline', 'rate', 'nativeProps'] })
 presetAstra({ optional: ['nativeProps'] })
 ```
 
@@ -137,19 +139,19 @@ presetAstra({ optional: ['nativeProps'] })
 
 ### Layouts, Markdown, and streaming
 
-- Built-in layouts default to off. Use `layouts: true` to enable `Stack`, `Row`, `Grid`, `Box`, and `Spacer`.
-- Both presets route Markdown dividers, task lists, and GFM tables. Element Plus routes images to `ElImage` by default. Use `markdown: { img: false }` for native `<img>` rendering while keeping the explicit `Image` component.
+- Built-in layouts default to off across all four official presets. Use `layouts: true` to enable `Stack`, `Row`, `Grid`, `Box`, and `Spacer`.
+- All four presets route Markdown dividers, task lists, and GFM tables. Element Plus and Ant Design also route Markdown images to `Image` by default (use `markdown: { img: false }` for native `<img>` rendering while keeping the explicit `Image` component).
 - `Card` and `Alert` can preview as soon as `title` arrives. `Slider`, `NumberField`, `ProgressBar`, `Meter`, and `TextField` can preview once `label` arrives. These props are optional on a completed tag. `Select` and `Checkbox` wait for the closing tag. See [Streaming and skeletons](streaming.md).
-- `skeletons` enables library-specific placeholders. It defaults to off for Astra and on for Element Plus. The private `ui.Text` controls are `strong` and `span`, respectively.
+- `skeletons` enables library-specific placeholders. It defaults to on for Element Plus and off for the other presets. The private `ui.Text` control is `strong` in Astra and `span` in the other presets; all four provide complete private `ui` controls (`Text`, `Slider`, `NumberField`, `Button`) so `@intelligent-md/function-plot` works out of the box.
 
 ### Shared preset options
 
-AstraFoundry and Element Plus share these common options:
+All four official presets share these common options:
 - `prefix?: string`: Prepends a prefix to all exported component names (automatically rewriting component references in `markdown` as well, without affecting private `ui`)
 - `include?: readonly Name[]` / `exclude?: readonly Name[]`: Subsets the components exposed to the model and runtime
-- `markdown?: boolean | MarkdownRoutes`: Disables or overrides native Markdown routing (including `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img` / `code`)
+- `markdown?: boolean | MarkdownRoutes`: Disables or overrides native Markdown routing (including `table` / `thead` / `tbody` / `tr` / `th` / `td` / `hr` / `img` / `code` / `checkbox`)
 - `layouts?: boolean`: Enables or disables the runtime's built-in responsive layouts
-- `dialects?: DialectsConfig`: Enables or customizes Markdown dialect extensions for the preset (accepted by both official presets)
+- `dialects?: DialectsConfig`: Enables or customizes Markdown dialect extensions for the preset
 - `labels?: Partial<...>`: Overrides default copy (defaults to English; can be configured for Chinese or other locales)
 
 > [!TIP] Astra extensions
@@ -214,3 +216,53 @@ const runtime = createIntelligentMD({
 
 - **Rich-text `ElTable` routing**: By default, renders native GFM tables via `ElTable` + `ElTableColumn` while preserving bold text, inline code, math formulas, and column alignment inside headers and cells—working identically in `<IntelligentMarkdown>` and `createMDCBlog`'s `ProseTable`; switch to `table: 'styled'` to avoid pulling in `ElTable`.
 - **Custom image allowlist**: Use `images: { keys, resolve }` to restrict `Image`'s `src` to controlled local asset keys.
+
+### `@intelligent-md/preset-ant-design` (React 18 / 19 + `antd` 6)
+
+```tsx
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import { presetAntDesign } from '@intelligent-md/preset-ant-design'
+import { presetFunctionPlot } from '@intelligent-md/function-plot/react'
+import '@intelligent-md/react/math.css'
+import '@intelligent-md/preset-ant-design/style.css'
+
+const runtime = createIntelligentMD({
+  presets: [
+    presetAntDesign({
+      skeletons: true,
+      optional: ['statistic', 'image', 'timeline', 'rate', 'nativeProps'],
+      table: 'antd-table' // 'antd-table' | 'styled' | false
+    }),
+    presetFunctionPlot()
+  ]
+})
+```
+
+- **Native theme integration**: Automatically inherits the host `<ConfigProvider>` theme (including dark algorithm and custom design tokens) with zero Ant Design v6 deprecation warnings.
+- **Rich-text `Table` and image allowlist**: Routes native GFM tables through Ant Design's `Table` while preserving rich cell nodes and column alignment in both `<IntelligentMarkdown>` and `createMDXBlog` (or switch to `table: 'styled'`); `images: { keys, resolve }` and `optional: ['image']` enable controlled local asset keys and `Image.PreviewGroup` lightbox previews.
+- **Dedicated skeletons and kit `ui`**: Supports `skeletons: true` (backed by Ant Design `Skeleton` primitives) and provides complete private `ui` controls for `@intelligent-md/function-plot/react`.
+
+### `@intelligent-md/preset-nuxt-ui` (Vue 3 + `@nuxt/ui` 4)
+
+```ts
+import { createIntelligentMD } from '@intelligent-md/runtime'
+import { presetNuxtUI } from '@intelligent-md/preset-nuxt-ui'
+import { presetFunctionPlot } from '@intelligent-md/function-plot'
+import '@intelligent-md/vue/math.css'
+import '@intelligent-md/preset-nuxt-ui/style.css'
+
+const runtime = createIntelligentMD({
+  presets: [
+    presetNuxtUI({
+      skeletons: true,
+      optional: ['timeline', 'rate', 'nativeProps'],
+      table: 'card' // 'card' | 'styled' | false
+    }),
+    presetFunctionPlot()
+  ]
+})
+```
+
+- **Host environment setup**: Enable the `@nuxt/ui` module in Nuxt apps. In Vue + Vite apps, add `@vitejs/plugin-vue` and `@nuxt/ui/vite` to your Vite plugins, install the default export of `@nuxt/ui/vue-plugin` via `app.use(ui)`, and import `@import "tailwindcss";` followed by `@import "@nuxt/ui";` in your global stylesheet (pass `{ router: false }` to the Vite plugin when not using Vue Router; enable `allowArbitraryExtensions: true` if TypeScript typechecks `.vue.d.ts` files directly).
+- **Plain-Node contract usability**: Lazy-loads `@nuxt/ui/components/*.vue` via `defineAsyncComponent`, so contract registration, `generatePrompt()`, and server-side validation work in plain Node without Vite or Nuxt.
+- **Design tokens & native primitives**: Wires native `UToggle` and `UInputRating`, plus `--ui-*` token-styled timeline, table, skeleton, and `.imd-function` plot themes that automatically follow Nuxt UI light and dark modes.
